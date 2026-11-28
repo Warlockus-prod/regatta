@@ -41,6 +41,13 @@ export interface ManoeuvreExercise {
   /** Visible part of the harbour, [minX, minY, maxX, maxY]. */
   bounds: [number, number, number, number];
   obstacles: SceneObstacle[];
+  /**
+   * The rest of the marina round the exercise: quays, pontoons, piles and
+   * moored yachts the hull cannot reach (behind a pontoon, a quay or a row of
+   * moored yachts). Drawn in 3D, never collided with: anything the boat could
+   * reach is an obstacle instead.
+   */
+  scenery?: SceneObstacle[];
   /** Lines made fast at the start, cast off with a button. */
   lines?: MooringLine[];
   target: ManoeuvreGoal;
@@ -86,15 +93,39 @@ function moored(id: string, x: number, y: number, heading: number, loa = 12, bea
 // Alongside berth on the south side of an east-west pontoon (edge at y = 0).
 const ALONGSIDE_Y = -(HALF_BEAM + FENDER);
 const alongsidePontoon = pontoon("pontoon", 0, 1, 90, 2);
+/** The piles the pontoon is held by, at both ends: a boat can reach them, so they are obstacles. */
+const pontoonEndPiles = [pile("pile-west", -45.6, 0.3), pile("pile-east", 45.6, 0.3)];
+
+// A floating pontoon alone in open water read as a plank at sea (audit
+// 2026-11-28): the marina round it. Yachts alongside the pontoon's north face,
+// its guide piles between them, the gangway to a quay 31 m north and a row of
+// yachts stern-to that quay. All of it is behind the pontoon, out of reach.
+const pontoonMarina: SceneObstacle[] = [
+  ...[-36, -22, -8, 8, 22, 36].map((x, i) => moored(`north-${i}`, x, 2 + FENDER + HALF_BEAM, i % 2 ? 90 : 270)),
+  ...[-29, -15, 15, 29].map((x, i) => pile(`guide-${i}`, x, 2.3)),
+  pontoon("gangway", -44, 17, 2.4, 30),
+  quay("shore", 0, 41, 180, 18),
+  ...Array.from({ length: 17 }, (_, i) => moored(`quay-${i}`, -36.8 + i * 4.6, 32 - 1 - HALF_LOA, 180)),
+];
 
 // Stern-to and bow-to berths off an east-west quay (face at y = 0).
 const BERTH_Y = -(HALF_LOA + 1);
 const quayNorth = quay("quay", 0, 6, 120, 12);
+/** The rest of a stern-to row along the quay, out to its ends: within reach, so obstacles. */
+const quayRow = (from: number, step: number, count: number, y: number, heading: number, prefix: string) =>
+  Array.from({ length: count }, (_, i) => [moored(`${prefix}-w${i}`, -(from + i * step), y, heading), moored(`${prefix}-e${i}`, from + i * step, y, heading)]).flat();
+/** Across the basin from a quay: a pontoon with yachts stern-to it, beyond the exercise's water but within reach, so obstacles. */
+const basinOpposite = (y: number): SceneObstacle[] => [
+  pontoon("opposite", 0, y - 1, 110, 2),
+  ...Array.from({ length: 19 }, (_, i) => moored(`opposite-${i}`, -41.4 + i * 4.6, y + 1 + HALF_LOA, 0)),
+];
 
 // Narrow fairway between two rows of stern-to yachts.
 const fairwayRows: SceneObstacle[] = [-30, -18, -6, 6, 18, 30].flatMap((x, i) => [
   moored(`north-${i}`, x, 18, 180), moored(`south-${i}`, x, -18, 0),
 ]);
+/** The quays the two rows lie stern-to: a boat could slip between the yachts, so they are obstacles. */
+const fairwayQuays = [quay("quay-north", 0, 32, 76, 16), quay("quay-south", 0, -32, 76, 16)];
 
 const ALL: ManoeuvreExercise[] = [
   {
@@ -115,7 +146,8 @@ const ALL: ManoeuvreExercise[] = [
     wind: { speed: 10, direction: 180, gust: 0 },
     start: { x: -40, y: -9, heading: 90, speedKn: 0 },
     bounds: [-50, -22, 45, 6],
-    obstacles: [alongsidePontoon, moored("astern", -26, -2.4, 90), moored("ahead", 26, -2.4, 90)],
+    obstacles: [alongsidePontoon, ...pontoonEndPiles, moored("astern", -26, -2.4, 90), moored("ahead", 26, -2.4, 90)],
+    scenery: pontoonMarina,
     target: { type: "berth", x: 0, y: ALONGSIDE_Y, heading: 90, posTol: 2.5, headingTol: 12, maxSpeedKn: 0.3, hold: 3 },
     plan: [[-40, -9], [-16, -8.5], [-2, -5.5], [0, ALONGSIDE_Y]],
     criteria: { timeLimit: 150, parTime: 75, gentleKn: 0.6, allowed: ["pontoon"] },
@@ -138,7 +170,8 @@ const ALL: ManoeuvreExercise[] = [
     wind: { speed: 10, direction: 0, gust: 0.15 },
     start: { x: -36, y: -24, heading: 60, speedKn: 0 },
     bounds: [-45, -30, 45, 6],
-    obstacles: [alongsidePontoon, moored("astern", -17, -2.4, 90), moored("ahead", 17, -2.4, 90)],
+    obstacles: [alongsidePontoon, ...pontoonEndPiles, moored("astern", -17, -2.4, 90), moored("ahead", 17, -2.4, 90)],
+    scenery: pontoonMarina,
     target: { type: "berth", x: 0, y: ALONGSIDE_Y, heading: 90, posTol: 2, headingTol: 15, maxSpeedKn: 0.4, hold: 2 },
     plan: [[-36, -24], [-12, -8], [-2, -3], [0, ALONGSIDE_Y]],
     criteria: { timeLimit: 150, parTime: 70, gentleKn: 0.6, allowed: ["pontoon"] },
@@ -161,7 +194,8 @@ const ALL: ManoeuvreExercise[] = [
     wind: { speed: 12, direction: 180, gust: 0.1 },
     start: { x: 0, y: ALONGSIDE_Y, heading: 90, speedKn: 0 },
     bounds: [-40, -32, 40, 6],
-    obstacles: [alongsidePontoon, moored("astern", -15.5, -2.4, 90), moored("ahead", 15.5, -2.4, 90)],
+    obstacles: [alongsidePontoon, ...pontoonEndPiles, moored("astern", -15.5, -2.4, 90), moored("ahead", 15.5, -2.4, 90)],
+    scenery: pontoonMarina,
     lines: [{ id: "bow-spring", cleat: [HALF_LOA - 0.8, -(HALF_BEAM - 0.7)], anchor: [-2, 0], length: 8.4 }],
     target: { type: "leave", zone: rect(0, -26, 160, 20) },
     plan: [[0, ALONGSIDE_Y], [-6, -8], [-10, -16], [-8, -24]],
@@ -186,7 +220,8 @@ const ALL: ManoeuvreExercise[] = [
     wind: { speed: 8, direction: 270, gust: 0.1 },
     start: { x: -28, y: -30, heading: 90, speedKn: 2 },
     bounds: [-36, -40, 36, 4],
-    obstacles: [quayNorth, moored("left-1", -5.6, BERTH_Y + 0.9, 180), moored("right-1", 5.6, BERTH_Y + 0.9, 180), moored("left-2", -11.2, BERTH_Y + 0.9, 180), moored("right-2", 11.2, BERTH_Y + 0.9, 180)],
+    obstacles: [quayNorth, moored("left-1", -5.6, BERTH_Y + 0.9, 180), moored("right-1", 5.6, BERTH_Y + 0.9, 180), moored("left-2", -11.2, BERTH_Y + 0.9, 180), moored("right-2", 11.2, BERTH_Y + 0.9, 180),
+      ...quayRow(16.8, 5.6, 7, BERTH_Y + 0.9, 180, "row"), ...basinOpposite(-60)],
     target: { type: "berth", x: 0, y: BERTH_Y, heading: 180, posTol: 1.2, headingTol: 10, maxSpeedKn: 0.3, hold: 3 },
     plan: [[-28, -30], [4, -30], [2, -20], [0, BERTH_Y]],
     criteria: { timeLimit: 180, parTime: 90, gentleKn: 0.5, allowed: [] },
@@ -213,6 +248,10 @@ const ALL: ManoeuvreExercise[] = [
       quayNorth,
       pile("pile-left", -3.25, -13.5), pile("pile-right", 3.25, -13.5), pile("pile-left-2", -9.75, -13.5), pile("pile-right-2", 9.75, -13.5),
       moored("left", -6.5, -7, 0, 12, 3.6), moored("right", 6.5, -7, 0, 12, 3.6),
+      // The rest of the bow-to row along the quay, each yacht between its pair of piles.
+      ...[13, 19.5, 26, 32.5, 39, 45.5].flatMap((x, i) => [moored(`row-w${i}`, -x, -7, 0, 12, 3.6), moored(`row-e${i}`, x, -7, 0, 12, 3.6)]),
+      ...[16.25, 22.75, 29.25, 35.75, 42.25, 48.75].flatMap((x, i) => [pile(`row-pile-w${i}`, -x, -13.5), pile(`row-pile-e${i}`, x, -13.5)]),
+      ...basinOpposite(-72),
     ],
     target: { type: "berth", x: 0, y: BERTH_Y, heading: 0, posTol: 1.2, headingTol: 10, maxSpeedKn: 0.3, hold: 3 },
     plan: [[-12, -45], [-2, -30], [0, -16], [0, BERTH_Y]],
@@ -236,7 +275,10 @@ const ALL: ManoeuvreExercise[] = [
     wind: { speed: 12, direction: 0, gust: 0.1 },
     start: { x: -14, y: -60, heading: 20, speedKn: 0 },
     bounds: [-40, -68, 40, 14],
-    obstacles: [buoy("buoy", 0, 0), moored("moored-1", -24, -4, 0), buoy("buoy-1", -24, 4.5), moored("moored-2", 22, 6, 0), buoy("buoy-2", 22, 14.5)],
+    obstacles: [buoy("buoy", 0, 0), moored("moored-1", -24, -4, 0), buoy("buoy-1", -24, 4.5), moored("moored-2", 22, 6, 0), buoy("buoy-2", 22, 14.5),
+      // The rest of the mooring field and the harbour wall north of it, within reach.
+      moored("field-1", -46, 10, 0), buoy("field-1-buoy", -46, 18.5), moored("field-2", 46, -6, 0), buoy("field-2-buoy", 46, 2.5),
+      moored("field-3", 2, 30, 0), buoy("field-3-buoy", 2, 38.5), quay("wall", 0, 58, 200, 12)],
     target: { type: "pickup", targetId: "buoy", reach: 1.5, at: "bow", maxSpeedKn: 0.6, neutral: false },
     plan: [[-14, -60], [-2, -35], [0, -12], [0, -2]],
     criteria: { timeLimit: 150, parTime: 70, gentleKn: 0.6, allowed: ["buoy"] },
@@ -259,7 +301,7 @@ const ALL: ManoeuvreExercise[] = [
     wind: { speed: 10, direction: 0, gust: 0.15 },
     start: { x: -26, y: 0, heading: 90, speedKn: 1.5 },
     bounds: [-38, -26, 38, 26],
-    obstacles: [...fairwayRows, quay("end", 42, 0, 8, 60)],
+    obstacles: [...fairwayRows, ...fairwayQuays, quay("end", 42, 0, 8, 60)],
     target: { type: "turn", heading: 270, headingTol: 20, zone: rect(0, 0, 76, 22), maxSpeedKn: 1.5, hold: 2 },
     plan: [[-26, 0], [-4, 0], [2, 2], [-6, 0]],
     criteria: { timeLimit: 150, parTime: 80, gentleKn: 0.5, allowed: [] },

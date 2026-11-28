@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, StyleSheet, View, useWindowDimensions, type ImageSourcePropType } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from './Text';
 import { Icon, type IconName } from './Icon';
@@ -19,6 +19,12 @@ interface ListRowProps {
   iconColor?: string;
   /** Short status pill before the chevron, e.g. "Internet required". */
   badge?: string;
+  /**
+   * Optional leading picture: a 56 pt tile, the same one the lessons of
+   * "From scratch" show (audit 2026-11-28, finding 8). Decorative: the title
+   * names the row. Hidden with the largest text, where the words need the width.
+   */
+  thumb?: ImageSourcePropType;
 }
 
 /**
@@ -34,12 +40,14 @@ export function ListRow({
   icon,
   iconColor,
   badge,
+  thumb,
 }: ListRowProps) {
   const styles = themed[useSurface()];
   const c = useSurfaceColors();
+  const { fontScale } = useWindowDimensions();
   // With large text a badge beside the title squeezes both until words
   // break ("Assisten/ten", "erforderlic/h"): put it under the text instead.
-  const stacked = useWindowDimensions().fontScale >= 1.3;
+  const stacked = fontScale >= 1.3;
   const badgeView = badge ? (
     <View style={[styles.badge, stacked && styles.badgeStacked]}>
       <Text style={styles.badgeText} maxFontSizeMultiplier={1.6}>{badge}</Text>
@@ -55,6 +63,11 @@ export function ListRow({
         pressed && styles.pressed,
       ]}
     >
+      {thumb && fontScale < 1.6 ? (
+        <View style={styles.thumb} testID="list-row-thumb">
+          <Image source={thumb} style={styles.thumbImage} resizeMode="cover" accessibilityIgnoresInvertColors />
+        </View>
+      ) : null}
       {icon ? (
         <View style={styles.iconWrap}>
           <Icon name={icon} size={22} color={iconColor ?? c.textSecondary} />
@@ -87,6 +100,18 @@ const themed = bySurface((c) => StyleSheet.create({
   },
   pressed: {
     backgroundColor: c.bgCardHover,
+  },
+  thumb: {
+    width: 56,
+    height: 56,
+    borderRadius: 14,
+    overflow: 'hidden',
+    marginRight: spacing.md,
+    backgroundColor: c.sand,
+  },
+  thumbImage: {
+    width: '100%',
+    height: '100%',
   },
   iconWrap: {
     marginRight: spacing.md,

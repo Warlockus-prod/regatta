@@ -448,6 +448,18 @@ function Tile({
     item.kind === 'youtube'
       ? (item.thumb ?? youtubeThumb(item.src))
       : (item.thumb ?? item.src);
+  // A YouTube cover comes from YouTube: offline, blocked, or for a removed video
+  // it fails or is YouTube's 120 px grey stand-in. The tile then shows its title
+  // on a plain card under the play button (audit 2026-11-28, finding 21).
+  const [coverFailed, setCoverFailed] = useState(false);
+  const coverRef = useRef<HTMLImageElement>(null);
+  // An error before hydration fires no onError: read the finished image once.
+  useEffect(() => {
+    const img = coverRef.current;
+    if (item.kind !== 'youtube' || !img?.complete) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- post-mount read of an image that settled before hydration
+    if (img.naturalWidth <= 120) setCoverFailed(true);
+  }, [item.kind]);
 
   // Scroll-reveal: fade + rise each tile in as it first enters the viewport.
   // Honors reduced-motion by showing immediately.
@@ -497,13 +509,26 @@ function Tile({
         className="absolute inset-0 w-full h-full"
         aria-label={title}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={tileSrc}
-          alt={title}
-          loading="lazy"
-          className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-        />
+        {coverFailed ? (
+          <span
+            data-testid="gallery-video-fallback"
+            className="absolute inset-0 flex items-end p-3 text-left text-sm font-semibold"
+            style={{ background: 'linear-gradient(160deg, var(--bg-secondary), var(--bg-card))', color: 'var(--text-primary)' }}
+          >
+            {title}
+          </span>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            ref={coverRef}
+            src={tileSrc}
+            alt={title}
+            loading="lazy"
+            onError={item.kind === 'youtube' ? () => setCoverFailed(true) : undefined}
+            onLoad={item.kind === 'youtube' ? (e) => { if (e.currentTarget.naturalWidth <= 120) setCoverFailed(true); } : undefined}
+            className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+          />
+        )}
         {/* Photos are crisp by default; a soft gradient fades in only on
             hover so the heart/controls stay legible without dimming the
             image the rest of the time. */}

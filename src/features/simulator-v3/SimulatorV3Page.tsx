@@ -26,7 +26,7 @@ import { assessmentCopy } from "../../data/sailing-lab/assessment-copy";
 import { TrimStudyGoal, TrimStudyPanel } from "./ui/panels/TrimStudyPanel";
 import { CheckpointPanel } from "./ui/panels/CheckpointPanel";
 import { useTrainerCheckpoint } from "./hooks/use-trainer-checkpoint";
-import { resolveTrainerDeepLink, readTrainerCameraFromSearch, readTrainerSetupFromSearch, resolveWindObservationEntry } from './runtime/deep-link';
+import { resolveBoatView, resolveTrainerDeepLink, readTrainerCameraFromSearch, readTrainerSetupFromSearch, resolveWindObservationEntry } from './runtime/deep-link';
 import { uiToControls } from "./runtime/create-runtime-state";
 import {
   type DrillDefinition,
@@ -182,8 +182,10 @@ export default function SimulatorV3Page({ initialSearch }: { initialSearch?: str
     }
   }, [params, setAutoTrim]);
   const [boatView, setBoatView] = useState<CameraView>("sails");
-  const selectBoatView = (view: CameraView) => { setBoatView(view); recordControlChange("trainer", "camera", view, boatView); };
-  const activeBoatView = boatView === "mainsheet" && !ui.mainTrim ? "sails" : boatView;
+  // A view opened by ?camera= (a lesson picture) stays even where the menu has no button for it.
+  const [linkedView, setLinkedView] = useState(false);
+  const selectBoatView = (view: CameraView) => { setBoatView(view); setLinkedView(false); recordControlChange("trainer", "camera", view, boatView); };
+  const activeBoatView = resolveBoatView(boatView, Boolean(ui.mainTrim), linkedView);
   // ?embed=1 (sent by the iOS app's WebView) strips the in-page chrome
   // (tier switcher, Share, glossary footer) and locks the layout to 100dvh
   // with the controls scrolling internally, because the WKWebView disables
@@ -305,6 +307,8 @@ export default function SimulatorV3Page({ initialSearch }: { initialSearch?: str
         slotHealth: s.result.diag.slotHealth,
         mainStalled: s.result.diag.mainStalled,
         jibStalled: s.result.diag.jibStalled,
+        twa: s.absTwa,
+        boatSpeed: s.result.state.boatSpeed,
       });
       const attempt = advanceDrillAttempt(drillAttemptRef.current, elapsed, ok, activeDrill);
       drillAttemptRef.current = attempt;
@@ -408,10 +412,16 @@ export default function SimulatorV3Page({ initialSearch }: { initialSearch?: str
         const observation = resolveWindObservationEntry(search);
         if (observation) selectBoatView(observation.boatView);
         const camera = readTrainerCameraFromSearch(initialSearch ?? window.location.search);
-        if (camera) setBoatView(camera);
+        if (camera) { setBoatView(camera); setLinkedView(true); }
         const fromUrl = readTrainerSetupFromSearch(initialSearch ?? window.location.search);
         if (fromUrl) {
-          const next = { ...FREE_TRAINER_UI, ...fromUrl };
+          let next = { ...FREE_TRAINER_UI, ...fromUrl };
+          // A link that names a course but not the sheets opens with the sails trimmed for that
+          // course, as the course presets do (audit 2026-11-28: every course picture had the
+          // beam-reach sheets of the default and looked the same).
+          if (fromUrl.twa !== undefined && fromUrl.mainAngle === undefined && fromUrl.jibAngle === undefined) {
+            next = { ...next, ...trainerOptimum(next, params).trim };
+          }
           setUi(next);
           reset(next);
         }

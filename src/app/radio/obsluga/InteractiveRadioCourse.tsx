@@ -591,7 +591,7 @@ export default function InteractiveRadioCourse() {
                 {currentLesson.id === 'ptt' && (
                   <div className="mt-4 rounded-xl p-3" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-subtle)' }}>
                     <div className="mb-1 text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--hl-amber, #ffce4d)' }}>
-                      🎙 {radioText(tp('Скажи в эфир', 'Say it on air', 'Powiedz do eteru'))}
+                      {radioText(tp('Скажи в эфир', 'Say it on air', 'Powiedz do eteru'))}
                     </div>
                     <p className="mb-2 text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                       {radioText(tp(
@@ -637,7 +637,7 @@ export default function InteractiveRadioCourse() {
                     className="min-h-[44px] rounded-lg px-3 text-sm font-semibold"
                     style={{ background: 'var(--accent-cyan)', color: 'var(--accent-ink, #04222e)' }}
                   >
-                    📡 {radioText(tp('Слабый вызов издалека', 'Weak distant call', 'Słabe wywołanie z daleka'))}
+                    {radioText(tp('Слабый вызов издалека', 'Weak distant call', 'Słabe wywołanie z daleka'))}
                   </button>
                   <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
                     {radioText(tp(
@@ -676,7 +676,7 @@ export default function InteractiveRadioCourse() {
                       className="min-h-[44px] rounded-lg px-3 text-xs font-semibold disabled:opacity-40"
                       style={{ background: 'var(--bg-secondary)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)' }}
                     >
-                      📻 {radioText(l.station)}
+                      {radioText(l.station)}
                     </button>
                   ))}
                 </div>
@@ -696,7 +696,7 @@ export default function InteractiveRadioCourse() {
               <PanelSection
                 title={radioText((
                   <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                    📋 {tp('Дневник', 'Journal', 'Dziennik')} {journal.length > 0 && <span className="font-normal" style={{ color: 'var(--text-muted)' }}>({journal.length})</span>}
+                    {tp('Дневник', 'Journal', 'Dziennik')} {journal.length > 0 && <span className="font-normal" style={{ color: 'var(--text-muted)' }}>({journal.length})</span>}
                   </span>
                 ))}
               >

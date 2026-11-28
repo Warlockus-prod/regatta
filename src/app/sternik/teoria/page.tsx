@@ -152,16 +152,16 @@ function DiagramCaption({ children }: { children: ReactNode }) {
 }
 
 export default function SternikTheoryPage() {
-  const { tp, lang } = useI18n();
+  const { tp, tl, lang } = useI18n();
 
   return (
     <div id="sternik-theory">
       <h1 className="mb-1 text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-        📖 {tp('Теория', 'Theory', 'Teoria')}: sternik motorowodny
+        {tp('Теория', 'Theory', 'Teoria')}: sternik motorowodny
       </h1>
       <p className="mb-5 text-sm" style={{ color: 'var(--text-secondary)' }}>
         {tp(
-          'Конспект по всем разделам экзамена: польские термины (как в тесте) + пояснения по-русски + схемы. Прочитал раздел - закрепи его в тренажёре.',
+          'Конспект по всем разделам экзамена: польские термины (как в тесте) + пояснения по-русски + схемы. Прочитал раздел - закрепи его на вопросах экзамена.',
           'Full konspekt for every exam section: Polish terms (as on the test) + Russian commentary + diagrams.',
           'Konspekt wszystkich działów egzaminu: terminy po polsku + komentarz po rosyjsku + schematy.',
         )}
@@ -176,14 +176,14 @@ export default function SternikTheoryPage() {
           className="flex min-h-[44px] items-center rounded-xl px-4 text-sm font-semibold"
           style={{ background: 'linear-gradient(135deg, var(--accent-cyan), var(--accent-teal))', color: 'var(--accent-ink, #04222e)' }}
         >
-          ⚡ {tp('Шпаргалка на завтра', 'Last-minute cheat sheet', 'Ściąga na ostatnią chwilę')}
+          {tp('Шпаргалка на завтра', 'Last-minute cheat sheet', 'Ściąga na ostatnią chwilę')}
         </a>
         <a
           href="/sternik/test"
           className="flex min-h-[44px] items-center rounded-xl px-4 text-sm font-medium"
           style={{ background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)' }}
         >
-          🎯 {tp('К тренажёру', 'To the trainer', 'Do treningu')}
+          {tl({ ru: 'К вопросам экзамена', en: 'To the exam questions', pl: 'Do pytań egzaminacyjnych', es: 'A las preguntas del examen', fr: "Vers les questions d'examen", de: 'Zu den Prüfungsfragen', it: "Alle domande d'esame" })}
         </a>
       </div>
 
@@ -354,7 +354,7 @@ export default function SternikTheoryPage() {
         </Card>
 
         <h3 className="mb-2 mt-6 text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-          🚦 {tp('Как выглядят знаки (IALA, регион A)', 'What the marks look like (IALA region A)', 'Jak wyglądają znaki (IALA region A)')}
+          {tp('Как выглядят знаки (IALA, регион A)', 'What the marks look like (IALA region A)', 'Jak wyglądają znaki (IALA region A)')}
         </h3>
         <IalaGallery />
         <DiagramCaption>
@@ -366,7 +366,7 @@ export default function SternikTheoryPage() {
         </DiagramCaption>
 
         <h3 className="mb-2 mt-6 text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-          🪧 {tp('Береговые таблички (внутренние воды)', 'Inland shore signs', 'Tablice śródlądowe')}
+          {tp('Береговые таблички (внутренние воды)', 'Inland shore signs', 'Tablice śródlądowe')}
         </h3>
         <InlandSignsGallery />
         <DiagramCaption>
@@ -378,7 +378,7 @@ export default function SternikTheoryPage() {
         </DiagramCaption>
 
         <h3 className="mb-2 mt-6 text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-          🚥 {tp('Световые сигналы шлюза и препятствий', 'Lock and obstruction light signals', 'Światła śluz i przeszkód')}
+          {tp('Световые сигналы шлюза и препятствий', 'Lock and obstruction light signals', 'Światła śluz i przeszkód')}
         </h3>
         <InlandLightSignalsGallery />
         <DiagramCaption>
@@ -589,7 +589,7 @@ export default function SternikTheoryPage() {
         </Card>
 
         <h3 className="mb-2 mt-6 text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-          🗻 {tp('Ярусы облаков', 'Cloud altitude tiers', 'Piętra chmur')}
+          {tp('Ярусы облаков', 'Cloud altitude tiers', 'Piętra chmur')}
         </h3>
         <CloudTiers />
         <DiagramCaption>
@@ -601,7 +601,7 @@ export default function SternikTheoryPage() {
         </DiagramCaption>
 
         <h3 className="mb-2 mt-6 text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-          📷 {tp('Как читать небо (реальные фото)', 'Read the sky (real photos)', 'Jak czytać niebo (zdjęcia)')}
+          {tp('Как читать небо (реальные фото)', 'Read the sky (real photos)', 'Jak czytać niebo (zdjęcia)')}
         </h3>
         <CloudPhotos />
         <DiagramCaption>
@@ -613,7 +613,7 @@ export default function SternikTheoryPage() {
         </DiagramCaption>
 
         <h3 className="mb-2 mt-6 text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-          ☁️ {tp('Схемы облаков', 'Cloud diagrams', 'Schematy chmur')}
+          {tp('Схемы облаков', 'Cloud diagrams', 'Schematy chmur')}
         </h3>
         <CloudsGallery />
         <DiagramCaption>
@@ -625,7 +625,7 @@ export default function SternikTheoryPage() {
         </DiagramCaption>
 
         <h3 className="mb-2 mt-6 text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-          🌡️ {tp('Фронты и давление', 'Fronts and pressure', 'Fronty i ciśnienie')}
+          {tp('Фронты и давление', 'Fronts and pressure', 'Fronty i ciśnienie')}
         </h3>
         <FrontsPressureGallery />
         <DiagramCaption>
@@ -637,7 +637,7 @@ export default function SternikTheoryPage() {
         </DiagramCaption>
 
         <h3 className="mb-2 mt-6 text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-          🌬️ {tp('Бризы', 'Breezes', 'Bryzy')}
+          {tp('Бризы', 'Breezes', 'Bryzy')}
         </h3>
         <BreezeGallery />
         <DiagramCaption>
@@ -645,7 +645,7 @@ export default function SternikTheoryPage() {
         </DiagramCaption>
 
         <h3 className="mb-2 mt-6 text-base font-semibold" style={{ color: 'var(--text-primary)' }}>
-          🌪️ {tp('Шкала Бофорта (0-12)', 'Beaufort scale (0-12)', 'Skala Beauforta (0-12)')}
+          {tp('Шкала Бофорта (0-12)', 'Beaufort scale (0-12)', 'Skala Beauforta (0-12)')}
         </h3>
         <p className="mb-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
           {tp(
@@ -788,9 +788,9 @@ export default function SternikTheoryPage() {
         </Card>
         <Tip>
           {tp(
-            'На экзамене: читай вопрос до конца - часто решает слово «nie / zabronione». Сомневаешься - выбирай более осторожный, безопасный вариант. Помечай сложные вопросы и возвращайся: 90 минут на 75 вопросов - времени хватает. Powodzenia! 🍀',
-            'On the exam: read each question to the end - the word "nie / zabronione" often decides. When in doubt pick the more cautious, safer option. Flag hard questions and come back: 90 minutes for 75 questions is plenty. Powodzenia! 🍀',
-            'Na egzaminie: czytaj pytanie do końca - często decyduje słowo "nie / zabronione". W razie wątpliwości wybieraj ostrożniejszą, bezpieczniejszą opcję. Zaznaczaj trudne pytania i wracaj: 90 minut na 75 pytań - czasu wystarczy. Powodzenia! 🍀',
+            'На экзамене: читай вопрос до конца - часто решает слово «nie / zabronione». Сомневаешься - выбирай более осторожный, безопасный вариант. Помечай сложные вопросы и возвращайся: 90 минут на 75 вопросов - времени хватает. Powodzenia! ',
+            'On the exam: read each question to the end - the word "nie / zabronione" often decides. When in doubt pick the more cautious, safer option. Flag hard questions and come back: 90 minutes for 75 questions is plenty. Powodzenia! ',
+            'Na egzaminie: czytaj pytanie do końca - często decyduje słowo "nie / zabronione". W razie wątpliwości wybieraj ostrożniejszą, bezpieczniejszą opcję. Zaznaczaj trudne pytania i wracaj: 90 minut na 75 pytań - czasu wystarczy. Powodzenia! ',
           )}
         </Tip>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -799,7 +799,7 @@ export default function SternikTheoryPage() {
             className="rounded-xl px-5 py-2.5 text-sm font-semibold"
             style={{ background: 'var(--accent-cyan)', color: 'var(--accent-ink, #04222e)' }}
           >
-            🎯 {tp('Закрепить в тренажёре', 'Drill it in the trainer', 'Utrwal w treningu')}
+            {tl({ ru: 'Закрепить на вопросах', en: 'Practise the questions', pl: 'Utrwal na pytaniach', es: 'Practica las preguntas', fr: 'Entraîne-toi sur les questions', de: 'Mit den Fragen üben', it: 'Esercitati sulle domande' })}
           </Link>
           <Link
             href="/sternik/egzamin"

@@ -632,7 +632,6 @@ function BoatTop(args: {
     hasMain,
     hasJib,
     jibOpacity,
-    mainShadowOnJib,
     mainVisualScale,
     windIntensity,
     mainStalled,

@@ -6,8 +6,7 @@
 .header h1 { font-size: 40px; line-height: 1.15; letter-spacing: -.035em; font-weight: 650; text-wrap: balance; }
 .lead { color: var(--text-secondary); font-size: 17px; line-height: 1.6; max-width: 44ch; margin-top: 14px; }
 .scene { grid-area: scene; margin: 0; }
-.scene img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 860; object-fit: cover; border-radius: 20px; background: var(--bg-secondary); }
-.scene figcaption { margin-top: 8px; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+.scene img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 675; object-fit: cover; border-radius: 20px; background: var(--bg-secondary); }
 .next { grid-area: next; min-width: 0; }
 .resume { background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: 20px; padding: 28px; }
 .eyebrow { color: var(--text-secondary); font-size: 14px; line-height: 1.5; margin-bottom: 12px; }

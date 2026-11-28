@@ -833,9 +833,9 @@ function RadioSimulator() {
             </h2>
             <ul className="overflow-hidden rounded-2xl" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}>
               {[
-                { href: '/radio/rozmowa', icon: '🎙️', title: tp('Живой разговор со станцией', 'Live conversation with a station', 'Rozmowa na żywo ze stacją'), note: tl({ ru: 'Голосовая или текстовая практика', en: 'Voice or typed practice', pl: 'Ćwiczenia głosowe lub tekstowe', es: 'Práctica por voz o por escrito', fr: 'Entraînement oral ou écrit', de: 'Üben per Sprache oder Text', it: 'Esercitazioni vocali o scritte' }) },
-                { href: '/radio/pozycja', icon: '🧭', title: tp('Диктовка позиции', 'Position dictation', 'Dyktowanie pozycji'), note: null },
-                { href: PHONETIC_DRILL_HREF, icon: '🔤', title: tl(PHONETIC_ENTRY_COPY.drillTitle), note: tl(PHONETIC_ENTRY_COPY.listNote) },
+                { href: '/radio/rozmowa', title: tp('Живой разговор со станцией', 'Live conversation with a station', 'Rozmowa na żywo ze stacją'), note: tl({ ru: 'Голосовая или текстовая практика', en: 'Voice or typed practice', pl: 'Ćwiczenia głosowe lub tekstowe', es: 'Práctica por voz o por escrito', fr: 'Entraînement oral ou écrit', de: 'Üben per Sprache oder Text', it: 'Esercitazioni vocali o scritte' }) },
+                { href: '/radio/pozycja', title: tp('Диктовка позиции', 'Position dictation', 'Dyktowanie pozycji'), note: null },
+                { href: PHONETIC_DRILL_HREF, title: tl(PHONETIC_ENTRY_COPY.drillTitle), note: tl(PHONETIC_ENTRY_COPY.listNote) },
               ].map((item, i) => (
                 <li key={item.href} style={i > 0 ? { borderTop: '1px solid var(--border-subtle)' } : undefined}>
                   <Link href={item.href} className="flex min-h-[56px] items-center gap-3 px-4 py-2">
@@ -852,10 +852,10 @@ function RadioSimulator() {
 
           <nav className="mt-4 flex flex-wrap gap-x-6" aria-label={radioText(tp('Справка', 'Reference', 'Ściągi'))}>
             <Link href="/radio/zadania" className="flex min-h-[44px] items-center text-sm font-semibold underline underline-offset-4" style={{ color: 'var(--text-secondary)' }}>
-              📋 {radioText(tl({ pl: 'Wszystkie 26 zadań praktycznych', ru: 'Все 26 практических заданий', en: 'All 26 practical tasks', es: 'Las 26 tareas prácticas', fr: 'Les 26 exercices pratiques', de: 'Alle 26 Praxisaufgaben', it: 'Tutti i 26 esercizi pratici' }))}
+              {radioText(tl({ pl: 'Wszystkie 26 zadań praktycznych', ru: 'Все 26 практических заданий', en: 'All 26 practical tasks', es: 'Las 26 tareas prácticas', fr: 'Les 26 exercices pratiques', de: 'Alle 26 Praxisaufgaben', it: 'Tutti i 26 esercizi pratici' }))}
             </Link>
             <Link href="/radio/sciaga" className="flex min-h-[44px] items-center text-sm font-semibold underline underline-offset-4" style={{ color: 'var(--text-secondary)' }}>
-              📄 {radioText(tp('Шпаргалка', 'Cheat sheet', 'Ściąga'))}
+              {radioText(tp('Шпаргалка', 'Cheat sheet', 'Ściąga'))}
             </Link>
           </nav>
         </>
@@ -967,8 +967,8 @@ function RadioSimulator() {
                   <div className="flex flex-wrap items-baseline gap-3">
                     <span className="text-4xl font-extrabold" style={{ color: mistakes.length === 0 && finalScore >= 70 ? 'var(--success)' : 'var(--text-primary)' }}>{radioText(finalScore)}%</span>
                     <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                      {radioText(tp('шаги', 'steps', 'kroki'))} {radioText(doneCount)}/{radioText(scenario.steps.length)} · ⏱ {radioText(fmtTime(elapsedSec))}
-                      {voiceResult && <> · {voiceResult.inputMode === 'typed' ? '⌨' : '🎙️'} {radioText(voiceResult.score)}%</>}
+                      {radioText(tp('шаги', 'steps', 'kroki'))} {radioText(doneCount)}/{radioText(scenario.steps.length)} · {radioText(tl({ ru: 'время', en: 'time', pl: 'czas', es: 'tiempo', fr: 'temps', de: 'Zeit', it: 'tempo' }))} {radioText(fmtTime(elapsedSec))}
+                      {voiceResult && <> · {radioText(voiceResult.inputMode === 'typed' ? tl({ ru: 'текстом', en: 'typed', pl: 'wpisane', es: 'escrito', fr: 'saisi', de: 'getippt', it: 'scritto' }) : tl({ ru: 'голосом', en: 'by voice', pl: 'głosem', es: 'por voz', fr: 'à la voix', de: 'per Stimme', it: 'a voce' }))} {radioText(voiceResult.score)}%</>}
                     </span>
                   </div>
                   {saveStatus === 'saved' && (
@@ -1095,7 +1095,7 @@ function RadioSimulator() {
                       <>
                         <div data-testid="current-todo" className="text-base font-medium leading-snug" style={{ color: 'var(--text-primary)' }}>{radioText(bi(currentStep.todo))}</div>
                         <div className="mt-2 rounded-xl px-3 py-2 text-xs leading-relaxed" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
-                          💡 {radioText(bi(currentStep.why))}
+                          {radioText(bi(currentStep.why))}
                         </div>
                       </>
                     ) : (
@@ -1148,8 +1148,8 @@ function RadioSimulator() {
                 {/* Package 32: the call as a drawing and the radio's screen at its key moment. Not in the exam: both are hints. */}
                 {learning && <ScenarioVisuals id={scenario.id} name={radioText(bi(scenario.title))} venue={venue} />}
                 <div data-testid="variant-card" className="mt-2 flex flex-wrap gap-x-4 gap-y-1 rounded-xl px-3 py-2 font-mono text-xs" style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)' }}>
-                  <span data-testid="variant-area">📍 {radioText(venue.area[lang])}</span>
-                  <span>⛵ {radioText(variantData.vessel.name)}</span>
+                  <span data-testid="variant-area">{radioText(venue.area[lang])}</span>
+                  <span>{radioText(variantData.vessel.name)}</span>
                   <span>MMSI {radioText(variantData.vessel.mmsi)}</span>
                   <span>{radioText(variantData.vessel.call)}</span>
                   <span>POB {radioText(variantData.pob)}</span>
@@ -1163,7 +1163,7 @@ function RadioSimulator() {
               <PanelSection
                 title={radioText((
                   <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                    📋 {tp('Журнал', 'Log', 'Dziennik')} {pageLog.length > 0 && <span className="font-normal" style={{ color: 'var(--text-muted)' }}>({pageLog.length})</span>}
+                    {tp('Журнал', 'Log', 'Dziennik')} {pageLog.length > 0 && <span className="font-normal" style={{ color: 'var(--text-muted)' }}>({pageLog.length})</span>}
                   </span>
                 ))}
               >

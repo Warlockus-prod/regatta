@@ -3,7 +3,7 @@ import { MANOEUVRES, manoeuvreById } from "@/data/manoeuvres";
 import { createRun, stepRun, type RunInput } from "./runner";
 import { focusPoint } from "./scene";
 import {
-  beaconPoint, berthOutline, blocksView, bollards, dashesAlong, easeAngle, harbourCamera, sternCamera, swellOf, toScene, yachtFromRun,
+  beaconPoint, berthOutline, blocksView, bollards, chaseBearing, chaseCamera, dashesAlong, easeAngle, harbourCamera, mooredInView, swellOf, toScene, yachtFromRun,
 } from "./scene3d";
 
 // Contract: the 3D harbour shows the run it is given and nothing else. The
@@ -91,13 +91,26 @@ describe("cameras", () => {
     expect(harbourCamera(ex, run, 1.2, FOV, 0, 2).position[1]).toBeCloseTo(a.position[1] * 2, 3);
   });
 
-  it("the stern view stands behind the stern and looks past the bow", () => {
-    const ex = manoeuvreById("alongside-onshore")!, run = createRun(ex); // heading east
-    const cam = sternCamera(run, run.pose.heading);
-    const boat = toScene([run.pose.x, run.pose.y]);
-    expect(cam.position[0]).toBeLessThan(boat.x - 15);
-    expect(cam.target[0]).toBeGreaterThan(boat.x);
-    expect(Math.abs(cam.position[2] - boat.z)).toBeLessThan(1e-9);
+  it("the chase view keeps the boat and its target in one picture, the boat between camera and target", () => {
+    for (const id of ["mob-engine", "stern-to"]) {
+      const ex = manoeuvreById(id)!, run = createRun(ex);
+      const bearing = chaseBearing(ex, run);
+      expect(bearing, id).not.toBeNull();
+      const cam = chaseCamera(run, bearing!);
+      const boat = toScene([run.pose.x, run.pose.y]);
+      const goal = ex.target.type === "berth" ? toScene([ex.target.x, ex.target.y]) : toScene([0, -14]);
+      const dist = (p: { x: number; z: number }, q: readonly number[]) => Math.hypot(p.x - q[0], p.z - q[2]);
+      // The camera stands farther from the goal than the boat, and it looks towards the goal.
+      expect(dist(goal, cam.position), id).toBeGreaterThan(dist(goal, [boat.x, 0, boat.z]) + 10);
+      expect(dist(goal, cam.target), id).toBeLessThan(dist(goal, [boat.x, 0, boat.z]));
+    }
+    // The person overboard is astern at the start: the camera looks south, past our stern.
+    expect(chaseBearing(manoeuvreById("mob-engine")!, createRun(manoeuvreById("mob-engine")!))).toBeCloseTo(180, 6);
+  });
+
+  it("the chase view falls back to the heading on the spot of a turn", () => {
+    const ex = manoeuvreById("turn-fairway")!;
+    expect(chaseBearing(ex, createRun(ex))).toBeNull();
   });
 
   it("eases the camera heading the short way round north", () => {
@@ -112,6 +125,24 @@ describe("cameras", () => {
     expect(blocksView(camera, ours, { x: 12, z: 0 })).toBe(false);
     // From high above the sight line passes over its masthead.
     expect(blocksView({ x: -21, y: 60, z: 0 }, ours, { x: -12, z: 0 })).toBe(false);
+  });
+
+  it("draws only the moored yachts in the picture, and with a cap the reachable ones first", () => {
+    // Two reachable yachts (the exercise's obstacles), then three of the marina round them.
+    const boats = [{ x: 30, y: 0 }, { x: -30, y: 0 }, { x: 5, y: 5 }, { x: 10, y: 0 }, { x: 0, y: 60 }];
+    const ours = toScene([0, 0]);
+    const all = () => true, none = () => false;
+    expect(mooredInView(boats, ours, all, none)).toEqual([0, 1, 2, 3, 4]);
+    // Out of the picture (north of y = 50 here) or hiding our boat: not drawn.
+    expect(mooredInView(boats, ours, (at) => at.z > -50, (at) => at.x === 10)).toEqual([0, 1, 2]);
+    // A device without a GPU: the reachable yachts first, though the marina ones are nearer, then the nearest of the rest.
+    expect(mooredInView(boats, ours, all, none, 3, 2)).toEqual([0, 1, 2]);
+    expect(mooredInView(boats, ours, all, none, 1, 2)).toEqual([0]);
+    // Every exercise: the fleet with its marina, all in the picture, stays within the cap.
+    for (const exercise of MANOEUVRES) {
+      const fleet = [...exercise.obstacles, ...(exercise.scenery ?? [])].flatMap((o) => (o.boat ? [o.boat] : []));
+      expect(mooredInView(fleet, ours, all, none, 4, exercise.obstacles.filter((o) => o.boat).length).length).toBe(Math.min(4, fleet.length));
+    }
   });
 });
 

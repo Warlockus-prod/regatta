@@ -14,6 +14,7 @@ import { RIG_PASSPORT, toGlb } from "../sailing-lab/rig/passport";
 import { observeYachtLoader } from "./yacht-loader-observer";
 import { createRopeLines, isNodeRenderer, ROPE_COLOR, ropeSag, sagPoints, type RopeLines } from "./rope";
 import { createSailDetails } from "./sails/details";
+import { createDeckGear, winchWrapPoints, type HighlightId } from "./deck-gear";
 
 // ============================================================================
 // Yacht - drives a per-instance clone of the GLB from a shared rig-state ref.
@@ -43,34 +44,44 @@ const DEG = Math.PI / 180;
 
 /** Model-space sheet route (GLB: +X bow, +Y up, +Z starboard). The jib clew
  * sits above the coachroof (top 2.18 m, x -0.9..3.7, half-width 1.15), so the
- * sheet leads along the roof edge to the cockpit winch. `lee` picks the side. */
+ * sheet runs through the lead car on the roof, along its edge outside the
+ * sprayhood and round the cockpit winch. `lee` picks the side. */
 export const JIB_SHEET_ROUTE = {
   lead: [1.0, 2.24, 1.0],
   roofAft: [-0.85, 2.24, 1.0],
-  winch: [-3.4, 1.37, 1.15],
+  winch: [-3.4, 1.29, 1.15],
+  /** Where the tail of a sheet lies, on the cockpit seat inboard of the winch. */
+  tail: [-3.0, 1.08, 0.78],
 } as const;
 const routePoint = (p: readonly [number, number, number], lee: number, out: THREE.Vector3) => out.set(p[0], p[1], p[2] * lee);
-const scratch = { clew: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), points: [] as THREE.Vector3[] };
+const scratch = { clew: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), points: [] as THREE.Vector3[], wraps: [] as THREE.Vector3[] };
 const clampYaw = (yaw: number) => THREE.MathUtils.clamp(yaw, -RIG_PASSPORT.boom.maxYawDegrees, RIG_PASSPORT.boom.maxYawDegrees);
 
-/** Jib sheets: the loaded one to the leeward winch, the lazy one across the
- * roof to windward. Mainsheet: two spans boom to traveler (light yachts only;
- * a full yacht shows the teaching tackle from trim-rig.ts). */
-export function writeSheets(rope: RopeLines, clew: THREE.Vector3, lee: number, jibLoad: number, mainsheet: { yaw: number } | null) {
+/** Jib sheets: the loaded one round the leeward winch (three turns, as a
+ * sheet under load is), the lazy one across the roof to windward with one
+ * turn. Light yachts skip the turns and add two mainsheet spans boom to
+ * traveler (a full yacht shows the teaching tackle from trim-rig.ts). */
+export function writeSheets(rope: RopeLines, clew: THREE.Vector3, lee: number, jibLoad: number, mainsheet: { yaw: number } | null, wraps = !mainsheet) {
   const { a, b, c, points } = scratch;
   rope.begin();
-  routePoint(JIB_SHEET_ROUTE.lead, lee, a);
-  rope.polyline(sagPoints(clew, a, ropeSag(clew.distanceTo(a), 1 - jibLoad), 5, points));
-  routePoint(JIB_SHEET_ROUTE.roofAft, lee, b);
-  rope.segment(a, b);
-  routePoint(JIB_SHEET_ROUTE.winch, lee, c);
-  rope.polyline(sagPoints(b, c, 0.02, 3, points));
-  routePoint(JIB_SHEET_ROUTE.lead, -lee, a);
-  rope.polyline(sagPoints(clew, a, Math.min(0.12, ropeSag(clew.distanceTo(a), 1)), 5, points));
-  routePoint(JIB_SHEET_ROUTE.roofAft, -lee, b);
-  rope.polyline(sagPoints(a, b, 0.03, 3, points));
-  routePoint(JIB_SHEET_ROUTE.winch, -lee, c);
-  rope.polyline(sagPoints(b, c, 0.05, 3, points));
+  for (const side of [lee, -lee]) {
+    const loaded = side === lee;
+    routePoint(JIB_SHEET_ROUTE.lead, side, a);
+    const slack = loaded ? ropeSag(clew.distanceTo(a), 1 - jibLoad) : Math.min(0.12, ropeSag(clew.distanceTo(a), 1));
+    rope.polyline(sagPoints(clew, a, slack, 5, points));
+    routePoint(JIB_SHEET_ROUTE.roofAft, side, b);
+    rope.polyline(sagPoints(a, b, loaded ? 0 : 0.03, loaded ? 1 : 3, points));
+    if (!wraps) {
+      routePoint(JIB_SHEET_ROUTE.winch, side, c);
+      rope.polyline(sagPoints(b, c, loaded ? 0.02 : 0.05, 3, points));
+      continue;
+    }
+    const turns = winchWrapPoints(side, b, loaded ? 3 : 1, scratch.wraps);
+    rope.polyline(sagPoints(b, turns[0], loaded ? 0.02 : 0.05, 3, points));
+    rope.polyline(turns);
+    routePoint(JIB_SHEET_ROUTE.tail, side, c);
+    rope.polyline(sagPoints(turns[turns.length - 1], c, 0.04, 2, points));
+  }
   if (mainsheet) {
     const pose = { yaw: clampYaw(mainsheet.yaw), rise: 0 };
     const top = boomPoint(pose);
@@ -124,6 +135,53 @@ function upgradeSailMaterial(mesh: THREE.Mesh | null, weave: THREE.DataTexture) 
   return mat;
 }
 
+const NO_HIGHLIGHT: readonly HighlightId[] = [];
+const ring = { spots: [0, 1, 2].map(() => ({ at: new THREE.Vector3(), radius: 0 })), right: new THREE.Vector3(), up: new THREE.Vector3(), q: new THREE.Quaternion(), cameraQ: new THREE.Quaternion() };
+
+/** Lesson frames point at one detail (?highlight= in the trainer): a ring that
+ * faces the camera round it, or the halyard drawn bright. */
+function drawHighlight(gear: NonNullable<ReturnType<typeof createDeckGear>>, ids: readonly HighlightId[], lee: number,
+  s: YachtState, jibRig: THREE.Object3D, model: THREE.Object3D, camera: THREE.Camera) {
+  const key = ids.join(",");
+  if (!key && !gear.highlightKey) return;
+  gear.highlightKey = key;
+  gear.emphasiseHalyard(ids.includes("halyard"));
+  const spots: { at: THREE.Vector3; radius: number }[] = [];
+  for (const id of ids) {
+    const slot = ring.spots[spots.length];
+    if (!slot) break;
+    if (id === "mainsheet") {
+      slot.at.set(...toGlb(travelerPoint(s.mainTrim?.traveler ?? 0))); slot.radius = 0.45; spots.push(slot);
+    } else if (id === "telltales") {
+      sailPoint("jib", 0.14, 0.5, { camber: s.jibShape?.camber ?? s.camber, twist: 0, luff: 0, reef: 0, furl: s.jibShape?.furl ?? 0, side: lee, time: 0 }, slot.at)
+        .applyQuaternion(jibRig.quaternion).add(jibRig.position);
+      slot.radius = 0.9; spots.push(slot);
+    } else if (id === "vang" || id === "outhaul") {
+      // The vang between the mast foot and the boom (RIG_PASSPORT.vangLayout), the outhaul at the boom end.
+      const pose = s.mainTrim?.pose ?? { yaw: clampYaw(s.boomAngle), rise: 0 };
+      if (id === "vang") {
+        const { base, boomRadius, underBoom } = RIG_PASSPORT.vangLayout;
+        const top = boomPoint(pose, boomRadius, underBoom);
+        slot.at.set(...toGlb({ starboard: (base.starboard + top.starboard) / 2, forward: (base.forward + top.forward) / 2, up: (base.up + top.up) / 2 }));
+        slot.radius = 0.55;
+      } else {
+        slot.at.set(...toGlb(boomPoint(pose, RIG_PASSPORT.boom.length - 0.15, 0)));
+        slot.radius = 0.38;
+      }
+      spots.push(slot);
+    } else {
+      const spot = gear.spot(id, lee, slot.at);
+      if (spot) { slot.radius = spot.radius; spots.push(slot); }
+    }
+  }
+  // The camera's right and up axes, turned into the model's own frame.
+  model.getWorldQuaternion(ring.q).invert();
+  camera.getWorldQuaternion(ring.cameraQ);
+  ring.right.set(1, 0, 0).applyQuaternion(ring.cameraQ).applyQuaternion(ring.q);
+  ring.up.set(0, 1, 0).applyQuaternion(ring.cameraQ).applyQuaternion(ring.q);
+  gear.ring(spots, ring.right, ring.up);
+}
+
 export function Yacht({ stateRef, light = false, swell = 1, fenders = false }: {
   stateRef: MutableRefObject<YachtState>;
   light?: boolean;
@@ -170,6 +228,7 @@ export function Yacht({ stateRef, light = false, swell = 1, fenders = false }: {
     mainSeams: THREE.LineSegments | null;
     jibSeams: THREE.LineSegments | null;
     trimRig: ReturnType<typeof createTrimRig> | null;
+    gear: ReturnType<typeof createDeckGear> | null;
   }>({
     mainRig: null,
     jibRig: null,
@@ -182,6 +241,7 @@ export function Yacht({ stateRef, light = false, swell = 1, fenders = false }: {
     mainSeams: null,
     jibSeams: null,
     trimRig: null,
+    gear: null,
   });
 
   useEffect(() => {
@@ -224,12 +284,15 @@ export function Yacht({ stateRef, light = false, swell = 1, fenders = false }: {
     const oldJibGeometry = jib?.geometry;
     const mainGeometry = createSailGeometry(light ? 14 : 24, light ? 22 : 36);
     const jibGeometry = createSailGeometry(light ? 14 : 24, light ? 22 : 36);
-    const sheets = createRopeLines("Rig_Sheets", 40, ROPE_COLOR.sheet, light ? 1.6 : 2.2, nodes);
+    const sheets = createRopeLines("Rig_Sheets", 80, ROPE_COLOR.sheet, light ? 1.6 : 2.2, nodes);
     model.add(sheets.object);
     // Telltales and battens ride the cloth; skipped on light (rival) yachts.
     const mainDetails = light ? null : createSailDetails("main");
     const jibDetails = light ? null : createSailDetails("jib");
     const trimRig = createTrimRig(model, nodes);
+    // Lead cars, the halyard and its clutch, and the lesson highlight ring; not on light (rival) yachts.
+    const gear = light ? null : createDeckGear(nodes);
+    if (gear) model.add(gear.group);
     const mainSeams = createSailSeams();
     const jibSeams = createSailSeams();
     const initial: SailShape = { camber: 0.5, twist: 0.35, luff: 0, reef: 0, side: -1, time: 0 };
@@ -258,9 +321,11 @@ export function Yacht({ stateRef, light = false, swell = 1, fenders = false }: {
       mainDetails,
       jibDetails,
       trimRig,
+      gear,
     };
     return () => {
       trimRig.dispose();
+      gear?.dispose();
       if (main && oldMainGeometry) { main.geometry = oldMainGeometry; main.remove(mainSeams); }
       if (jib && oldJibGeometry) { jib.geometry = oldJibGeometry; jib.remove(jibSeams); }
       for (const details of [mainDetails, jibDetails]) if (details) { details.mesh.removeFromParent(); details.dispose(); }
@@ -327,7 +392,8 @@ export function Yacht({ stateRef, light = false, swell = 1, fenders = false }: {
         .applyQuaternion(n.jibRig.quaternion).add(n.jibRig.position);
       const lee = Math.sign(jibAngle.current) || s.sailSide || 1;
       const jibLoad = THREE.MathUtils.clamp(s.jibShape?.fill ?? s.fill ?? 1, 0, 1);
-      writeSheets(n.sheets, clew, lee, jibLoad, light && !s.mainTrim && s.mainHoisted !== false ? { yaw: boomYaw } : null);
+      writeSheets(n.sheets, clew, lee, jibLoad, light && !s.mainTrim && s.mainHoisted !== false ? { yaw: boomYaw } : null, !light);
+      if (n.gear) drawHighlight(n.gear, s.highlight ?? NO_HIGHLIGHT, lee, s, n.jibRig, model, st.camera);
     }
     const yaw = s.heading === undefined ? 0 : (90 - s.heading) * DEG;
     if (yawRoot.current) yawRoot.current.rotation.y = yaw;

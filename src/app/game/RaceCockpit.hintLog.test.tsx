@@ -213,11 +213,6 @@ describe("race Settings: Hints and Graphics groups (F4)", () => {
 });
 
 describe("race Settings: Wind on the sails (F6)", () => {
-  function settings(p: Props) {
-    (sheet(render({ ...p, paused: true }))!.props.onSettings as () => void)();
-    return render({ ...p, paused: true });
-  }
-
   it("is a switch in the Graphics group, off by default, written through the race preferences", () => {
     const p = props();
     const graphics = byTestId(setup(p), "race-graphics-group")!.props.children as ReactNode;

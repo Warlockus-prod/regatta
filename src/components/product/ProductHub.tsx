@@ -5,8 +5,7 @@ import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { destinations, sections } from "@/lib/product/catalog";
 import { copy } from "@/lib/product/copy";
-import { SCENE_STILL_SIZE, SCENE_STILL_WEB, homeEntryCopy } from "@/lib/product/home-entry";
-import { HUB_SCENES, HUB_SCENE_SIZE, type HubSceneId } from "@/lib/product/hub-scenes";
+import { HUB_SCENES, HUB_SCENE_SIZE, learnRowThumb, type HubSceneId } from "@/lib/product/hub-scenes";
 import { raceHubCopy, raceSetupSummary } from "@/lib/product/race-hub";
 import { DEFAULT_LAST_RACE_SETUP, raceSetupHref, readLastRaceSetup, type LastRaceSetup } from "@/lib/race-last-setup";
 import { RACE_MODE_LABELS } from "@/app/game/race-mode-labels";
@@ -34,13 +33,22 @@ export default function ProductHub({ section }: { section: "learn" | "practice" 
       {groups.filter(g => g.entries.length).map(group => <section key={group.id} className={styles.section}>
         {group.title && <h2 className={styles.sectionTitle}>{group.title}</h2>}
         <div className={styles.list}>{group.entries.map((entry) => <Link className={styles.row} key={entry.id} href={entry.web!}>
-          <div><strong>{entry.title[lang]}</strong>{entry.detail && <p className={styles.description}>{entry.detail[lang]}</p>}</div>
+          <RowThumb id={section === "learn" ? entry.id : null} />
+          <div className={styles.rowText}><strong>{entry.title[lang]}</strong>{entry.detail && <p className={styles.description}>{entry.detail[lang]}</p>}</div>
           <span className={styles.arrow} aria-hidden="true">→</span>
         </Link>)}</div>
       </section>)}
       {!visible.length && <p className={styles.description}>{copy.empty[lang]}</p>}
     </div>
   </div>;
+}
+
+/** Audit 2026-11-28, finding 8: a sailing course row of the Learn tab shows its picture, as the lessons inside do. */
+function RowThumb({ id }: { id: string | null }) {
+  const picture = id ? learnRowThumb(id) : null;
+  if (!picture) return null;
+  // eslint-disable-next-line @next/next/no-img-element -- a small local frame of the 3D scene, decorative: the title names the row
+  return <img className={styles.rowThumb} src={picture.src} width={56} height={56} alt="" loading="lazy" decoding="async" data-testid="row-thumb" />;
 }
 
 /** Package 32, stage C: the frame of the real 3D scene a tab opens with (Race has its own beside "Play"). */
@@ -72,7 +80,7 @@ function RacePlay({ lang }: { lang: keyof typeof RACE_MODE_LABELS.simple }) {
   return <section className={styles.play} aria-labelledby="race-play-summary">
     <figure className={styles.playScene}>
       {/* eslint-disable-next-line @next/next/no-img-element -- one local still of the race scene */}
-      <img src={SCENE_STILL_WEB} width={SCENE_STILL_SIZE.width} height={SCENE_STILL_SIZE.height} alt={homeEntryCopy.sceneAlt[lang]} decoding="async" />
+      <img src={HUB_SCENES.race.web} width={HUB_SCENE_SIZE.width} height={HUB_SCENE_SIZE.height} alt={HUB_SCENES.race.alt[lang]} decoding="async" />
     </figure>
     <div className={styles.playActions}>
       <p className={styles.playSummary} id="race-play-summary" data-testid="race-play-summary">{raceSetupSummary(setup, lang)} · {RACE_MODE_LABELS[mode][lang]}</p>

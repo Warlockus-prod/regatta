@@ -360,6 +360,8 @@ describe('scenario + drill data integrity', () => {
         slotHealth: rt.lastDiag.slotHealth,
         mainStalled: rt.lastDiag.mainStalled,
         jibStalled: rt.lastDiag.jibStalled,
+        twa: Math.abs(twaFromCompass(rt.boat.trueWindDir, rt.boat.heading)),
+        boatSpeed: rt.boat.boatSpeed,
       });
       // Some drills (hold-trim) start with the boat off-trim but not
       // stalled, so they may technically meet trim>=85. The point of

@@ -44,6 +44,8 @@ export function SailingCameraRig({ poseForAspect, revision = 0, minDistance = 9,
     if (!changed && adjusted.current) return;
     applySailingCameraPose(camera, orbit, poseForAspect(stageAspect(size, stage)));
     fitted.current = { pose: poseForAspect, revision }; adjusted.current = false;
+    // The canvas width and height are the trigger, not the size object R3F renews each resize.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [camera, poseForAspect, revision, size.width, size.height, stage]);
   useFrame(() => controls.current?.update());
   return null;

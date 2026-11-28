@@ -15,8 +15,6 @@ import { foundationModules } from '../../src/bootcamp/learning-guide';
 import { destinations } from '../../../src/lib/product/catalog';
 import { colors, radii, shadow, spacing } from '../../src/design-system/tokens';
 
-/** The first photo of the pair the lesson "how-sail-works" has of its own (FOUNDATION_OWN_PHOTO). */
-const OWN_PHOTO = require('../../../public/learning/mainsail-filled.jpg');
 
 /**
  * Map each lesson id to a designer icon. Bootcamp lessons cover the
@@ -145,7 +143,7 @@ export default function BootcampIndex() {
               },
             ) + (stateWord ? `, ${stateWord}` : '');
             const picture = foundationLessonThumb(lesson.id);
-            const thumb = picture ? (picture.subject ? SUBJECT_PICTURE_ASSETS[picture.subject] : OWN_PHOTO) : null;
+            const thumb = picture ? SUBJECT_PICTURE_ASSETS[picture.subject] : null;
             return (
               <Pressable
                 key={lesson.id}
@@ -155,7 +153,7 @@ export default function BootcampIndex() {
                 accessibilityLabel={lessonA11y}
                 accessibilityState={{ selected: status === 'passed' }}
               >
-                {/* Package 32, stage C: the lesson's picture in its row (its subject's frame, or the lesson's own photo). */}
+                {/* Package 32, stage C: the lesson's picture in its row (its subject's frame, one style for all). */}
                 {roomy && (
                   <View style={[styles.iconTile, status === 'passed' && styles.iconTileDone]}>
                     {thumb ? (

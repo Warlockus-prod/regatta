@@ -73,7 +73,7 @@ test('Manoeuvres in 3D: the harbour view and the view from astern', async ({ pag
   }
   await expect(scene.locator('canvas')).toBeVisible();
   const camera = page.getByTestId('camera');
-  await expect(camera).toHaveText('View from astern');
+  await expect(camera).toHaveText('Behind the yacht');
   await camera.click();
   await expect(camera).toHaveText('Harbour view');
   expect(errors).toEqual([]);

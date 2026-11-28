@@ -45,7 +45,13 @@ export function MetricsStrip({ ui, sim, tp, dense = false }: { ui: UiState; sim:
         dense={dense}
       />
       <MetricChip
-        label="AWA"
+        // Apparent wind angle, in words: a Russian page has no "AWA" (audit 2026-11-28, finding 14).
+        label={tp('ВЫМП. ВЕТЕР', 'APP. WIND', 'WIATR POZ.', {
+          es: 'VIENTO AP.',
+          fr: 'VENT APP.',
+          de: 'SCHEINWIND',
+          it: 'VENTO APP.',
+        })}
         value={Math.round(Math.abs(sim.result.diag.awa)).toString()}
         unit="°"
         color="var(--text-primary)"
@@ -53,7 +59,7 @@ export function MetricsStrip({ ui, sim, tp, dense = false }: { ui: UiState; sim:
         dense={dense}
       />
       <MetricChip
-        label={ui.mainTrim ? "TWIST" : tp('ПОТЕНЦИАЛ', 'POTENTIAL', 'POTENCJAŁ', {
+        label={ui.mainTrim ? tp('ТВИСТ', 'TWIST', 'SKRĘT', { es: 'TORSIÓN', fr: 'VRILLAGE', de: 'TWIST', it: 'SVERGOL.' }) : tp('ПОТЕНЦИАЛ', 'POTENTIAL', 'POTENCJAŁ', {
           es: 'POTENCIAL',
           fr: 'POTENTIEL',
           de: 'POTENZIAL',

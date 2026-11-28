@@ -3,7 +3,8 @@
 //   BASE_URL=http://localhost:3000 node scripts/capture-subject-frames.mjs <dir> [--only id,id]
 //   node scripts/build-subject-visuals.mjs <dir>
 // For every frame in <dir> writes public/learning/subjects/<id>.webp (640x480); a pair
-// <id>.a.png + <id>.b.png becomes one picture of two halves, before and after. Pictures that have
+// <id>.a.png + <id>.b.png becomes one picture of two halves, before and after, and a triple
+// <id>.a/.b/.c.png one of three thirds (before, during and after a turn). Pictures that have
 // no new frame stay as they are. Then it copies the folder to the app
 // (mobile/assets/learning/subjects) and rewrites the app's require map.
 // Which ids must have a picture is the registry's business: src/data/sailing-visuals.test.ts
@@ -19,8 +20,10 @@ const out = "public/learning/subjects", app = "mobile/assets/learning/subjects";
 mkdirSync(out, { recursive: true });
 
 const frames = readdirSync(source).filter((name) => name.endsWith(".png")).map((name) => name.slice(0, -4));
-const singles = frames.filter((name) => !/\.[ab]$/.test(name));
-const pairs = [...new Set(frames.filter((name) => /\.[ab]$/.test(name)).map((name) => name.slice(0, -2)))];
+const singles = frames.filter((name) => !/\.[abc]$/.test(name));
+const parted = [...new Set(frames.filter((name) => /\.[abc]$/.test(name)).map((name) => name.slice(0, -2)))];
+const triples = parted.filter((id) => frames.includes(`${id}.c`));
+const pairs = parted.filter((id) => !triples.includes(id));
 const webp = (image) => image.webp({ quality: 74, effort: 6 });
 for (const id of singles) await webp(sharp(join(source, `${id}.png`)).resize(SIZE.width, SIZE.height, { fit: "cover" })).toFile(join(out, `${id}.webp`));
 for (const id of pairs) {
@@ -29,6 +32,14 @@ for (const id of pairs) {
   const [before, after] = await Promise.all(["a", "b"].map((side) => sharp(join(source, `${id}.${side}.png`)).resize(SIZE.width, SIZE.height, { fit: "cover" })
     .extract({ left: Math.round((SIZE.width - half) / 2), top: 0, width: half, height: SIZE.height }).toBuffer()));
   await webp(sharp({ create: { ...SIZE, channels: 3, background: "#f5f3ee" } }).composite([{ input: before, left: 0, top: 0 }, { input: after, left: half + gap, top: 0 }])).toFile(join(out, `${id}.webp`));
+}
+
+for (const id of triples) {
+  // Before, during and after a turn: three tall frames side by side, the same paper-coloured lines.
+  const gap = 4, third = Math.floor((SIZE.width - 2 * gap) / 3);
+  const parts = await Promise.all(["a", "b", "c"].map((part) => sharp(join(source, `${id}.${part}.png`)).resize(third, SIZE.height, { fit: "cover" }).toBuffer()));
+  await webp(sharp({ create: { ...SIZE, channels: 3, background: "#f5f3ee" } })
+    .composite(parts.map((input, i) => ({ input, left: i * (third + gap) + (i === 2 ? SIZE.width - 3 * third - 2 * gap : 0), top: 0 })))).toFile(join(out, `${id}.webp`));
 }
 
 const pictures = readdirSync(out).filter((name) => name.endsWith(".webp")).map((name) => name.slice(0, -5)).sort();
@@ -45,4 +56,4 @@ export const SUBJECT_PICTURE_ASSETS: Record<string, number> = {
 ${pictures.map((id) => `  ${JSON.stringify(id)}: require("../../assets/learning/subjects/${id}.webp"),`).join("\n")}
 };
 `);
-console.log(`subject visuals: ${singles.length + pairs.length} built, ${pictures.length} pictures in ${out}`);
+console.log(`subject visuals: ${singles.length + pairs.length + triples.length} built, ${pictures.length} pictures in ${out}`);

@@ -336,19 +336,6 @@
     }
   },
   {
-    "id": "02317e707ce7a9ca",
-    "source": "Trening: oficjalna baza pytań SRC",
-    "known": {
-      "pl": "Trening: oficjalna baza pytań SRC",
-      "ru": "Тренажёр: официальная база вопросов SRC",
-      "en": "Practice: official SRC question bank",
-      "es": "Práctica: banco oficial de preguntas SRC",
-      "fr": "Entraînement : banque officielle de questions SRC",
-      "de": "Training: offizielle SRC-Fragenbank",
-      "it": "Allenamento: banca ufficiale delle domande SRC"
-    }
-  },
-  {
     "id": "023e92724a9fbd41",
     "source": "Nie zastępuj standardowej frazy długą rozmową potoczną.",
     "known": {
@@ -1313,6 +1300,19 @@
     }
   },
   {
+    "id": "0ac2d1090b44db6f",
+    "source": "Pytania egzaminacyjne SRC: oficjalna baza",
+    "known": {
+      "pl": "Pytania egzaminacyjne SRC: oficjalna baza",
+      "ru": "Вопросы экзамена SRC: официальная база",
+      "en": "SRC exam questions: the official bank",
+      "es": "Preguntas del examen SRC: el banco oficial",
+      "fr": "Questions de l'examen SRC : la banque officielle",
+      "de": "SRC-Prüfungsfragen: die offizielle Fragenbank",
+      "it": "Domande dell'esame SRC: la banca ufficiale"
+    }
+  },
+  {
     "id": "0ac34c506f4cecf2",
     "source": "DSC ACK ze statku nie jest pierwszym krokiem",
     "known": {
@@ -2131,6 +2131,15 @@
       "fr": "Tu maintiens : tu émets (TX) ; tu relâches : tu écoutes (RX). Sur le canal 70, le PTT ne laisse passer aucune voix : c'est un canal uniquement numérique (DSC).",
       "de": "Gedrückt halten - du sendest (TX), loslassen - du hörst (RX). Auf Kanal 70 lässt die PTT keine Sprache raus: Das ist ein rein digitaler Kanal (DSC).",
       "it": "Tieni premuto: trasmetti (TX); rilasci: ascolti (RX). Sul canale 70 il PTT non fa passare la voce: è un canale solo digitale (DSC)."
+    }
+  },
+  {
+    "id": "109a1a3fb0014d3a",
+    "source": "Mów...",
+    "known": {
+      "pl": "Mów...",
+      "ru": "Говори...",
+      "en": "Speak..."
     }
   },
   {
@@ -5140,6 +5149,19 @@
     }
   },
   {
+    "id": "2aaa5f6b4aa603d5",
+    "source": "wpisane",
+    "known": {
+      "pl": "wpisane",
+      "ru": "текстом",
+      "en": "typed",
+      "es": "escrito",
+      "fr": "saisi",
+      "de": "getippt",
+      "it": "scritto"
+    }
+  },
+  {
     "id": "2adc1175ac76b399",
     "source": "Фразы SMCP (морской английский)",
     "known": {}
@@ -6553,15 +6575,6 @@
     "source": "znak wywoławczy, pozycję jednostki zagrożonej i liczbę rannych",
     "known": {
       "pl": "znak wywoławczy, pozycję jednostki zagrożonej i liczbę rannych"
-    }
-  },
-  {
-    "id": "373e6c051464f034",
-    "source": "🎤 Sprawdź mikrofon",
-    "known": {
-      "pl": "🎤 Sprawdź mikrofon",
-      "ru": "🎤 Проверить микрофон",
-      "en": "🎤 Test the microphone"
     }
   },
   {
@@ -10756,16 +10769,12 @@
     }
   },
   {
-    "id": "595ecded7a157935",
-    "source": "Trening po bazie pytań egzaminacyjnych",
+    "id": "595dae621c0ddcf5",
+    "source": "Trzymaj i mów",
     "known": {
-      "pl": "Trening po bazie pytań egzaminacyjnych",
-      "ru": "Тренажёр по базе экзаменационных вопросов",
-      "en": "Exam question trainer",
-      "es": "Entrenador de preguntas de examen",
-      "fr": "Entraînement aux questions d'examen",
-      "de": "Prüfungsfragen-Training",
-      "it": "Allenamento sulle domande d'esame"
+      "pl": "Trzymaj i mów",
+      "ru": "Держи и говори",
+      "en": "Hold and speak"
     }
   },
   {
@@ -11688,6 +11697,19 @@
       "fr": "Transmets le message à la flotte à la voix (PTT)",
       "de": "Gib die Nachricht an die Flotte per Sprechfunk durch (PTT)",
       "it": "Trasmetti il comunicato alla flotta a voce (PTT)"
+    }
+  },
+  {
+    "id": "61d0363636742ebd",
+    "source": "czas",
+    "known": {
+      "pl": "czas",
+      "ru": "время",
+      "en": "time",
+      "es": "tiempo",
+      "fr": "temps",
+      "de": "Zeit",
+      "it": "tempo"
     }
   },
   {
@@ -13931,6 +13953,19 @@
     }
   },
   {
+    "id": "76ef05360a9c7e38",
+    "source": "głosem",
+    "known": {
+      "pl": "głosem",
+      "ru": "голосом",
+      "en": "by voice",
+      "es": "por voz",
+      "fr": "à la voix",
+      "de": "per Stimme",
+      "it": "a voce"
+    }
+  },
+  {
     "id": "76f1d11e404912e0",
     "source": "W Polsce porty i mariny pracują na kanałach 10, 12 i 14 (Marina Gdynia: 12, port Gdańsk: 14).",
     "known": {
@@ -14317,15 +14352,6 @@
     "known": {
       "pl": "SECURITE",
       "ru": "SECURITE"
-    }
-  },
-  {
-    "id": "7a739b5dad8de6ff",
-    "source": "🔴 Nadajesz - mów",
-    "known": {
-      "pl": "🔴 Nadajesz - mów",
-      "ru": "🔴 Идёт передача - говори",
-      "en": "🔴 Transmitting - speak"
     }
   },
   {
@@ -15042,15 +15068,6 @@
     "source": "nadania ostrzeżenia",
     "known": {
       "pl": "nadania ostrzeżenia"
-    }
-  },
-  {
-    "id": "80f7375f1c8f75f2",
-    "source": "🔴 Mów...",
-    "known": {
-      "pl": "🔴 Mów...",
-      "ru": "🔴 Говори...",
-      "en": "🔴 Speak..."
     }
   },
   {
@@ -16843,6 +16860,15 @@
     }
   },
   {
+    "id": "8e7c01f6767c479f",
+    "source": "Powiedz to",
+    "known": {
+      "pl": "Powiedz to",
+      "ru": "Сказать это",
+      "en": "Say it"
+    }
+  },
+  {
     "id": "8ea6ac391499c173",
     "source": "Wszystkie zera naraz: zero wiodące w szerokości ({radioTerm0} {radioTerm1}), dwa zera w długości ({radioTerm2} {radioTerm3} {radioTerm4}), zero w minutach ({radioTerm5} {radioTerm6}) i zero końcowe po {radioTerm7}. Plus półkula S / W.",
     "known": {
@@ -17384,15 +17410,6 @@
     "source": "Komunikatów typu A, B i D (ostrzeżenia nawigacyjne, meteorologiczne i informacje SAR) nie można wyłączyć, więc ostrzeżenia meteorologiczne drukowane są zawsze.",
     "known": {
       "pl": "Komunikatów typu A, B i D (ostrzeżenia nawigacyjne, meteorologiczne i informacje SAR) nie można wyłączyć, więc ostrzeżenia meteorologiczne drukowane są zawsze."
-    }
-  },
-  {
-    "id": "9326184d70bed388",
-    "source": "🎙 Trzymaj i mów",
-    "known": {
-      "pl": "🎙 Trzymaj i mów",
-      "ru": "🎙 Держи и говори",
-      "en": "🎙 Hold and speak"
     }
   },
   {
@@ -18158,6 +18175,19 @@
       "fr": "L'annulation numérique arrête les répétitions automatiques de l'alerte chez tous les destinataires. Mais la procédure IMO exige aussi une annulation À LA VOIX.",
       "de": "Der digitale Widerruf stoppt die automatischen Wiederholungen des Alarms bei allen Empfängern. Das IMO-Verfahren verlangt aber zusätzlich einen Widerruf PER SPRECHFUNK.",
       "it": "L'annullamento digitale ferma le ripetizioni automatiche dell'allerta presso tutti i destinatari. Ma la procedura IMO richiede anche l'annullamento A VOCE."
+    }
+  },
+  {
+    "id": "9b5b1dbf5057aa8e",
+    "source": "Pytania egzaminacyjne SRC",
+    "known": {
+      "pl": "Pytania egzaminacyjne SRC",
+      "ru": "Вопросы экзамена SRC",
+      "en": "SRC exam questions",
+      "es": "Preguntas del examen SRC",
+      "fr": "Questions de l'examen SRC",
+      "de": "SRC-Prüfungsfragen",
+      "it": "Domande dell'esame SRC"
     }
   },
   {
@@ -19626,15 +19656,6 @@
     "known": {
       "pl": "Na simplexie stacje mówią po kolei, duplex używa dwóch częstotliwości, a 70 i 16 mają inne role.",
       "ru": "На simplex станции говорят по очереди, duplex использует две частоты, а 70 и 16 выполняют разные роли."
-    }
-  },
-  {
-    "id": "a83437a3a352d09f",
-    "source": "🔴 Powiedz to",
-    "known": {
-      "pl": "🔴 Powiedz to",
-      "ru": "🔴 Сказать это",
-      "en": "🔴 Say it"
     }
   },
   {
@@ -24794,6 +24815,15 @@
     }
   },
   {
+    "id": "d1d05e58c3a3c1bc",
+    "source": "Jak ma brzmieć",
+    "known": {
+      "pl": "Jak ma brzmieć",
+      "ru": "Как надо",
+      "en": "How it should sound"
+    }
+  },
+  {
     "id": "d1d121211f930b8b",
     "source": "Nigdy nie kończysz MAYDAY słowem OUT. Ruch w niebezpieczeństwie zamyka stacja brzegowa, nie ty.",
     "known": {
@@ -25898,15 +25928,6 @@
     "source": "tylko stacjach nadbrzeżnych otwartych dla korespondencji publicznej",
     "known": {
       "pl": "tylko stacjach nadbrzeżnych otwartych dla korespondencji publicznej"
-    }
-  },
-  {
-    "id": "dc0bc5d629c1e943",
-    "source": "🔊 Jak ma brzmieć",
-    "known": {
-      "pl": "🔊 Jak ma brzmieć",
-      "ru": "🔊 Как надо",
-      "en": "🔊 How it should sound"
     }
   },
   {
@@ -27411,6 +27432,15 @@
     "known": {
       "pl": "NAVTEX",
       "ru": "NAVTEX"
+    }
+  },
+  {
+    "id": "e88e33618153ce60",
+    "source": "Nadajesz - mów",
+    "known": {
+      "pl": "Nadajesz - mów",
+      "ru": "Идёт передача - говори",
+      "en": "Transmitting - speak"
     }
   },
   {

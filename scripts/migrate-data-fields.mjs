@@ -64,9 +64,7 @@ const targetFiles = allMode
 // quoted string or an array literal. Greedy tolerant to newlines inside
 // arrays. This is a line-based codemod: works on the flat line shape
 // typical for data-file entries. Nested objects get hairy - skip them.
-const FIELD_PATTERN = /^(\s*)(\w+)Ru:\s*([\s\S]*?)(,?)\s*$/;
-
-function migrateFile(src, fileName) {
+function migrateFile(src) {
   const lines = src.split('\n');
   const output = [];
   let i = 0;
@@ -132,7 +130,7 @@ for (const file of targetFiles) {
     continue;
   }
   const src = fs.readFileSync(file, 'utf8');
-  const { content, migrated } = migrateFile(src, file);
+  const { content, migrated } = migrateFile(src);
   if (migrated === 0) continue;
   total += migrated;
   const rel = path.relative(ROOT, file);

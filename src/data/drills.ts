@@ -7,14 +7,13 @@
 // platform-local, keyed by these ids:
 //   - web Trainer (V3): src/features/simulator-v3/runtime/scenario-presets.ts
 //     imports this file directly and attaches UiState templates + evaluate().
-//   - native Trainer: mobile/scripts/sync-content.ts emits this catalog as
-//     mobile/src/data/drills.json; mobile/src/simulator/missions.ts reads the
-//     synced copy for title/goal text and keeps check()/marks/scoring local.
+//   - the app shows the same Trainer page; mobile/scripts/sync-content.ts
+//     still emits this catalog as mobile/src/data/drills.json for the
+//     lesson links (mobile/src/bootcamp/lesson-drill-map.ts).
 //
 // `params` are the pure-data numbers each exercise is built around (target
-// angles, hold seconds, par times). They MIRROR the platform runtime values
-// for reference and future logic unification; the runtimes keep their own
-// literals until the shared-package extraction (ADR-0003) lands.
+// angles, hold seconds). The steering drills read theirs from here, so the
+// goal text and the check cannot disagree.
 //
 // mobile/scripts/sync-content.mjs bundles this file with esbuild (aliases
 // resolve), so it may import plain constants such as the no-go number.
@@ -22,11 +21,16 @@
 
 import { NO_GO_HALF_DEG } from "@/lib/sailing-physics/constants";
 
-/** Close-hauled window of the native drills: from the no-go edge (the shared
- * NO_GO_HALF_DEG, ADR-0021) to 8 degrees freer. The native trainer reads it
- * from the synced catalog (mobile/src/simulator/missions.ts catalogParam). */
+/** Close-hauled window of the steering drills: from the no-go edge (the shared
+ * NO_GO_HALF_DEG, ADR-0021) to 8 degrees freer. The Trainer reads it from the
+ * params below (scenario-presets.ts catalogParam). */
 const CLOSE_HAULED_MIN = NO_GO_HALF_DEG;
 const CLOSE_HAULED_MAX = NO_GO_HALF_DEG + 8;
+/** "The edge of the no-go zone": the first 4 degrees outside it. */
+const NO_GO_EDGE_MAX = NO_GO_HALF_DEG + 4;
+/** Amplitude of the Trainer's wind shift (sailing-lab/runtime/wind.ts
+ * SHIFT_AMPLITUDE_DEG; steering-drills.test.ts keeps them equal). */
+const SHIFT_DEG = 12;
 
 /** All 7 languages required - the catalog is the one place text must be
  *  complete (enforced by src/features/simulator-v3/runtime/trainer-catalog.test.ts). */
@@ -228,14 +232,42 @@ export const trainerCatalog: TrainerCatalogEntry[] = [
   },
 
   // --------------------------------------------------------------------------
-  // Native Trainer drills (mobile/src/simulator/missions.ts keeps check()).
+  // Steering drills: the exercises of the old native trainer, now run by the
+  // web Trainer (scenario-presets.ts helmDrills) so the app has one trainer
+  // (audit 2026-11-28, finding 10). The goal text prints these params, and
+  // the check reads the same params. The three mark missions of that screen
+  // went with it: the race practises marks.
   // --------------------------------------------------------------------------
+  {
+    id: 'noGo',
+    kind: 'drill',
+    platforms: ['web'],
+    title: {
+      ru: 'Граница мёртвой зоны',
+      en: 'The edge of the no-go zone',
+      pl: 'Granica kąta martwego',
+      es: 'El borde de la zona muerta',
+      fr: 'La limite de la zone morte',
+      de: 'Die Grenze des toten Winkels',
+      it: "Il limite dell'angolo morto",
+    },
+    goal: {
+      ru: `Приводись с галфвинда до мёртвой зоны: держи ${NO_GO_HALF_DEG}-${NO_GO_EDGE_MAX}° к ветру 10 секунд, не заходя внутрь.`,
+      en: `Head up from a beam reach to the no-go zone: hold ${NO_GO_HALF_DEG}-${NO_GO_EDGE_MAX}° to the wind for 10 seconds without going inside.`,
+      pl: `Ostrz z półwiatru aż do kąta martwego: trzymaj ${NO_GO_HALF_DEG}-${NO_GO_EDGE_MAX}° do wiatru przez 10 sekund, nie wchodząc w niego.`,
+      es: `Orza desde el través hasta la zona muerta: mantén ${NO_GO_HALF_DEG}-${NO_GO_EDGE_MAX}° al viento durante 10 segundos sin entrar en ella.`,
+      fr: `Lofe depuis le travers jusqu'à la zone morte : tiens ${NO_GO_HALF_DEG}-${NO_GO_EDGE_MAX}° du vent pendant 10 secondes sans y entrer.`,
+      de: `Luve vom halben Wind bis zum toten Winkel: halte ${NO_GO_HALF_DEG}-${NO_GO_EDGE_MAX}° zum Wind 10 Sekunden lang, ohne hineinzufahren.`,
+      it: `Orza dal traverso fino all'angolo morto: tieni ${NO_GO_HALF_DEG}-${NO_GO_EDGE_MAX}° dal vento per 10 secondi senza entrarci.`,
+    },
+    params: { timeLimitSec: 45, holdSec: 10, twaMinDeg: NO_GO_HALF_DEG, twaMaxDeg: NO_GO_EDGE_MAX },
+  },
   {
     // Id stays 'twa45' (lesson links, progress); the window starts at the
     // no-go edge (NO_GO_HALF_DEG, ADR-0021), not inside it (expert review B1).
     id: 'twa45',
     kind: 'drill',
-    platforms: ['mobile'],
+    platforms: ['web'],
     title: {
       ru: 'Держи бейдевинд',
       en: 'Hold close-hauled',
@@ -246,46 +278,22 @@ export const trainerCatalog: TrainerCatalogEntry[] = [
       it: 'Tieni la bolina',
     },
     goal: {
-      ru: `Бейдевинд у границы мёртвой зоны: TWA ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}°.`,
-      en: `Close-hauled at the edge of the no-go zone: TWA ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}°.`,
-      pl: `Bajdewind na granicy kąta martwego: TWA ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}°.`,
-      es: `Ceñida en el borde de la zona muerta: TWA ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}°.`,
-      fr: `Au près, au bord de la zone morte : TWA ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}°.`,
-      de: `Hoch am Wind am Rand des toten Winkels: TWA ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}°.`,
-      it: `Bolina al bordo dell'angolo morto: TWA ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}°.`,
+      ru: `Приведись с галфвинда в бейдевинд, ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}° к ветру, и выбери шкоты: потенциал не ниже 80% 20 секунд.`,
+      en: `Head up from a beam reach to close-hauled, ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}° to the wind, and sheet in: potential 80% or more for 20 seconds.`,
+      pl: `Ostrz z półwiatru do bajdewindu, ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}° do wiatru, i wybierz szoty: potencjał co najmniej 80% przez 20 sekund.`,
+      es: `Orza del través a la ceñida, ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}° al viento, y caza las escotas: potencial del 80% o más durante 20 segundos.`,
+      fr: `Lofe du travers au près, ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}° du vent, et borde les écoutes : potentiel d'au moins 80% pendant 20 secondes.`,
+      de: `Luve vom halben Wind auf hoch am Wind, ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}° zum Wind, und hol die Schoten dicht: Potenzial ab 80% für 20 Sekunden.`,
+      it: `Orza dal traverso alla bolina, ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}° dal vento, e cazza le scotte: potenziale almeno 80% per 20 secondi.`,
     },
-    params: { targetSec: 30, twaMinDeg: CLOSE_HAULED_MIN, twaMaxDeg: CLOSE_HAULED_MAX },
-  },
-  {
-    id: 'noGo',
-    kind: 'drill',
-    platforms: ['mobile'],
-    title: {
-      ru: 'Не заходи в мёртвую зону',
-      en: 'Stay out of the no-go zone',
-      pl: 'Nie wchodź w kąt martwy',
-      es: 'No entres en la zona muerta',
-      fr: 'Reste hors de la zone morte',
-      de: 'Bleib aus dem toten Winkel',
-      it: "Resta fuori dall'angolo morto",
-    },
-    goal: {
-      ru: `60 секунд вне мёртвой зоны: не ближе ${NO_GO_HALF_DEG}° к ветру.`,
-      en: `60 seconds outside the no-go zone: no closer than ${NO_GO_HALF_DEG}° to the wind.`,
-      pl: `60 sekund poza kątem martwym: nie bliżej niż ${NO_GO_HALF_DEG}° do wiatru.`,
-      es: `60 segundos fuera de la zona muerta: a no menos de ${NO_GO_HALF_DEG}° del viento.`,
-      fr: `60 secondes hors de la zone morte : pas plus près que ${NO_GO_HALF_DEG}° du vent.`,
-      de: `60 Sekunden außerhalb des toten Winkels: nicht höher als ${NO_GO_HALF_DEG}° zum Wind.`,
-      it: `60 secondi fuori dall'angolo morto: non più vicino di ${NO_GO_HALF_DEG}° al vento.`,
-    },
-    params: { targetSec: 60, minTwaDeg: NO_GO_HALF_DEG },
+    params: { timeLimitSec: 60, holdSec: 20, twaMinDeg: CLOSE_HAULED_MIN, twaMaxDeg: CLOSE_HAULED_MAX, trimTargetPct: 80 },
   },
   {
     id: 'reach90',
     kind: 'drill',
-    platforms: ['mobile'],
+    platforms: ['web'],
     title: {
-      ru: 'Галфвинд 90 град на скорость',
+      ru: 'Галфвинд 90° на скорость',
       en: 'Beam reach 90° for max speed',
       pl: 'Półwiatr 90° na prędkość',
       es: 'Través a 90° a toda velocidad',
@@ -294,20 +302,20 @@ export const trainerCatalog: TrainerCatalogEntry[] = [
       it: 'Traverso a 90° a tutta velocità',
     },
     goal: {
-      ru: 'Держи TWA около 90 град и подбирай шкоты до высокого TRIM.',
-      en: 'Keep TWA near 90° and trim the sheets for a high TRIM.',
-      pl: 'Trzymaj TWA blisko 90° i dobieraj szoty, aż TRIM będzie wysoki.',
-      es: 'Mantén el TWA cerca de 90° y ajusta las escotas hasta un TRIM alto.',
-      fr: 'Garde un TWA proche de 90° et règle les écoutes pour un TRIM élevé.',
-      de: 'Halte TWA nahe 90° und trimme die Schoten auf einen hohen TRIM.',
-      it: 'Tieni il TWA vicino a 90° e regola le scotte fino a un TRIM alto.',
+      ru: 'С курса 45° к ветру увались до 80-100° и потрави шкоты: потенциал не ниже 85% 15 секунд.',
+      en: 'From 45° to the wind, bear away to 80-100° and ease the sheets: potential 85% or more for 15 seconds.',
+      pl: 'Z kursu 45° do wiatru odpadnij do 80-100° i poluzuj szoty: potencjał co najmniej 85% przez 15 sekund.',
+      es: 'Desde 45° al viento, arriba hasta 80-100° y lasca las escotas: potencial del 85% o más durante 15 segundos.',
+      fr: "Depuis 45° du vent, abats jusqu'à 80-100° et choque les écoutes : potentiel d'au moins 85% pendant 15 secondes.",
+      de: 'Fall von 45° zum Wind auf 80-100° ab und fier die Schoten: Potenzial ab 85% für 15 Sekunden.',
+      it: 'Da 45° dal vento poggia fino a 80-100° e lasca le scotte: potenziale almeno 85% per 15 secondi.',
     },
-    params: { targetSec: 30, twaMinDeg: 80, twaMaxDeg: 100, trimTargetPct: 70 },
+    params: { timeLimitSec: 45, holdSec: 15, twaMinDeg: 80, twaMaxDeg: 100, trimTargetPct: 85 },
   },
   {
     id: 'shiftReact',
     kind: 'drill',
-    platforms: ['mobile'],
+    platforms: ['web'],
     title: {
       ru: 'Реагируй на заход',
       en: 'React to the shift',
@@ -318,22 +326,22 @@ export const trainerCatalog: TrainerCatalogEntry[] = [
       it: 'Reagisci al salto di vento',
     },
     goal: {
-      ru: `Ветер ходит каждые 10 сек. Держи бейдевинд, TWA ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}°, на новом галсе.`,
-      en: `Wind shifts every 10 s. Hold close-hauled, TWA ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}°, on the new tack.`,
-      pl: `Wiatr zmienia kierunek co 10 s. Trzymaj bajdewind, TWA ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}°, na nowym halsie.`,
-      es: `El viento rola cada 10 s. Mantén la ceñida, TWA ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}°, con la nueva amura.`,
-      fr: `Le vent bascule toutes les 10 s. Tiens le près, TWA ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}°, sur le nouveau bord.`,
-      de: `Der Wind dreht alle 10 s. Halte hoch am Wind, TWA ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}°, auf dem neuen Bug.`,
-      it: `Il vento ruota ogni 10 s. Tieni la bolina, TWA ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}°, sulle nuove mure.`,
+      ru: `Ветер плавно заходит до ${SHIFT_DEG}° в каждую сторону. Следуй за ним рулём: ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}° к ветру 40 секунд подряд.`,
+      en: `The wind swings up to ${SHIFT_DEG}° each way. Follow it with the helm: ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}° to the wind for 40 seconds in a row.`,
+      pl: `Wiatr odkręca do ${SHIFT_DEG}° w każdą stronę. Podążaj za nim sterem: ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}° do wiatru przez 40 sekund bez przerwy.`,
+      es: `El viento rola hasta ${SHIFT_DEG}° a cada lado. Síguelo con el timón: ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}° al viento durante 40 segundos seguidos.`,
+      fr: `Le vent bascule jusqu'à ${SHIFT_DEG}° de chaque côté. Suis-le à la barre : ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}° du vent pendant 40 secondes d'affilée.`,
+      de: `Der Wind dreht bis zu ${SHIFT_DEG}° nach jeder Seite. Folge ihm mit dem Ruder: ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}° zum Wind 40 Sekunden am Stück.`,
+      it: `Il vento ruota fino a ${SHIFT_DEG}° per lato. Seguilo con il timone: ${CLOSE_HAULED_MIN}-${CLOSE_HAULED_MAX}° dal vento per 40 secondi di fila.`,
     },
-    params: { targetSec: 60, twaMinDeg: CLOSE_HAULED_MIN, twaMaxDeg: CLOSE_HAULED_MAX },
+    params: { timeLimitSec: 100, holdSec: 40, twaMinDeg: CLOSE_HAULED_MIN, twaMaxDeg: CLOSE_HAULED_MAX, shiftDeg: SHIFT_DEG },
   },
   {
     id: 'gustTrim',
     kind: 'drill',
-    platforms: ['mobile'],
+    platforms: ['web'],
     title: {
-      ru: 'Триммингуй порывы',
+      ru: 'Порывы: работай гротом',
       en: 'Trim through the gusts',
       pl: 'Trymuj w podmuchach',
       es: 'Trima en las rachas',
@@ -342,20 +350,20 @@ export const trainerCatalog: TrainerCatalogEntry[] = [
       it: 'Regola nelle raffiche',
     },
     goal: {
-      ru: 'Авто-trim выключен. В порыв отдай шкот, удержи TRIM выше 75.',
-      en: 'AUTO TRIM off. Ease the sheet in the gust, keep TRIM above 75.',
-      pl: 'AUTO TRIM wyłączony. W podmuchu poluzuj szot i utrzymaj TRIM powyżej 75.',
-      es: 'AUTO TRIM desactivado. En la racha lasca la escota y mantén el TRIM por encima de 75.',
-      fr: "AUTO TRIM coupé. Dans la rafale, choque l'écoute et garde le TRIM au-dessus de 75.",
-      de: 'AUTO TRIM aus. In der Böe die Schot fieren und TRIM über 75 halten.',
-      it: 'AUTO TRIM spento. Nella raffica lasca la scotta e tieni il TRIM sopra 75.',
+      ru: 'Порывы до +45%. В порыв потрави грот, чтобы крен был меньше 30°, после выбери обратно: потенциал не ниже 75%, 40 секунд подряд.',
+      en: 'Gusts up to +45%. Ease the main in a gust to keep the heel under 30°, then sheet back in: potential 75% or more, 40 seconds in a row.',
+      pl: 'Podmuchy do +45%. W podmuchu poluzuj grot, żeby przechył był mniejszy niż 30°, potem wybierz z powrotem: potencjał co najmniej 75%, 40 sekund bez przerwy.',
+      es: 'Rachas de hasta +45%. En la racha lasca la mayor para escorar menos de 30° y luego vuelve a cazar: potencial del 75% o más, 40 segundos seguidos.',
+      fr: "Rafales jusqu'à +45%. Dans la rafale, choque la grand-voile pour gîter moins de 30°, puis reborde : potentiel d'au moins 75%, 40 secondes d'affilée.",
+      de: 'Böen bis +45%. In der Böe das Großsegel fieren, damit die Krängung unter 30° bleibt, dann wieder dichtholen: Potenzial ab 75%, 40 Sekunden am Stück.',
+      it: 'Raffiche fino a +45%. Nella raffica lasca la randa per sbandare meno di 30°, poi cazza di nuovo: potenziale almeno 75%, 40 secondi di fila.',
     },
-    params: { targetSec: 60, trimTargetPct: 75 },
+    params: { timeLimitSec: 100, holdSec: 40, maxHeelDeg: 30, trimTargetPct: 75 },
   },
   {
     id: 'noGoRecovery',
     kind: 'drill',
-    platforms: ['mobile'],
+    platforms: ['web'],
     title: {
       ru: 'Выход из мёртвой зоны',
       en: 'Recover from no-go',
@@ -366,91 +374,14 @@ export const trainerCatalog: TrainerCatalogEntry[] = [
       it: "Esci dall'angolo morto",
     },
     goal: {
-      ru: 'Нос в ветер. Увались и разгонись до 4 узлов за 30 сек.',
-      en: 'Bow into the wind. Bear away and accelerate to 4 kn in 30 s.',
-      pl: 'Dziób w linii wiatru. Odpadnij i rozpędź się do 4 węzłów w 30 s.',
-      es: 'Proa al viento. Arriba y acelera hasta 4 nudos en 30 s.',
-      fr: "Étrave face au vent. Abats et accélère jusqu'à 4 nœuds en 30 s.",
-      de: 'Bug im Wind. Fall ab und beschleunige in 30 s auf 4 kn.',
-      it: 'Prua al vento. Poggia e accelera fino a 4 nodi in 30 s.',
+      ru: 'Нос в ветер, яхта стоит. Увались и разгонись до 4 узлов за 30 секунд.',
+      en: 'Bow into the wind, the boat has stopped. Bear away and reach 4 kn within 30 seconds.',
+      pl: 'Dziób w linii wiatru, jacht stoi. Odpadnij i rozpędź się do 4 węzłów w 30 sekund.',
+      es: 'Proa al viento, el barco está parado. Arriba y alcanza 4 nudos en 30 segundos.',
+      fr: 'Étrave face au vent, le bateau est arrêté. Abats et atteins 4 nœuds en 30 secondes.',
+      de: 'Bug im Wind, das Boot steht. Fall ab und komm in 30 Sekunden auf 4 kn.',
+      it: 'Prua al vento, la barca è ferma. Poggia e arriva a 4 nodi in 30 secondi.',
     },
-    params: { targetSec: 30, speedTargetKn: 4 },
-  },
-
-  // --------------------------------------------------------------------------
-  // Native Trainer missions (mark courses; marks + scoring stay in
-  // mobile/src/simulator/missions.ts).
-  // --------------------------------------------------------------------------
-  {
-    id: 'windwardReturn',
-    kind: 'mission',
-    platforms: ['mobile'],
-    title: {
-      ru: 'Обогни верхний знак',
-      en: 'Round the windward mark',
-      pl: 'Okrąż znak nawietrzny',
-      es: 'Rodea la baliza de barlovento',
-      fr: 'Contourne la bouée au vent',
-      de: 'Runde die Luvtonne',
-      it: 'Gira la boa di bolina',
-    },
-    goal: {
-      ru: 'Старт - верхний знак - финиш. Лавируй до знака.',
-      en: 'Start, windward mark, finish. Tack up to the mark.',
-      pl: 'Start, znak nawietrzny, meta. Halsuj do znaku.',
-      es: 'Salida, baliza de barlovento, llegada. Barloventea hasta la baliza.',
-      fr: "Départ, bouée au vent, arrivée. Louvoie jusqu'à la bouée.",
-      de: 'Start, Luvtonne, Ziel. Kreuze zur Tonne hoch.',
-      it: 'Partenza, boa di bolina, arrivo. Bordeggia fino alla boa.',
-    },
-    params: { parSec: 90 },
-  },
-  {
-    id: 'beamRun',
-    kind: 'mission',
-    platforms: ['mobile'],
-    title: {
-      ru: 'Галфвинд через канал',
-      en: 'Beam reach across the channel',
-      pl: 'Półwiatrem w poprzek kanału',
-      es: 'De través cruzando el canal',
-      fr: 'Traversée du chenal au travers',
-      de: 'Mit halbem Wind über den Kanal',
-      it: 'Traversata del canale al traverso',
-    },
-    goal: {
-      ru: 'Старт слева, знак справа - один галс на галфвинде.',
-      en: 'Start left, mark right. One leg on a beam reach.',
-      pl: 'Start z lewej, znak z prawej: jeden hals półwiatrem.',
-      es: 'Salida a la izquierda, baliza a la derecha: un solo bordo de través.',
-      fr: 'Départ à gauche, bouée à droite : un seul bord au travers.',
-      de: 'Start links, Tonne rechts: ein Schlag mit halbem Wind.',
-      it: 'Partenza a sinistra, boa a destra: un solo bordo al traverso.',
-    },
-    params: { parSec: 60 },
-  },
-  {
-    id: 'tackTwice',
-    kind: 'mission',
-    platforms: ['mobile'],
-    title: {
-      ru: 'Лавировка до знака',
-      en: 'Tack twice to the mark',
-      pl: 'Dwa zwroty do znaku',
-      es: 'Dos viradas hasta la baliza',
-      fr: "Deux virements jusqu'à la bouée",
-      de: 'Zweimal wenden bis zur Tonne',
-      it: 'Due virate fino alla boa',
-    },
-    goal: {
-      ru: 'Лево, право, верх - три ноги до финиша.',
-      en: 'Port, starboard, top. Three legs to the finish.',
-      pl: 'Lewy hals, prawy hals, góra: trzy odcinki do mety.',
-      es: 'Babor, estribor, arriba: tres tramos hasta la llegada.',
-      fr: "Bâbord, tribord, en haut : trois bords jusqu'à l'arrivée.",
-      de: 'Backbord, Steuerbord, oben: drei Schläge bis ins Ziel.',
-      it: "Sinistra, dritta, su: tre lati fino all'arrivo.",
-    },
-    params: { parSec: 110 },
+    params: { timeLimitSec: 30, holdSec: 1, speedTargetKn: 4 },
   },
 ];

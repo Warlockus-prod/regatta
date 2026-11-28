@@ -287,7 +287,7 @@ export function useRaceLoop({ gameState, difficulty, windStrength, selectedMissi
   } = refs;
   const {
     setAutopilotOn, setPenalty, setStandings, setResults, setJudgeDebrief, setGameState, setBestRecord,
-    setIsNewRecord, setMissionResult, setCoaching, setCoachingSource, setCoachingLoading, setCoachingError, setNativeSave,
+    setIsNewRecord, setMissionResult, setCoaching, setCoachingLoading, setNativeSave,
     setNativeBestSave, setPlayerTWA, setPlayerSpeed, setWindReading, setNavigation, setRouteGuidance, setElapsed,
   } = set;
 

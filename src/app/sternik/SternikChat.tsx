@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { tuckStyle, useTuckOnScroll } from '@/lib/use-tuck-on-scroll';
 import { useI18n } from '@/lib/i18n';
 import { useSternikPrefs, type ExplLang } from './prefs';
 import { useFocusTrap } from './useFocusTrap';
@@ -67,6 +68,8 @@ export default function SternikChat() {
   const explLangRef = useRef<ExplLang>(explLang);
   explLangRef.current = explLang;
   const [open, setOpen] = useState(false);
+  const tucked = useTuckOnScroll();
+  const hidden = tucked && !open;
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -202,12 +205,14 @@ export default function SternikChat() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
+        tabIndex={hidden ? -1 : undefined}
         aria-label={tp('AI-инструктор', 'AI instructor', 'Instruktor AI')}
-        className="fixed bottom-20 right-4 z-40 h-12 w-12 rounded-full shadow-lg flex items-center justify-center transition hover:scale-105 active:scale-95"
+        className="fixed bottom-20 right-4 z-40 h-12 w-12 rounded-full shadow-lg flex items-center justify-center hover:scale-105 active:scale-95"
         style={{
           background: 'linear-gradient(135deg, var(--accent-cyan), var(--accent-teal))',
           color: 'var(--accent-ink, #04222e)',
           fontSize: 22,
+          ...tuckStyle(hidden),
         }}
       >
         {open ? '×' : <span className="text-sm font-bold">{tp('ИИ', 'AI', 'AI')}</span>}
@@ -243,7 +248,7 @@ export default function SternikChat() {
           >
             <div>
               <div className="font-semibold" style={{ color: 'var(--text-primary)' }}>
-                🎓 {tp('AI-инструктор', 'AI instructor', 'Instruktor AI')}
+                {tp('AI-инструктор', 'AI instructor', 'Instruktor AI')}
               </div>
               <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
                 {tp('Отвечает на вопросы об экзамене sternik motorowodny', 'Answers sternik motorowodny exam questions', 'Odpowiada na pytania o egzamin')}

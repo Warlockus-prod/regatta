@@ -17,6 +17,18 @@ const eslintConfig = defineConfig([
     // Photoshop ExtendScript, not parseable as modern JS.
     "scripts/photoshop/**",
   ]),
+  // A leading underscore marks a parameter or binding that is unused on purpose
+  // (a mock's signature, a rest-omit), the usual TypeScript convention.
+  {
+    rules: {
+      "@typescript-eslint/no-unused-vars": ["warn", {
+        argsIgnorePattern: "^_",
+        varsIgnorePattern: "^_",
+        caughtErrorsIgnorePattern: "^_",
+        destructuredArrayIgnorePattern: "^_",
+      }],
+    },
+  },
 ]);
 
 export default eslintConfig;

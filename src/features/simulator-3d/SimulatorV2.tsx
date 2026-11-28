@@ -238,7 +238,7 @@ function SimulatorV2Inner() {
       },
       coach: sailCoach,
     }),
-    [tp, offline, sailCoach],
+    [tp, lang, offline, sailCoach],
   );
 
   const switcher = embed ? null : <TrainerSwitcher current="boat" lang={lang} className="w-full sm:w-[440px]" />;

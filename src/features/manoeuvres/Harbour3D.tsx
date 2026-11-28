@@ -19,9 +19,10 @@ import { toWorld, type Vec2 } from "@/lib/harbour-physics";
 import type { ManoeuvreExercise, SceneObstacle } from "@/data/manoeuvres";
 import type { RunInput, RunState } from "./runner";
 import { windAt } from "./runner";
+import { focusPoint } from "./scene";
 import {
-  HEIGHTS, MODEL_LOA, beaconPoint, berthOutline, blocksView, bollards, circlePoints, dashesAlong, easeAngle, harbourCamera, harbourCentre,
-  sternCamera, swellOf, toScene, yachtFromRun, type HarbourCameraMode,
+  HEIGHTS, MODEL_LOA, beaconPoint, berthOutline, blocksView, bollards, chaseBearing, chaseCamera, circlePoints, dashesAlong, easeAngle, harbourCamera,
+  harbourCentre, mooredInView, swellOf, toScene, yachtFromRun, type HarbourCameraMode,
 } from "./scene3d";
 
 // ============================================================================
@@ -42,6 +43,10 @@ export interface Harbour3DLabels { loading: string; scene: string; error: string
 const TARGET_COLOR = "#44ff88";
 const PLAN_COLOR = "#dfe8ee";
 const LINE_COLOR = "#ffce4d";
+/** The guidance marker floats this high over a buoy, the person or a mark, metres. */
+const BEACON_HEIGHT = 4.2;
+/** Moored yachts a device without a GPU draws: each costs a software renderer about 20 ms a frame. */
+const LITE_MOORED = 4;
 const DEG = Math.PI / 180;
 
 /** Our yacht: the harbour pose of the run every frame, the rudder, the stowed or set sails, fenders out under engine. */
@@ -100,28 +105,38 @@ function mooredParts(scene: THREE.Object3D): MooredPart[] {
  * Every moored yacht of the exercise, instanced: one draw call per material
  * for the whole fleet. Like a rival in the race, a moored yacht standing
  * between the camera and our boat steps out of the picture until it is clear
- * (behind the stern its rig would fill the view).
+ * (behind the stern its rig would fill the view). The yachts in the picture
+ * are packed first and the rest are not drawn at all; on a device without a
+ * GPU (`cap`) only a few are, those our hull can reach first (index below
+ * `scenery`; scene3d.ts, mooredInView).
  */
-function MooredFleet({ boats, runRef }: { boats: NonNullable<SceneObstacle["boat"]>[]; runRef: MutableRefObject<RunState> }) {
+function MooredFleet({ boats, scenery, runRef, cap }: {
+  boats: NonNullable<SceneObstacle["boat"]>[]; scenery: number; runRef: MutableRefObject<RunState>; cap: number;
+}) {
   const { scene } = useGLTF(YACHT_MODEL_URL, false, false);
   const parts = useMemo(() => mooredParts(scene), [scene]);
   useEffect(() => () => parts.forEach((p) => p.geometry.dispose()), [parts]);
   const meshes = useRef<(THREE.InstancedMesh | null)[]>([]);
   const shown = useRef<string>("");
-  const work = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), s: new THREE.Vector3(), p: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), c: new THREE.Color() }), []);
-  const place = (visible: boolean[]) => {
+  const work = useMemo(() => ({
+    m: new THREE.Matrix4(), q: new THREE.Quaternion(), s: new THREE.Vector3(), p: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), c: new THREE.Color(),
+    frustum: new THREE.Frustum(), view: new THREE.Matrix4(), sphere: new THREE.Sphere(),
+  }), []);
+  const place = (drawn: number[]) => {
     const { m, q, s, p, up, c } = work;
     parts.forEach((part, k) => {
       const mesh = meshes.current[k];
       if (!mesh) return;
-      boats.forEach((b, i) => {
+      drawn.forEach((i, slot) => {
+        const b = boats[i]!;
         const at = toScene([b.x, b.y]);
         p.set(at.x, 0, at.z);
         q.setFromAxisAngle(up, (90 - b.heading) * DEG);
-        s.setScalar(visible[i] ? b.loa / MODEL_LOA : 0);
-        mesh.setMatrixAt(i, m.compose(p, q, s));
-        if (part.gelcoat) mesh.setColorAt(i, c.set(MOORED_PAINT[i % MOORED_PAINT.length]));
+        s.setScalar(b.loa / MODEL_LOA);
+        mesh.setMatrixAt(slot, m.compose(p, q, s));
+        if (part.gelcoat) mesh.setColorAt(slot, c.set(MOORED_PAINT[i % MOORED_PAINT.length]));
       });
+      mesh.count = drawn.length;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     });
@@ -130,11 +145,17 @@ function MooredFleet({ boats, runRef }: { boats: NonNullable<SceneObstacle["boat
   useFrame(({ camera }) => {
     const run = runRef.current;
     const ours = toScene([run.pose.x, run.pose.y]);
-    const visible = boats.map((b) => !blocksView(camera.position, ours, toScene([b.x, b.y])));
-    const key = visible.map((v) => (v ? 1 : 0)).join("");
+    const { frustum, view, sphere } = work;
+    camera.updateMatrixWorld();
+    frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    // The sphere holds the hull and the rig: centre half way up the mast, radius past bow and masthead.
+    const drawn = mooredInView(boats, ours,
+      (at) => frustum.intersectsSphere(sphere.set(work.p.set(at.x, 7, at.z), 11)),
+      (at) => blocksView(camera.position, ours, at), cap, scenery);
+    const key = drawn.join(",");
     if (key === shown.current) return;
     shown.current = key;
-    place(visible);
+    place(drawn);
   });
   if (!boats.length) return null;
   return <>{parts.map((part, k) => (
@@ -205,13 +226,15 @@ const HarbourWorks = memo(function HarbourWorks({ exercise, swell }: { exercise:
     looks.planks?.dispose(); looks.concrete?.dispose();
     [looks.deck, looks.float, looks.quayTop, looks.quaySide, looks.timber, looks.iron].forEach((m) => m.dispose());
   }, [looks]);
-  const slabs = useMemo(() => exercise.obstacles.flatMap((o) => {
+  // The exercise's own works and the marina round it (scenery: drawn, never collided with).
+  const works = useMemo(() => [...exercise.obstacles, ...(exercise.scenery ?? [])], [exercise]);
+  const slabs = useMemo(() => works.flatMap((o) => {
     if (o.shape.type !== "poly" || o.kind === "boat") return [];
     const pontoon = o.kind === "pontoon";
     return [{ id: o.id, geometry: slabGeometry(o.shape.points, pontoon ? HEIGHTS.pontoon : HEIGHTS.quay, pontoon ? -0.4 : -2.5), pontoon }];
-  }), [exercise]);
+  }), [works]);
   useEffect(() => () => slabs.forEach((s) => s.geometry.dispose()), [slabs]);
-  const posts = useMemo(() => exercise.obstacles.flatMap((o) => bollards(o, [exercise.start.x, exercise.start.y]).map((p) => toScene(p))), [exercise]);
+  const posts = useMemo(() => works.flatMap((o) => bollards(o, [exercise.start.x, exercise.start.y]).map((p) => toScene(p))), [works, exercise.start]);
   return (
     <group name="harbour-works">
       {slabs.map((s) => (
@@ -222,7 +245,7 @@ const HarbourWorks = memo(function HarbourWorks({ exercise, swell }: { exercise:
           <cylinderGeometry args={[0.16, 0.2, 0.44, 10]} />
         </mesh>
       ))}
-      {exercise.obstacles.map((o) => {
+      {works.map((o) => {
         if (o.shape.type !== "circle") return null;
         const at = toScene([o.shape.x, o.shape.y]);
         if (o.kind === "pile") return (
@@ -324,7 +347,7 @@ function GoalMarks({ exercise, runRef, swell }: { exercise: ManoeuvreExercise; r
   const gateRefs = useRef<(THREE.Group | null)[]>([]);
   const arrow = useRef<THREE.Group>(null);
   const beacon = useRef<THREE.Group>(null);
-  useFrame(() => {
+  useFrame(({ clock }) => {
     const run = runRef.current;
     if (goal.type === "gates") gateRefs.current.forEach((g, i) => { if (g) g.visible = i >= run.progress.gate; });
     if (arrow.current && goal.type === "turn") {
@@ -334,7 +357,16 @@ function GoalMarks({ exercise, runRef, swell }: { exercise: ManoeuvreExercise; r
     if (beacon.current) {
       const at = beaconPoint(exercise, run);
       beacon.current.visible = Boolean(at) && run.status === "running";
-      if (at) { const w = toScene(at); beacon.current.position.set(w.x, 0, w.z); }
+      if (at) {
+        const w = toScene(at);
+        beacon.current.position.set(w.x, 0, w.z);
+        // The marker floats over the target and steps aside once our hull is near, so it never
+        // stands through the yacht (audit 2026-11-28); the ring on the water stays.
+        const near = Math.hypot(run.pose.x - at[0], run.pose.y - at[1]) < MODEL_LOA;
+        const cone = beacon.current.children[1];
+        if (cone) cone.visible = !near;
+        if (cone) cone.position.y = BEACON_HEIGHT + 0.25 * Math.sin(clock.elapsedTime * 2.4);
+      }
     }
   });
   const berth = useMemo(() => goal.type === "berth" ? berthOutline(goal) : null, [goal]);
@@ -356,14 +388,16 @@ function GoalMarks({ exercise, runRef, swell }: { exercise: ManoeuvreExercise; r
         return a && b ? <group key={i} ref={(el) => { gateRefs.current[i] = el; }}><DashedPath points={[a, b]} closed={false} color={TARGET_COLOR} swell={swell} width={0.35} dash={2} gap={1.4} /></group> : null;
       })}
       {station && <DashedPath points={station} closed color={TARGET_COLOR} swell={swell} opacity={0.75} width={0.35} dash={2} gap={1.6} />}
+      {/* No light column: from above a 9 m column ran across the picture and through the yacht.
+          A ring round the target on the water, and a marker floating over it. */}
       <group ref={beacon} visible={false} name="goal-beacon">
-        <mesh position-y={4.5}>
-          <cylinderGeometry args={[0.18, 0.18, 9, 8, 1, true]} />
-          <meshBasicMaterial color={GUIDANCE_COLOR} transparent opacity={0.4} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
+        <mesh rotation-x={-Math.PI / 2} position-y={HEIGHTS.overlay} renderOrder={3}>
+          <ringGeometry args={[2.1, 2.6, 40]} />
+          <meshBasicMaterial color={GUIDANCE_COLOR} transparent opacity={0.85} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
         </mesh>
-        <mesh rotation-x={Math.PI} position-y={9.8}>
-          <coneGeometry args={[0.7, 1.4, 4]} />
-          <meshBasicMaterial color={GUIDANCE_COLOR} />
+        <mesh rotation-x={Math.PI} position-y={BEACON_HEIGHT}>
+          <coneGeometry args={[0.6, 1.2, 4]} />
+          <meshBasicMaterial color={GUIDANCE_COLOR} toneMapped={false} />
         </mesh>
       </group>
     </group>
@@ -438,7 +472,7 @@ function PlanTrack({ exercise, swell }: { exercise: ManoeuvreExercise; swell: nu
   return <DashedPath points={exercise.plan} closed={false} color={PLAN_COLOR} swell={swell} opacity={0.6} width={0.3} dash={0.5} gap={1.6} />;
 }
 
-/** The camera: the harbour overview or behind the stern; drag turns the overview, the wheel or pinch zooms. */
+/** The camera: the harbour overview or behind the yacht looking at its target; drag turns the overview, the wheel or pinch zooms. */
 function HarbourCameraRig({ exercise, runRef, mode, orbitRef }: {
   exercise: ManoeuvreExercise; runRef: MutableRefObject<RunState>; mode: HarbourCameraMode;
   orbitRef: MutableRefObject<{ azimuth: number; zoom: number }>;
@@ -452,14 +486,18 @@ function HarbourCameraRig({ exercise, runRef, mode, orbitRef }: {
     const fov = size.width < size.height ? 60 : 45;
     if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
     const run = runRef.current;
-    yaw.current = yaw.current === null ? run.pose.heading : easeAngle(yaw.current, run.pose.heading, 1 - Math.exp(-dt * 2.2));
-    const pose = mode === "stern" ? sternCamera(run, yaw.current, orbitRef.current.zoom)
+    // The chase view follows the bearing to the target; close to it, it keeps its last bearing. On a turn
+    // on the spot the target is the boat itself, so it follows the heading.
+    const bearing = chaseBearing(exercise, run) ?? (exercise.target.type === "turn" ? run.pose.heading : yaw.current ?? run.pose.heading);
+    yaw.current = yaw.current === null ? bearing : easeAngle(yaw.current, bearing, 1 - Math.exp(-dt * 1.6));
+    const focus = focusPoint(exercise, run);
+    const pose = mode === "chase" ? chaseCamera(run, yaw.current, orbitRef.current.zoom, Math.hypot(focus[0] - run.pose.x, focus[1] - run.pose.y))
       : harbourCamera(exercise, run, size.width / Math.max(1, size.height), fov, orbitRef.current.azimuth, orbitRef.current.zoom);
     goalP.set(...pose.position);
     goalT.set(...pose.target);
     if (!smooth.current) smooth.current = { p: goalP.clone(), t: goalT.clone() };
     // The view eases towards its framing so it does not jump (as the plan did).
-    const k = 1 - Math.exp(-dt * (mode === "stern" ? 6 : 2.5));
+    const k = 1 - Math.exp(-dt * (mode === "chase" ? 4 : 2.5));
     smooth.current.p.lerp(goalP, k);
     smooth.current.t.lerp(goalT, k);
     camera.position.copy(smooth.current.p);
@@ -547,7 +585,9 @@ export default memo(function Harbour3D({ exercise, runRef, inputRef, plan, mode,
   const compassRef = useRef<HTMLDivElement | null>(null);
   const venue = useMemo(() => VENUES.find((v) => v.id === (exercise.track === "sail" ? "split" : "gocek")) ?? VENUES[0], [exercise.track]);
   const centre = toScene(harbourCentre(exercise));
-  const boats = useMemo(() => exercise.obstacles.flatMap((o) => o.boat ? [o.boat] : []), [exercise]);
+  // The yachts our hull can reach come first, then the marina scenery round them.
+  const boats = useMemo(() => [...exercise.obstacles, ...(exercise.scenery ?? [])].flatMap((o) => o.boat ? [o.boat] : []), [exercise]);
+  const reachable = useMemo(() => exercise.obstacles.filter((o) => o.boat).length, [exercise]);
   useEffect(() => { orbitRef.current = { azimuth: 0, zoom: 1 }; }, [mode, exercise]);
 
   // Drag turns the overview round its framed point; the wheel and a pinch zoom (both modes).
@@ -617,14 +657,15 @@ export default memo(function Harbour3D({ exercise, runRef, inputRef, plan, mode,
             <planeGeometry args={[8000, 8000]} />
             <meshStandardMaterial color="#0e4256" roughness={0.6} metalness={0.07} />
           </mesh>
-          {/* The venue shore stands at 150-300 m round the boat in the trainer; a harbour view sees farther, so it is set back. */}
-          <group position={[centre.x, 0, centre.z]} scale={[2.2, 1.4, 2.2]}><Backdrop venue={venue} /></group>
+          {/* The venue shore stands at 150-300 m round the boat in the trainer. A marina lies under the hills,
+              so the harbour exercises keep it near; out on the water under sail it is set back. */}
+          <group position={[centre.x, 0, centre.z]} scale={exercise.track === "sail" ? [2.2, 1.4, 2.2] : [1.35, 1.1, 1.35]}><Backdrop venue={venue} /></group>
           <HarbourWorks exercise={exercise} swell={swell} />
           <GoalMarks exercise={exercise} runRef={runRef} swell={swell} />
           {plan && <PlanTrack exercise={exercise} swell={swell} />}
           <MooringLines runRef={runRef} />
           <Suspense fallback={<Loading label={labels.loading} />}>
-            <MooredFleet boats={boats} runRef={runRef} />
+            <MooredFleet boats={boats} scenery={reachable} runRef={runRef} cap={lite ? LITE_MOORED : Infinity} />
             <OurYacht exercise={exercise} runRef={runRef} inputRef={inputRef} stateRef={stateRef} swell={swell} wake={!lite} />
             <Ready />
           </Suspense>

@@ -10,7 +10,7 @@
  * Convention notes (RN / Skia, screen-space):
  * - `heading` is in radians, 0 = north (canvas -Y), increases clockwise.
  *   The physics engine uses degrees compass-bearing internally; the
- *   `use-sim-loop` hook is the single boundary that converts.
+ *   screen that runs it converts at its boundary.
  * - `speed` here remains canvas-pixels-per-second (legacy stub uses it).
  *   Real-knots speed lives on `boatSpeedKn` of `BoatStateExt`.
  */

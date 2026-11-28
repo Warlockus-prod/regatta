@@ -525,14 +525,13 @@ export default function SimulatorPage() {
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(0, 229, 255, 0.6)';
       const labelDist = arrowFromDist + w * 0.04;
-      // Bilingual "<local> / WIND" everywhere the local word differs from EN
-      // (DE "WIND" is spelled the same, so it collapses to a single word).
+      // One word in the reader's language (audit 2026-11-28, finding 14: "ВЕТЕР / WIND").
       ctx.fillText(
-        lang === 'ru' ? 'ВЕТЕР / WIND'
-          : lang === 'pl' ? 'WIATR / WIND'
-          : lang === 'es' ? 'VIENTO / WIND'
-          : lang === 'fr' ? 'VENT / WIND'
-          : lang === 'it' ? 'VENTO / WIND'
+        lang === 'ru' ? 'ВЕТЕР'
+          : lang === 'pl' ? 'WIATR'
+          : lang === 'es' ? 'VIENTO'
+          : lang === 'fr' ? 'VENT'
+          : lang === 'it' ? 'VENTO'
           : 'WIND', // en + de
         Math.cos(windArrowRad) * labelDist,
         Math.sin(windArrowRad) * labelDist,
@@ -1150,7 +1149,7 @@ export default function SimulatorPage() {
         <div className="card p-4">
           <div className="text-xs font-medium tracking-wider mb-3"
                style={{ color: TEXT.muted }}>
-            {tp('КУРСЫ / COURSES', 'COURSES', 'KURSY / COURSES', { es: 'RUMBOS', fr: 'ALLURES', de: 'KURSE', it: 'ANDATURE' })}
+            {tp('КУРСЫ', 'COURSES', 'KURSY', { es: 'RUMBOS', fr: 'ALLURES', de: 'KURSE', it: 'ANDATURE' })}
           </div>
           <div className="flex flex-col gap-1.5">
             {pointsOfSail.map((p) => (
