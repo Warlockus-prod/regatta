@@ -46,7 +46,8 @@ export function MetricsStrip({ ui, sim, tp, dense = false }: { ui: UiState; sim:
       />
       <MetricChip
         // Apparent wind angle, in words: a Russian page has no "AWA" (audit 2026-11-28, finding 14).
-        label={tp('ВЫМП. ВЕТЕР', 'APP. WIND', 'WIATR POZ.', {
+        // The masthead pennant (вымпел) shows the apparent wind: one short word that fits the phone card.
+        label={tp('ВЫМПЕЛ', 'APP. WIND', 'WIATR POZ.', {
           es: 'VIENTO AP.',
           fr: 'VENT APP.',
           de: 'SCHEINWIND',
@@ -94,14 +95,17 @@ function MetricChip({
   testId?: string;
 }) {
   return (
-    <div className={`relative ${dense ? 'px-2 py-1.5' : 'px-2 py-2 sm:px-3 sm:py-3'}`} data-testid={testId}>
+    <div className={`relative ${dense ? 'px-1.5 py-1.5' : 'px-2 py-2 sm:px-3 sm:py-3'}`} data-testid={testId}>
       {divider && (
         <div
           className="absolute left-0 top-2 bottom-2 w-px"
           style={{ background: 'rgba(139, 167, 184, 0.18)' }}
         />
       )}
-      <div className="text-xs uppercase tracking-wider text-[var(--text-muted)] font-bold">
+      {/* One line on the phone card: a two-line label made the card taller and it covered the scene's
+          TW label in the top view (check:ui, audit 2026-11-28). Without the wide tracking the longest
+          label of the seven languages ("SCHEINWIND", "ПОТЕНЦИАЛ") fits a 360 px screen. */}
+      <div className={`text-xs uppercase text-[var(--text-muted)] font-bold ${dense ? 'tracking-normal whitespace-nowrap' : 'tracking-wider'}`}>
         {label}
       </div>
       <div className="mt-0.5 flex items-baseline gap-1">

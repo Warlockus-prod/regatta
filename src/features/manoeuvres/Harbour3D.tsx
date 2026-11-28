@@ -50,9 +50,11 @@ const LITE_MOORED = 4;
 const DEG = Math.PI / 180;
 
 /** Our yacht: the harbour pose of the run every frame, the rudder, the stowed or set sails, fenders out under engine. */
-function OurYacht({ exercise, runRef, inputRef, stateRef, swell, wake }: {
+function OurYacht({ exercise, runRef, inputRef, stateRef, swell, lite }: {
   exercise: ManoeuvreExercise; runRef: MutableRefObject<RunState>; inputRef: MutableRefObject<RunInput>;
-  stateRef: MutableRefObject<YachtState>; swell: number; wake: boolean;
+  stateRef: MutableRefObject<YachtState>; swell: number;
+  /** A device without a GPU: no wake, and the yacht without its fine rigging details (Yacht `detail`). */
+  lite: boolean;
 }) {
   const group = useRef<THREE.Group>(null);
   useFrame(() => {
@@ -62,8 +64,8 @@ function OurYacht({ exercise, runRef, inputRef, stateRef, swell, wake }: {
   });
   return (
     <group ref={group}>
-      <Yacht stateRef={stateRef} swell={swell} fenders={exercise.track === "engine"} />
-      {wake && <Wake stateRef={stateRef} swell={swell} />}
+      <Yacht stateRef={stateRef} swell={swell} fenders={exercise.track === "engine"} detail={!lite} />
+      {!lite && <Wake stateRef={stateRef} swell={swell} />}
     </group>
   );
 }
@@ -666,7 +668,7 @@ export default memo(function Harbour3D({ exercise, runRef, inputRef, plan, mode,
           <MooringLines runRef={runRef} />
           <Suspense fallback={<Loading label={labels.loading} />}>
             <MooredFleet boats={boats} scenery={reachable} runRef={runRef} cap={lite ? LITE_MOORED : Infinity} />
-            <OurYacht exercise={exercise} runRef={runRef} inputRef={inputRef} stateRef={stateRef} swell={swell} wake={!lite} />
+            <OurYacht exercise={exercise} runRef={runRef} inputRef={inputRef} stateRef={stateRef} swell={swell} lite={lite} />
             <Ready />
           </Suspense>
           <HarbourCameraRig exercise={exercise} runRef={runRef} mode={mode} orbitRef={orbitRef} />

@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "entry": "sailing-offline.html",
-  "version": "ceec4dade24e",
-  "sha256": "a346b2cfc222c95cdb438d6f24ee9c6562c8b845f10b9934b25ef20bfa5f845d",
-  "bytes": 7714407,
+  "version": "1d0865e6ddea",
+  "sha256": "1688ad841a067346d89bb5c84f02a243a9cc19cef4d5be7eb1a5d26b8c9dbe3d",
+  "bytes": 7714803,
   "routes": [
     "/simulator",
     "/simulator-v3",
@@ -1605,8 +1605,8 @@
     },
     {
       "path": "src/features/manoeuvres/Harbour3D.tsx",
-      "bytes": 35736,
-      "sha256": "bd5628df82c56e68b2e286da53584b8c5a9ac80b6d024ba27f727f3d96d7c574"
+      "bytes": 35860,
+      "sha256": "e0d0923f97659e0672e21f5f8fbfcbd2c2d4de7ee9fb3212b66d85f044ad73bb"
     },
     {
       "path": "src/features/manoeuvres/Manoeuvres.module.css",
@@ -1865,8 +1865,8 @@
     },
     {
       "path": "src/features/race-scene/RaceScene.tsx",
-      "bytes": 34150,
-      "sha256": "62aadbc8b01d9055be0c09512b066837ed72172abf6a9290a8893830095333e0"
+      "bytes": 34268,
+      "sha256": "d62934073404d665e704f9f36afdf9222df7d0dd8c38a18fe2697a0e18145f77"
     },
     {
       "path": "src/features/race-scene/SailFlow.tsx",
@@ -1945,8 +1945,8 @@
     },
     {
       "path": "src/features/race-scene/quality.ts",
-      "bytes": 13123,
-      "sha256": "d31bcc5badba7804af40f0fbb4270df74f60389117546ade1f574620a9f3b213"
+      "bytes": 13416,
+      "sha256": "d77dd6f1b724d961ee9600994d9fb27c4737bbcd3eec61b412d540cb831a24ac"
     },
     {
       "path": "src/features/race-scene/renderer.ts",
@@ -2160,8 +2160,8 @@
     },
     {
       "path": "src/features/simulator-3d/Yacht.tsx",
-      "bytes": 21618,
-      "sha256": "3dfe4305c8742c45e005246000b28012989679fca49b39b235945e2bfe0ec2ec"
+      "bytes": 22153,
+      "sha256": "87e3c3f6d2505908cb6ab8b4da266dea47e77ab7d42ef9f1a3e08df573098878"
     },
     {
       "path": "src/features/simulator-3d/audio/useSailAudio.ts",
@@ -2365,8 +2365,8 @@
     },
     {
       "path": "src/features/simulator-v3/ui/MetricsStrip.tsx",
-      "bytes": 3973,
-      "sha256": "82481f1e8569b6436c1a864df77b8e67898fef17c7e206133b1730cdfbde6353"
+      "bytes": 4441,
+      "sha256": "297551f24ce7bc2a4dff6cb4d94be363fe33a2df513517ed840c37ddb3e99e80"
     },
     {
       "path": "src/features/simulator-v3/ui/SceneElevation.tsx",

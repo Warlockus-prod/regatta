@@ -37,6 +37,21 @@ describe("quality ladder", () => {
     expect(QUALITY_PROFILES.high.cameraShake).toBe(true);
   });
 
+  it("drops the fine yacht details only on the low profile, and the race's yacht follows it (audit 2026-11-28)", () => {
+    expect(QUALITY_PROFILES.low.yachtDetail).toBe(false);
+    expect(QUALITY_PROFILES.medium.yachtDetail).toBe(true);
+    expect(QUALITY_PROFILES.high.yachtDetail).toBe(true);
+    const scene = readFileSync(new URL("./RaceScene.tsx", import.meta.url), "utf8");
+    expect(scene).toMatch(/<Yacht stateRef=\{state\} detail=\{detail\} \/>/);
+    expect(scene).toMatch(/<Player [^>]*detail=\{profile\.yachtDetail\} \/>/);
+    // Hidden and skipped per frame, never rebuilt: the switch is not a dependency of the build effect.
+    const yacht = readFileSync(new URL("../simulator-3d/Yacht.tsx", import.meta.url), "utf8");
+    expect(yacht).toMatch(/\}, \[model, light, fenders, nodes\]\);/);
+    expect(yacht).toMatch(/const rich = !light && detailRef\.current;/);
+    expect(yacht).toMatch(/mainDetails\.mesh\.visible = rich &&/);
+    expect(yacht).toMatch(/gear\.group\.visible = rich;/);
+  });
+
   it("glows only on medium and high, and no profile adds a render pass (M3-6)", () => {
     expect(QUALITY_PROFILES.low.glow).toBe(0);
     expect(QUALITY_PROFILES.medium.glow).toBeGreaterThan(0);

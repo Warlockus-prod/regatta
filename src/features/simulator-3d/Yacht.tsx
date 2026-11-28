@@ -182,9 +182,13 @@ function drawHighlight(gear: NonNullable<ReturnType<typeof createDeckGear>>, ids
   gear.ring(spots, ring.right, ring.up);
 }
 
-export function Yacht({ stateRef, light = false, swell = 1, fenders = false }: {
+export function Yacht({ stateRef, light = false, detail = true, swell = 1, fenders = false }: {
   stateRef: MutableRefObject<YachtState>;
   light?: boolean;
+  /** Telltales, battens, lead cars and the mainsheet tackle of a full yacht. Off on a slow device
+   * (the race's "low" profile, the harbour's lite mode): hidden and not updated, no rebuild.
+   * The trim study's own tackle (`mainTrim`) still shows. */
+  detail?: boolean;
   /** Share of the shared wave height the hull rides (Ocean `swell`). */
   swell?: number;
   /** Keep the fenders over the side (the harbour, the Manoeuvres section). */
@@ -201,6 +205,8 @@ export function Yacht({ stateRef, light = false, swell = 1, fenders = false }: {
   const jibAngle = useRef(0);
   const clothTime = useRef(-1);
   const cloth = useRef({ main: { fill: 1, luff: 0, side: 1 }, jib: { fill: 1, luff: 0, side: 1 } });
+  const detailRef = useRef(detail);
+  useEffect(() => { detailRef.current = detail; }, [detail]);
 
   // Per-instance clone with shadows enabled (pure: builds and returns a value).
   const model = useMemo(() => {
@@ -349,7 +355,8 @@ export function Yacht({ stateRef, light = false, swell = 1, fenders = false }: {
     const s = stateRef.current;
     // A full yacht always shows its mainsheet tackle; the trim study drives it, otherwise the boom does.
     const boomYaw = n.mainRig ? n.mainRig.rotation.y / DEG / SIGN.boom : s.boomAngle;
-    n.trimRig?.update(s.mainTrim ?? (light || s.mainHoisted === false ? undefined
+    const rich = !light && detailRef.current;
+    n.trimRig?.update(s.mainTrim ?? (!rich || s.mainHoisted === false ? undefined
       : { pose: { yaw: clampYaw(boomYaw), rise: 0 }, traveler: 0, slack: 0.3 }));
     if (n.main) n.main.visible = s.mainHoisted !== false;
     if (n.mainSeams) n.mainSeams.visible = s.mainHoisted !== false;
@@ -380,12 +387,12 @@ export function Yacht({ stateRef, light = false, swell = 1, fenders = false }: {
         if (mesh) updateSailGeometry(mesh.geometry, kind, shape);
         if (seam) updateSailSeams(seam, kind, shape);
       }
-      n.mainDetails?.update({ camber: s.camber, twist: s.twist, boomRise: s.mainTrim?.pose.rise, outhaulEase: s.mainTrim?.outhaulEase,
+      if (rich) n.mainDetails?.update({ camber: s.camber, twist: s.twist, boomRise: s.mainTrim?.pose.rise, outhaulEase: s.mainTrim?.outhaulEase,
         luff: cloth.current.main.luff, fill: cloth.current.main.fill, airSpeed: s.airSpeed, reef: s.reef, side: cloth.current.main.side, time: t }, s.stall ?? 0);
-      n.jibDetails?.update({ camber: s.jibShape?.camber ?? s.camber, twist: s.jibShape?.twist ?? s.twist, luff: cloth.current.jib.luff,
+      if (rich) n.jibDetails?.update({ camber: s.jibShape?.camber ?? s.camber, twist: s.jibShape?.twist ?? s.twist, luff: cloth.current.jib.luff,
         fill: cloth.current.jib.fill, airSpeed: s.jibShape?.airSpeed ?? s.airSpeed, reef: 0, furl: s.jibShape?.furl ?? 0, side: cloth.current.jib.side, time: t }, s.jibShape?.stall ?? 0);
-      if (n.mainDetails) n.mainDetails.mesh.visible = s.mainHoisted !== false;
-      if (n.jibDetails) n.jibDetails.mesh.visible = (s.jibShape?.furl ?? 0) < 0.85;
+      if (n.mainDetails) n.mainDetails.mesh.visible = rich && s.mainHoisted !== false;
+      if (n.jibDetails) n.jibDetails.mesh.visible = rich && (s.jibShape?.furl ?? 0) < 0.85;
     }
     if (n.sheets && n.jibRig) {
       const clew = sailPoint("jib", 1, 0, { camber: 0, twist: 0, luff: 0, reef: 0, furl: s.jibShape?.furl ?? 0, side: 1, time: 0 }, scratch.clew)
@@ -393,7 +400,10 @@ export function Yacht({ stateRef, light = false, swell = 1, fenders = false }: {
       const lee = Math.sign(jibAngle.current) || s.sailSide || 1;
       const jibLoad = THREE.MathUtils.clamp(s.jibShape?.fill ?? s.fill ?? 1, 0, 1);
       writeSheets(n.sheets, clew, lee, jibLoad, light && !s.mainTrim && s.mainHoisted !== false ? { yaw: boomYaw } : null, !light);
-      if (n.gear) drawHighlight(n.gear, s.highlight ?? NO_HIGHLIGHT, lee, s, n.jibRig, model, st.camera);
+      if (n.gear) {
+        n.gear.group.visible = rich;
+        if (rich) drawHighlight(n.gear, s.highlight ?? NO_HIGHLIGHT, lee, s, n.jibRig, model, st.camera);
+      }
     }
     const yaw = s.heading === undefined ? 0 : (90 - s.heading) * DEG;
     if (yawRoot.current) yawRoot.current.rotation.y = yaw;
