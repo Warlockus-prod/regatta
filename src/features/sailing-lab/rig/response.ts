@@ -16,6 +16,16 @@ export function sailResponse(awsKn: number, aoa: number, stalled: boolean, downw
   return { fill, luff, attachment: attached, airSpeed: air, status };
 }
 
+/** The force model's own luff reading, the one the trim coach reports
+ * (trim-coach.ts: angle of attack under 7 deg where flow should be attached).
+ * The drawn cloth uses it as a floor, so the picture never stays taut while
+ * the hint says "luffing". Downwind (|TWA| > 135) the coach reads no luff. */
+export function engineLuff(awsKn: number, aoa: number, twaAbs: number) {
+  if (!(twaAbs <= 135) || !Number.isFinite(aoa)) return 0;
+  const air = Math.max(0, Number.isFinite(awsKn) ? awsKn : 0);
+  const pressure = 1 - Math.exp(-(0.5 * 1.225 * (air * 0.514444) ** 2) / 9);
+  return clamp((7 - aoa) / 6, 0, 1) * pressure;
+}
 
 /** Retain the sign lost in the engine's absolute angle-of-attack diagnostic.
  * An over-eased flexible sail unloads instead of looking like a drawing sail. */

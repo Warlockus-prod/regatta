@@ -770,7 +770,9 @@ Radio pages, theory, lessons, all question presentation and practice use seven p
 - `src/features/simulator-3d/Simulator3D.module.css` - стили 3D-вида.
 - `src/features/simulator-3d/RegattaScene.tsx` - сцена R3F: свет, камера, вода, яхта.
 - `src/features/simulator-3d/SceneBoundary.tsx` - граница ошибки сцены и отчет о сбое WebGL.
-- `src/features/simulator-3d/Yacht.tsx` - рендер GLB-яхты и парусов; загрузка без декодеров Draco и meshopt (они тянутся с www.gstatic.com, CSP блокирует). Опции `swell` (доля волны, на которой качается корпус) и `fenders` (кранцы за бортом, в гавани).
+- `src/features/simulator-3d/Yacht.tsx` - рендер GLB-яхты и парусов; загрузка без декодеров Draco и meshopt (они тянутся с www.gstatic.com, CSP блокирует). Опции `swell` (доля волны, на которой качается корпус) и `fenders` (кранцы за бортом, в гавани). Шкоты стакселя рисуются живыми от шкотового угла через погон и крышу рубки к подветренной лебедке (ленивый шкот провисает к наветренной), у легких яхт соперников еще две ветви гика-шкота; колдунчики и латы едут на ткани паруса (`sails/details.ts`). Статичные шкоты модели (`Anatomy_Sheets`) скрыты: они не следуют за гиком и шкотовым углом.
+- `src/features/simulator-3d/rope.ts` - тросы постоянной экранной толщины (толстые линии three.js): провис ветви, один вызов отрисовки на цвет; материал выбирается под рендерер сцены (WebGPURenderer рисует только node-материалы, Line2NodeMaterial; WebGL-сцены гонки 3D и гавани берут LineMaterial).
+- `src/features/simulator-3d/rope.test.ts` - тесты тросов: провис, шкоты до обеих лебедок над крышей рубки, ветви гика-шкота легкой яхты.
 - `src/features/simulator-3d/glb-decoders.test.ts` - ни одна модель .glb/.gltf в `public/` не использует Draco или meshopt, и каждый `useGLTF` в `src` отказывается от обоих декодеров.
 - `src/features/simulator-3d/config.ts` - конфиг модуля, URL модели.
 - `src/features/simulator-3d/types.ts` - типы состояния яхты и подписей сцены.
@@ -791,6 +793,8 @@ Radio pages, theory, lessons, all question presentation and practice use seven p
 - `src/features/simulator-3d/physics/targets.test.ts` - тесты решателя.
 - `src/features/simulator-3d/sails/geometry.ts` - геометрия паруса: профиль пуза, точки, меш.
 - `src/features/simulator-3d/sails/geometry.test.ts` - тесты геометрии паруса.
+- `src/features/simulator-3d/sails/details.ts` - колдунчики (на стакселе пары у передней шкаторины, на гроте ленты на задней шкаторине и пары у мачты) и латы грота одной лентой-мешем на парус; корни лежат на деформируемой ткани, колдунчики поднимаются по тому же срыву и заполаскиванию, что сообщает подсказка трима.
+- `src/features/simulator-3d/sails/details.test.ts` - тесты колдунчиков и лат: тянутся назад при обтекании, поднимаются с наветренной стороны при заполаскивании и с подветренной при срыве, корни на ткани.
 - `src/features/simulator-3d/sails/model-asset.test.ts` - соответствие меша исходному GLB.
 - `src/features/simulator-3d/sails/response.ts` - совместимость: реакция паруса у общей сессии.
 - `src/features/simulator-3d/sails/response.test.ts` - тесты реакции паруса.

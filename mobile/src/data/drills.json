@@ -116,13 +116,13 @@
         "it": "Tieni il trim"
       },
       "goal": {
-        "ru": "Держи трим не ниже 85% десять секунд подряд.",
-        "en": "Keep trim at 85% or above for ten straight seconds.",
-        "pl": "Utrzymaj trym na poziomie 85% lub wyżej przez dziesięć sekund z rzędu.",
-        "es": "Mantén el trim al 85% o más durante diez segundos seguidos.",
-        "fr": "Garde le trim à 85% ou plus pendant dix secondes de suite.",
-        "de": "Halte den Trimm zehn Sekunden am Stück bei 85% oder mehr.",
-        "it": "Tieni il trim all'85% o più per dieci secondi di fila."
+        "ru": "Настрой паруса так, чтобы потенциал был не ниже 85% десять секунд подряд: лодка идет почти так же быстро, как с лучшим тримом.",
+        "en": "Trim the sails to keep the potential at 85% or above for ten straight seconds: the boat is almost as fast as with the best trim.",
+        "pl": "Ustaw żagle tak, by potencjał nie spadał poniżej 85% przez dziesięć sekund z rzędu: jacht płynie prawie tak szybko jak przy najlepszym trymie.",
+        "es": "Ajusta las velas para mantener el potencial en el 85% o más durante diez segundos seguidos: el barco va casi tan rápido como con el mejor trimado.",
+        "fr": "Règle les voiles pour garder le potentiel à 85% ou plus pendant dix secondes de suite: le bateau va presque aussi vite qu'avec le meilleur réglage.",
+        "de": "Trimme die Segel so, dass das Potenzial zehn Sekunden am Stück bei 85% oder mehr bleibt: Das Boot ist fast so schnell wie mit dem besten Trimm.",
+        "it": "Regola le vele per tenere il potenziale all'85% o più per dieci secondi di fila: la barca va quasi veloce come con la regolazione migliore."
       },
       "params": {
         "timeLimitSec": 40,

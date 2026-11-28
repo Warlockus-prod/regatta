@@ -1,6 +1,6 @@
 'use client';
 
-import { type SimulationModel, type TpFn, type UiState } from './shared';
+import { paceColor, type SimulationModel, type TpFn, type UiState } from './shared';
 
 // ---------------------------------------------------------------------------
 // Metrics strip (4 chips)
@@ -9,12 +9,8 @@ import { type SimulationModel, type TpFn, type UiState } from './shared';
 /** `dense`: the phone's instrument card in a corner of the scene (package 32, game screen): two by two, smaller figures. */
 export function MetricsStrip({ ui, sim, tp, dense = false }: { ui: UiState; sim: SimulationModel; tp: TpFn; dense?: boolean }) {
   const heelAbs = Math.abs(sim.result.state.heel);
-  const trimColor =
-    sim.trimScore > 80
-      ? 'var(--success)'
-      : sim.trimScore > 55
-      ? 'var(--text-primary)'
-      : 'var(--warning)';
+  // Percent of the best speed for this wind and course, not a trim grade.
+  const trimColor = paceColor(sim, 'var(--text-primary)');
   const heelColor =
     heelAbs > 28 ? 'var(--danger)' : heelAbs > 22 ? 'var(--warning)' : 'var(--text-primary)';
 
@@ -57,11 +53,11 @@ export function MetricsStrip({ ui, sim, tp, dense = false }: { ui: UiState; sim:
         dense={dense}
       />
       <MetricChip
-        label={ui.mainTrim ? "TWIST" : tp('ТРИМ', 'TRIM', 'TRYM', {
-          es: 'TRIM',
-          fr: 'TRIM',
-          de: 'TRIMM',
-          it: 'TRIM',
+        label={ui.mainTrim ? "TWIST" : tp('ПОТЕНЦИАЛ', 'POTENTIAL', 'POTENCJAŁ', {
+          es: 'POTENCIAL',
+          fr: 'POTENTIEL',
+          de: 'POTENZIAL',
+          it: 'POTENZIALE',
         })}
         value={ui.mainTrim ? (sim.session.live.mainTwist * 20).toFixed(1) : sim.trimScore.toString()}
         unit={ui.mainTrim ? "°" : "%"}

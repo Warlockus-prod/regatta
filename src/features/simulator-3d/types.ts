@@ -24,6 +24,8 @@ export interface YachtState {
   twist: number;
   /** Luffing / flogging, 0 .. 1. */
   luff: number;
+  /** Stalled flow on the mainsail (sheeted too hard), 0 .. 1: lifts its leeward telltales. */
+  stall?: number;
   /** Reef, 0 .. 1. */
   reef: number;
   /** Rudder angle, deg (-35 .. 35). */
@@ -37,7 +39,7 @@ export interface YachtState {
   /** World travel in metres, X east and Z south. */
   travel?: { x: number; z: number };
   /** Independent jib shape. Reef always belongs to the mainsail. */
-  jibShape?: { camber: number; twist: number; luff: number; furl: number; fill?: number; airSpeed?: number };
+  jibShape?: { camber: number; twist: number; luff: number; furl: number; fill?: number; airSpeed?: number; stall?: number };
 }
 
 export const NEUTRAL_YACHT: YachtState = {
