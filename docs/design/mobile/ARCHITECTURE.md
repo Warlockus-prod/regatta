@@ -166,7 +166,11 @@ build script. The paragraph above describes builds before 1.6.2.
   the trainer pages (SimWebView, the bundled offline site when there is no
   network); the old native fallback trainer with its wheel deck, wheel clicks,
   marks missions and simulation loop was removed with audit finding 23
-  (2026-11-28). The wheels live in the web
+  (2026-11-28). The three marks missions (beam run through gates, windward
+  and back, two tacks round two marks) came back 2026-12-01 as the sailed
+  courses of Manoeuvres (`src/data/manoeuvres.ts`, rounding counted in
+  `src/features/manoeuvres/course.ts`), which the app opens from the site and
+  the offline bundle like every other exercise. The wheels live in the web
   trainers (`src/features/trainer-controls/`), whose settings copy the app's
   Settings > Trainers reads (`sound-copy.ts`, metro watches that folder). The
   app plays no sound files of its own and has no audio module: `expo-audio`,
@@ -208,7 +212,7 @@ All routes under `mobile/app/` use expo-router v6 and a Stack wrapped by
 | Route | File | What it does | Render tech |
 |---|---|---|---|
 | `/` | `app/index.tsx` | Home menu: wordmark, daily banner, start cards, live wind, nav rows | plain RN |
-| `/simulator` | `app/simulator/index.tsx` | Wind-physics sim: top/side/rear, force vectors, wind compass, drills/missions | **Skia** (top) + **SVG** (side/rear) + `SkiaYacht` |
+| `/simulator` | `app/simulator/index.tsx` | Redirects to the trainer pages (`SimWebView`, the bundled offline site without network); no native trainer of its own since audit finding 23 | WebView |
 | `/game` | `app/game/index.tsx` | Solo race vs AI: countdown, marks, finish, result | **Skia** + `SkiaYacht` |
 | `/courses` | `app/courses/index.tsx` | **Points of Sail** explorer (see section 5) | `PointsOfSailDiagram` (**Skia** + SVG labels) |
 | `/anatomy` | `app/anatomy/index.tsx` | Yacht anatomy: SVG hotspots + part detail | **SVG** |
@@ -294,10 +298,10 @@ than in the design system - if you can't find a control in `design-system/`, gre
 |---|---|
 | `analytics/` | PostHog (provider, hook, events, config). No-ops when key absent. |
 | `api/` | HTTP clients to the **shared web backend** (`weektoregatta.com/api/*`): `chat.ts`, `coach.ts`, `daily.ts`, `leaderboard.ts`, `weather.ts`. No separate mobile backend. |
-| `simulator/` | Sim runtime: `use-sim-loop.ts` (30Hz), `skia-wind.ts`, `sail-*`, `missions.ts`, `physics/` (shim to the golden VPP engine), wheel mode `WheelDeck.tsx` + `wheel-controls.ts` + `wheel-sound.ts`. |
+| `simulator/` | The WebView shell around the web trainers and the race: `SimWebView.tsx`, `race-shell.ts` (no edge swipe, no dimming, safe areas, a killed web process comes back), `race-haptics.ts`, `orientation.ts` (landscape only in the trainers), `passthroughQuery.ts`; `sail-*` and `types.ts` for the `SkiaYacht` sprite; `physics/` (shim to the golden VPP engine). The native trainer loop, wheel deck, wheel sound and marks missions were removed with audit finding 23; the missions became the sailed courses of Manoeuvres. |
 | `courses/` | `polar.ts` - polar/VPP curve builder. **Used by the Points-of-Sail diagram.** |
-| `game/` | `course.ts` (courses/marks) + `ai-boats.ts` (AI opponents) + `progression.ts` (mark rounding) + `units.ts` (`KN_TO_PX_PER_S`, the one knots-to-pixels scale shared with `simulator/use-sim-loop.ts`). |
-| `game/VenueLand.tsx`, `game/VenuePicker.tsx`, `game/copy.ts`, `persistence/venue.ts` | Race setup in the Race hub and its effect on the race (ADR-0005 in the root `DECISIONS.md`): race mode `regatta.race.mode.v1` (simple: auto trim; pro: the learner trims the mainsheet and the jib sheet under the course with the sliders or the wheels of Settings > Trainers, and sees the sail state), the shore switch `regatta.shore.v1` and the venue `regatta.venue.v1`; the shore of the venue drawn around the race bay in Skia. Steering is "point where to go": the heading runs from the boat to the finger. With a shore the race keeps the player and the rivals inside the bay (`water` rect in `use-sim-loop.ts` and `ai-boats.ts`) instead of wrapping across the screen. |
+| `game/` | `course.ts` (courses, marks and finish line for the coach and the replay), `SharedRaceHost.tsx` (the one local race, shared with the website), `RaceHelmChoice.tsx` (the race's helm control, ADR-0022). The native race loop, its AI boats and its pixel scale are gone: the race is the web race in a WebView. |
+| `game/VenuePicker.tsx`, `game/copy.ts`, `persistence/venue.ts` | Race setup in the Race hub (ADR-0005 in the root `DECISIONS.md`): race mode `regatta.race.mode.v1` (simple: auto trim; pro: the learner trims the mainsheet and the jib sheet with the sliders or the wheels of Settings > Trainers, and sees the sail state), the shore switch `regatta.shore.v1` and the venue `regatta.venue.v1`. The web race reads them; the shore and the bay are drawn there. |
 | `data/` | **Content barrel.** JSON twins of the web `src/data/*`, re-exported typed. |
 | `i18n/` | `context.tsx` (`useI18n`, 7 langs), `languages.ts` (`legacyPick`), device locale. |
 | `persistence/` | AsyncStorage hooks (bootcamp, checklist, race-history, units, `analytics-consent.ts`, ...). |
@@ -350,11 +354,9 @@ CI guard `npm run sync-content:check` fails if stale. (ADR-0003 plans a shared p
   LEWY/PRAWY HALS, tap a sector for detail). Target: mobile should match the web -
   remove the polar curve + speed rings + drag-polar, keep the clean sectors. (Tracked
   here; see `PointsOfSailDiagram.tsx`.)
-- **Solo race (`/game`):** the shared VPP, autopilot and mark rounding drive the
-  rivals, but position integration is native: 6 px per knot (`game/units.ts`),
-  soft-wrap at the edges, no boat-to-boat collisions. Collision parity is a
-  product decision, not a refactor of `race-physics`. Details in
-  `WEB_VS_APP_PARITY.md`.
+- **Solo race (`/game`):** the web race in a WebView (`game/SharedRaceHost.tsx`),
+  so physics, rivals, rounding and collisions are the site's. The native race
+  loop with its own pixel scale is gone (`WEB_VS_APP_PARITY.md`).
 - Other parity notes live in `WEB_VS_APP_PARITY.md`; open work is in
   `docs/BACKLOG.md` (the native trainer parity page was removed 2026-11-02: the
   native trainer is only the offline fallback, ADR-0011).

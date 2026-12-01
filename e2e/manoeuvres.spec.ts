@@ -6,7 +6,8 @@ import { test, expect, type Page } from '@playwright/test';
 // of each track open; the briefing starts a live attempt; a throttle detent
 // moves the boat (HUD speed and the scene's speed rise from zero) and holding
 // the helm button turns the rudder; the 3D harbour switches camera (or the plan
-// shows without WebGL); no page error and no console error.
+// shows without WebGL); a sailed course opens in turn and names its legs; no page
+// error and no console error.
 // The drill page answers a recognition question and gives feedback.
 // ============================================================================
 
@@ -76,6 +77,29 @@ test('Manoeuvres in 3D: the harbour view and the view from astern', async ({ pag
   await expect(camera).toHaveText('Behind the yacht');
   await camera.click();
   await expect(camera).toHaveText('Harbour view');
+  expect(errors).toEqual([]);
+});
+
+// The three sailed courses (the old mark missions): they follow the sail track, the briefing
+// draws each mark's arc on the side to leave it, and the HUD names the leg under way.
+test('Manoeuvres: a sailed course opens after the sail track and shows its legs', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(() => {
+    window.localStorage.setItem('regatta.manoeuvres.v1', JSON.stringify({ version: 1, stars: { 'gates-sail': 2, 'station-sail': 1, 'beam-run': 1 } }));
+  });
+  await page.goto('/manoeuvres?lang=en');
+  const course = page.getByTestId('exercise-windward-return');
+  await expect(course).toBeEnabled();
+  await expect(page.getByTestId('exercise-tack-twice')).toBeDisabled();
+
+  await course.click();
+  await expect(page.getByText('round each mark on the side shown')).toBeVisible();
+  await expect(page.locator('figure svg polyline[marker-end="url(#round-windward-return)"]')).toHaveCount(1);
+
+  await page.getByTestId('start').click();
+  await expect(page.getByTestId('scene')).toHaveAttribute('data-status', 'running');
+  await expect(page.getByTestId('hud-target')).toHaveText(/^1\/3, /);
+  await expect(page.getByTestId('hud-target').locator('xpath=preceding-sibling::dt')).toHaveText('Gate');
   expect(errors).toEqual([]);
 });
 

@@ -20,6 +20,7 @@ import type { ManoeuvreExercise, SceneObstacle } from "@/data/manoeuvres";
 import type { RunInput, RunState } from "./runner";
 import { windAt } from "./runner";
 import { focusPoint } from "./scene";
+import { gateEnds, roundingArc } from "./course";
 import {
   HEIGHTS, MODEL_LOA, beaconPoint, berthOutline, blocksView, bollards, chaseBearing, chaseCamera, circlePoints, dashesAlong, easeAngle, harbourCamera,
   harbourCentre, mooredInView, swellOf, toScene, yachtFromRun, type HarbourCameraMode,
@@ -304,6 +305,9 @@ function Person({ x, z, swell }: { x: number; z: number; swell: number }) {
   );
 }
 
+/** How high goal marks float over the water: just clear of the marina ripple, higher out at sea. */
+const overlayLift = (swell: number) => HEIGHTS.overlay + (swell < 0.3 ? 0 : 0.35 * swell);
+
 /** Dashes on the water along a path: the berth outline, a zone, the gate line, the plan. */
 function DashedPath({ points, closed, color, swell, opacity = 0.95, width = 0.22, dash = 1.2, gap = 0.8 }: {
   points: readonly Vec2[]; closed: boolean; color: string; swell: number; opacity?: number; width?: number; dash?: number; gap?: number;
@@ -311,14 +315,16 @@ function DashedPath({ points, closed, color, swell, opacity = 0.95, width = 0.22
   const dashes = useMemo(() => dashesAlong(points, closed, dash, gap), [points, closed, dash, gap]);
   const mesh = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
-  // A flat harbour places the dashes once; out at sea they ride the swell.
+  // A flat harbour places the dashes once; out at sea they ride the swell, a little higher so
+  // the crests between two samples do not swallow them.
   const still = swell < 0.3;
+  const lift = overlayLift(swell);
   useFrame(({ clock }) => {
     const m = mesh.current;
     if (!m || (still && m.userData.placed)) return;
     const t = clock.elapsedTime;
     dashes.forEach((d, i) => {
-      dummy.position.set(d.x, HEIGHTS.overlay + sampleWave(d.x, d.z, t, swell).y, d.z);
+      dummy.position.set(d.x, lift + sampleWave(d.x, d.z, t, swell).y, d.z);
       dummy.rotation.set(0, d.yaw, 0);
       dummy.scale.set(1, 1, d.length);
       dummy.updateMatrix();
@@ -342,16 +348,18 @@ function markCentre(exercise: ManoeuvreExercise, id: string): Vec2 | null {
   return o?.shape.type === "circle" ? [o.shape.x, o.shape.y] : null;
 }
 
-/** What the exercise asks for, drawn on the water as on the diagram: the berth, the zone, the gates, the circle. */
+/** What the exercise asks for, drawn on the water as on the diagram: the berth, the zone, the gates, the circle, the course. */
 function GoalMarks({ exercise, runRef, swell }: { exercise: ManoeuvreExercise; runRef: MutableRefObject<RunState>; swell: number }) {
   const goal = exercise.target;
   const find = (id: string) => markCentre(exercise, id);
   const gateRefs = useRef<(THREE.Group | null)[]>([]);
+  const legRefs = useRef<(THREE.Group | null)[]>([]);
   const arrow = useRef<THREE.Group>(null);
   const beacon = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     const run = runRef.current;
     if (goal.type === "gates") gateRefs.current.forEach((g, i) => { if (g) g.visible = i >= run.progress.gate; });
+    if (goal.type === "course") legRefs.current.forEach((g, i) => { if (g) g.visible = i >= run.progress.leg; });
     if (arrow.current && goal.type === "turn") {
       const p = toScene([run.pose.x, run.pose.y]);
       arrow.current.position.set(p.x, HEIGHTS.overlay, p.z);
@@ -377,6 +385,11 @@ function GoalMarks({ exercise, runRef, swell }: { exercise: ManoeuvreExercise; r
     const c = markCentre(exercise, goal.markId);
     return c ? circlePoints(c[0], c[1], goal.radius) : null;
   }, [exercise, goal]);
+  // A gate is a line between its buoys; a mark to round gets an arc on the side to leave it
+  // and an arrowhead the way the boat goes round, as on the diagram.
+  const course = useMemo(() => goal.type !== "course" ? null : goal.legs.map((leg, i) => leg.kind === "gate"
+    ? { round: false, points: gateEnds(exercise, leg) as readonly Vec2[] }
+    : { round: true, points: roundingArc(exercise, goal.legs, i, 9) as readonly Vec2[] }), [exercise, goal]);
   return (
     <group name="goal-marks">
       {berth && <>
@@ -389,6 +402,10 @@ function GoalMarks({ exercise, runRef, swell }: { exercise: ManoeuvreExercise; r
         const a = find(gate[0]), b = find(gate[1]);
         return a && b ? <group key={i} ref={(el) => { gateRefs.current[i] = el; }}><DashedPath points={[a, b]} closed={false} color={TARGET_COLOR} swell={swell} width={0.35} dash={2} gap={1.4} /></group> : null;
       })}
+      {course?.map((leg, i) => <group key={i} ref={(el) => { legRefs.current[i] = el; }} name={leg.round ? "course-rounding" : "course-gate"}>
+        <DashedPath points={leg.points} closed={false} color={TARGET_COLOR} swell={swell} width={0.6} dash={2.4} gap={1.2} />
+        {leg.round && <ArcHead points={leg.points} swell={swell} />}
+      </group>)}
       {station && <DashedPath points={station} closed color={TARGET_COLOR} swell={swell} opacity={0.75} width={0.35} dash={2} gap={1.6} />}
       {/* No light column: from above a 9 m column ran across the picture and through the yacht.
           A ring round the target on the water, and a marker floating over it. */}
@@ -422,6 +439,31 @@ function BerthFill({ points }: { points: readonly Vec2[] }) {
 }
 
 /** The heading to turn to: a flat arrow on the water under the boat. */
+/** The arrowhead at the end of a rounding arc, flat on the water and riding it, pointing along the arc. */
+function ArcHead({ points, swell }: { points: readonly Vec2[]; swell: number }) {
+  const tip = points[points.length - 1]!, prev = points[points.length - 2]!;
+  const heading = Math.atan2(tip[0] - prev[0], tip[1] - prev[1]) / DEG;
+  const at = toScene(tip);
+  const lift = overlayLift(swell);
+  const head = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    if (head.current) head.current.position.y = lift + sampleWave(at.x, at.z, clock.elapsedTime, swell).y;
+  });
+  const geometry = useMemo(() => {
+    const s = new THREE.Shape();
+    s.moveTo(-1.8, -1.4); s.lineTo(0, 2.2); s.lineTo(1.8, -1.4); s.closePath();
+    const g = new THREE.ShapeGeometry(s);
+    g.rotateX(-Math.PI / 2);
+    return g;
+  }, []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return (
+    <mesh ref={head} geometry={geometry} position={[at.x, lift, at.z]} rotation-y={-heading * DEG} renderOrder={3}>
+      <meshBasicMaterial color={TARGET_COLOR} transparent opacity={0.9} depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
 function HeadingArrow({ heading }: { heading: number }) {
   const geometry = useMemo(() => {
     const s = new THREE.Shape();

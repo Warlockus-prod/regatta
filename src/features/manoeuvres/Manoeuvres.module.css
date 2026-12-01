@@ -38,6 +38,7 @@
 .svgBuoy { fill: var(--cat-orange); }
 .svgDanger { fill: var(--danger); }
 .svgTarget { fill: none; stroke: var(--success); stroke-dasharray: 2 1.5; }
+.svgTargetHead { fill: var(--success); stroke: none; }
 .svgPlan { fill: none; stroke: var(--text-secondary); stroke-dasharray: 1 1.4; color: var(--text-secondary); }
 .svgWind { stroke: var(--text-primary); color: var(--text-primary); }
 .svgText { fill: var(--text-primary); font-family: var(--font-source-sans), sans-serif; font-weight: 600; }

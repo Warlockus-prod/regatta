@@ -122,6 +122,7 @@ function criteriaLines(exercise: ManoeuvreExercise, tl: (t: typeof copy.title) =
   if (g.type === "turn") out.push(fill(tl(copy.criteria.turn), { deg: g.headingTol, v: g.maxSpeedKn, hold: g.hold }));
   if (g.type === "gates") out.push(tl(copy.criteria.gates));
   if (g.type === "station") out.push(fill(tl(copy.criteria.station), { s: g.seconds, r: g.radius }));
+  if (g.type === "course") out.push(tl(copy.criteria.course));
   out.push(fill(tl(exercise.track === "sail" ? copy.criteria.starsSail : copy.criteria.stars), { limit: c.timeLimit, par: c.parTime, gentle: c.gentleKn }));
   return out;
 }
@@ -160,12 +161,24 @@ function readPalette(): Palette {
   };
 }
 
-interface Hud { speedKn: number; astern: boolean; throttle: number; distance: { value: number; unit: "m" | "deg" }; t: number; touches: number; wind: number; gate: number; station: number; hasLine: boolean; rudder: number; status: RunState["status"]; x: number; y: number; heading: number }
+/** The HUD's goal cell title: the gate, the mark and its side on a course, the circle, or plain "to target". */
+function targetLabel(exercise: ManoeuvreExercise, hud: Hud, tl: (t: typeof copy.title) => string): string {
+  const g = exercise.target;
+  if (g.type === "gates") return tl(copy.hud.gate);
+  if (g.type === "station") return tl(copy.hud.inCircle);
+  if (g.type === "course") {
+    const leg = g.legs[Math.min(hud.leg, g.legs.length - 1)];
+    return tl(leg.kind === "gate" ? copy.hud.gate : leg.side === "port" ? copy.hud.markPort : copy.hud.markStarboard);
+  }
+  return tl(copy.hud.target);
+}
+
+interface Hud { speedKn: number; astern: boolean; throttle: number; distance: { value: number; unit: "m" | "deg" }; t: number; touches: number; wind: number; gate: number; station: number; leg: number; hasLine: boolean; rudder: number; status: RunState["status"]; x: number; y: number; heading: number }
 const hudOf = (exercise: ManoeuvreExercise, run: RunState, input: RunInput): Hud => ({
   speedKn: run.speedKn, throttle: input.throttle,
   // "Astern" only for real sternway, not for a boat drifting sideways.
   astern: !!run.harbour && run.harbour.u < -0.05 && Math.abs(run.harbour.u) >= Math.abs(run.harbour.v), distance: targetDistance(exercise, run), t: run.t, touches: contactsOf(run).length,
-  wind: windAt(exercise, run.t).speed, gate: run.progress.gate, station: run.progress.station, hasLine: (run.harbour?.lines.length ?? 0) > 0,
+  wind: windAt(exercise, run.t).speed, gate: run.progress.gate, station: run.progress.station, leg: run.progress.leg, hasLine: (run.harbour?.lines.length ?? 0) > 0,
   rudder: input.helm, status: run.status, x: run.pose.x, y: run.pose.y, heading: run.pose.heading,
 });
 
@@ -319,9 +332,10 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
           <div><dt>{tl(copy.hud.speed)}</dt><dd data-testid="hud-speed">{knotsText(lang, Math.abs(hud.speedKn))}{hud.astern ? ` ${tl(copy.hud.astern)}` : ""}</dd></div>
           <div><dt>{sail ? tl(copy.hud.sheets) : tl(copy.hud.throttle)}</dt><dd>{sail ? tl(sheets === "trim" ? copy.sheets.trim : copy.sheets.ease) : throttleName}</dd></div>
           <div><dt>{tl(copy.hud.wind)}</dt><dd>{knotsText(lang, hud.wind)}</dd></div>
-          <div><dt>{exercise.target.type === "gates" ? tl(copy.hud.gate) : exercise.target.type === "station" ? tl(copy.hud.inCircle) : tl(copy.hud.target)}</dt>
+          <div><dt>{targetLabel(exercise, hud, tl)}</dt>
             <dd data-testid="hud-target">{exercise.target.type === "gates" ? `${Math.min(hud.gate + 1, exercise.target.gates.length)}/${exercise.target.gates.length}, ${distance}`
-              : exercise.target.type === "station" ? `${Math.floor(hud.station)}/${exercise.target.seconds} s` : distance}</dd></div>
+              : exercise.target.type === "course" ? `${Math.min(hud.leg + 1, exercise.target.legs.length)}/${exercise.target.legs.length}, ${distance}`
+                : exercise.target.type === "station" ? `${Math.floor(hud.station)}/${exercise.target.seconds} s` : distance}</dd></div>
           <div><dt>{tl(copy.hud.time)}</dt><dd>{clock(hud.t)} / {clock(exercise.criteria.timeLimit)}</dd></div>
           <div><dt>{tl(copy.hud.touches)}</dt><dd>{hud.touches}</dd></div>
         </dl>

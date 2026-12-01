@@ -220,10 +220,10 @@ export function bollards(o: SceneObstacle, from: Vec2): Vec2[] {
   return out;
 }
 
-/** The point the guidance beacon stands on: the buoy, the person, the next gate or the mark. Null for a berth, a zone or a turn, which are drawn on the water. */
+/** The point the guidance beacon stands on: the buoy, the person, the next gate, the mark or the course leg under way. Null for a berth, a zone or a turn, which are drawn on the water. */
 export function beaconPoint(exercise: ManoeuvreExercise, run: RunState): Vec2 | null {
   const goal = exercise.target;
-  if (goal.type === "pickup" || goal.type === "gates" || goal.type === "station") return focusPoint(exercise, run);
+  if (goal.type === "pickup" || goal.type === "gates" || goal.type === "station" || goal.type === "course") return focusPoint(exercise, run);
   return null;
 }
 
