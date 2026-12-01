@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "entry": "sailing-offline.html",
-  "version": "1d0865e6ddea",
-  "sha256": "1688ad841a067346d89bb5c84f02a243a9cc19cef4d5be7eb1a5d26b8c9dbe3d",
-  "bytes": 7714803,
+  "version": "338ea129757e",
+  "sha256": "36d40fd9d81e15d35e48d1f5b6124afbee4df0804afdf478c77d795e0d868e28",
+  "bytes": 7716392,
   "routes": [
     "/simulator",
     "/simulator-v3",
@@ -909,6 +909,7 @@
     "src/lib/ads-copy.ts",
     "src/lib/ads-preview.ts",
     "src/lib/analytics-events.ts",
+    "src/lib/basics-radar.ts",
     "src/lib/best-times.ts",
     "src/lib/client-log.ts",
     "src/lib/daily-challenge.ts",
@@ -1235,8 +1236,8 @@
     },
     {
       "path": "src/app/simulator/page.tsx",
-      "bytes": 57210,
-      "sha256": "959af125f13e9b16a720d117ff29c9727d993de611e369a2f4fe9b72d11072fc"
+      "bytes": 55626,
+      "sha256": "113fd9915fb24e8acb97e359f18b8246e5f6cd6a700758851f5ea71dee8760af"
     },
     {
       "path": "src/components/AnatomyPosters.tsx",
@@ -2390,8 +2391,8 @@
     },
     {
       "path": "src/features/simulator-v3/ui/SceneTop.tsx",
-      "bytes": 56325,
-      "sha256": "66fb951f60449f38f764ffbe23707210206c950cb9d59751e55f9246ae689e7f"
+      "bytes": 56526,
+      "sha256": "12b65ae6268ec5117de8ba83a7810fb077de941fa46ff341432e6b1edcbbf0c0"
     },
     {
       "path": "src/features/simulator-v3/ui/TrainerBoat3D.tsx",
@@ -2602,6 +2603,11 @@
       "path": "src/lib/analytics-events.ts",
       "bytes": 11614,
       "sha256": "174bf7e96619e75293d08424088f2e826291b9a3678e84cfc4ddf57cbbf17181"
+    },
+    {
+      "path": "src/lib/basics-radar.ts",
+      "bytes": 6635,
+      "sha256": "221c82c2e183afd98a7f23e57df4a5bd42e46e6ad5d4678bb50d5282283ce56c"
     },
     {
       "path": "src/lib/best-times.ts",

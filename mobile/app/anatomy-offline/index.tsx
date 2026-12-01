@@ -1,8 +1,6 @@
 import { Stack } from 'expo-router';
 import {
   Animated,
-  AppState,
-  Easing,
   Image,
   Modal,
   PanResponder,
@@ -14,15 +12,6 @@ import {
   type ImageSourcePropType,
 } from 'react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Svg, {
-  Circle as SvgCircle,
-  Defs,
-  LinearGradient,
-  Path as SvgPath,
-  RadialGradient,
-  Rect,
-  Stop,
-} from 'react-native-svg';
 import { useI18n } from '../../src/i18n/context';
 import { PartVisuals } from '../../src/anatomy/PartVisuals';
 import { UI_TERMS } from '../../../src/lib/product/catalog';
@@ -31,12 +20,9 @@ import { Screen } from '../../src/design-system/components/Screen';
 import { Text } from '../../src/design-system/components/Text';
 import { anatomyParts, type AnatomyPart } from '../../src/data';
 import { legacyPick } from '../../src/i18n/languages';
-import { colors, darkColors as sceneColors, motion, radii, spacing } from '../../src/design-system/tokens';
+import { colors, radii, spacing } from '../../src/design-system/tokens';
 import { AppSurface, appStackOptions } from '../../src/design-system/surface';
-import { HOTSPOTS } from '../../src/anatomy/hotspots';
-import { YACHT_PATHS, YACHT_VIEWBOX } from '../../src/anatomy/yacht-svg';
-
-const AnimatedCircle = Animated.createAnimatedComponent(SvgCircle);
+import { YachtHotspots } from '../../src/anatomy/YachtHotspots';
 
 const POSTER_HORIZONTAL_PADDING = spacing.lg * 2;
 
@@ -85,7 +71,7 @@ function posterTitle(poster: AnatomyPosterAsset, posterLang: PosterLang): string
 
 function Anatomy() {
   const { tp, lang } = useI18n();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activePosterId, setActivePosterId] = useState<string | null>(null);
 
@@ -139,14 +125,14 @@ function Anatomy() {
     },
   );
 
-  const posterWidth = Math.max(280, screenWidth - POSTER_HORIZONTAL_PADDING);
-  const posterHeight = (posterWidth * YACHT_VIEWBOX.height) / YACHT_VIEWBOX.width;
-  const posterLang: PosterLang | null = lang === 'ru' ? 'ru' : lang === 'en' ? 'en' : null;
+  const drawingLabels = {
+    side: tp('Сбоку', 'Side', 'Z boku', { es: 'Lateral', fr: 'Côté', de: 'Seitlich', it: 'Lato' }),
+    top: tp('Сверху', 'Top', 'Z góry', { es: 'Arriba', fr: 'Dessus', de: 'Oben', it: "Dall'alto" }),
+  };
 
-  const partsWithHotspot = useMemo(
-    () => anatomyParts.filter((p) => HOTSPOTS[p.id]),
-    [],
-  );
+  // Both drawings side by side in the content width, no taller than about half the screen.
+  const posterWidth = Math.max(280, screenWidth - POSTER_HORIZONTAL_PADDING);
+  const posterLang: PosterLang | null = lang === 'ru' ? 'ru' : lang === 'en' ? 'en' : null;
 
   const activePart = useMemo<AnatomyPart | null>(
     () => (activeId ? anatomyParts.find((p) => p.id === activeId) ?? null : null),
@@ -181,13 +167,14 @@ function Anatomy() {
         </View>
         <Text variant="muted" style={styles.photoCaption}>{photoCaption}</Text>
 
-        <YachtPoster
+        <YachtHotspots
           width={posterWidth}
-          height={posterHeight}
-          parts={partsWithHotspot}
+          maxHeight={screenHeight * 0.55}
+          parts={anatomyParts}
           activeId={activeId}
           onSelect={setActiveId}
           pickName={(p) => legacyPick(p, 'name', lang)}
+          labels={drawingLabels}
         />
 
         {posterLang ? (
@@ -241,161 +228,6 @@ function Anatomy() {
         onPrev={() => handleNavigate(-1)}
       />
     </Screen>
-  );
-}
-
-interface YachtPosterProps {
-  width: number;
-  height: number;
-  parts: AnatomyPart[];
-  activeId: string | null;
-  onSelect: (id: string) => void;
-  pickName: (part: AnatomyPart) => string;
-}
-
-function YachtPoster({ width, height, parts, activeId, onSelect, pickName }: YachtPosterProps) {
-  const pulse = useRef(new Animated.Value(0)).current;
-
-  // The pulse must run on the JS driver because it animates SVG attributes
-  // (radius / opacity) which the native driver does not support. Pause the
-  // loop while the app is backgrounded so we don't burn JS-bridge cycles
-  // updating animations on a screen the user can't see.
-  useEffect(() => {
-    const buildLoop = () =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulse, {
-            toValue: 1,
-            duration: motion.pulse,
-            easing: Easing.inOut(Easing.ease),
-            useNativeDriver: false,
-          }),
-          Animated.timing(pulse, {
-            toValue: 0,
-            duration: motion.pulse,
-            easing: Easing.inOut(Easing.ease),
-            useNativeDriver: false,
-          }),
-        ]),
-      );
-
-    let loop: Animated.CompositeAnimation | null = null;
-    const start = () => {
-      if (loop) return;
-      loop = buildLoop();
-      loop.start();
-    };
-    const stop = () => {
-      loop?.stop();
-      loop = null;
-    };
-    if (AppState.currentState === 'active') start();
-    const sub = AppState.addEventListener('change', (next) => {
-      if (next === 'active') start();
-      else stop();
-    });
-    return () => {
-      stop();
-      sub.remove();
-    };
-  }, [pulse]);
-
-  const pulseRadius = pulse.interpolate({ inputRange: [0, 1], outputRange: [10, 16] });
-  const pulseOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0.05] });
-
-  const sx = width / YACHT_VIEWBOX.width;
-  const sy = height / YACHT_VIEWBOX.height;
-
-  return (
-    <View style={[posterStyles.frame, { width, height, marginHorizontal: spacing.lg }]}>
-      <Svg
-        width={width}
-        height={height}
-        viewBox={`0 0 ${YACHT_VIEWBOX.width} ${YACHT_VIEWBOX.height}`}
-      >
-        <Defs>
-          <LinearGradient id="poster-bg" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#0a1f33" stopOpacity="0.95" />
-            <Stop offset="1" stopColor="#06182d" stopOpacity="1" />
-          </LinearGradient>
-          <RadialGradient id="poster-glow" cx="50%" cy="55%" r="60%">
-            <Stop offset="0" stopColor="#00d4ff" stopOpacity="0.10" />
-            <Stop offset="1" stopColor="#00d4ff" stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-
-        <Rect x={0} y={0} width={YACHT_VIEWBOX.width} height={YACHT_VIEWBOX.height} fill="url(#poster-bg)" />
-        <Rect x={0} y={0} width={YACHT_VIEWBOX.width} height={YACHT_VIEWBOX.height} fill="url(#poster-glow)" />
-
-        {YACHT_PATHS.map((path) => {
-          const isSail = path.kind === 'sail';
-          const isWater = path.kind === 'water';
-          const isFoil = path.kind === 'foil';
-          return (
-            <SvgPath
-              key={path.id}
-              d={path.d}
-              stroke={isWater ? sceneColors.borderCyanSoft : sceneColors.textSecondary}
-              strokeWidth={isWater ? 1 : 1.5}
-              strokeOpacity={isWater ? 0.6 : 1}
-              fill={isSail ? 'rgba(232, 244, 248, 0.06)' : isFoil ? 'rgba(0, 212, 255, 0.05)' : 'none'}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          );
-        })}
-      </Svg>
-
-      <View style={[posterStyles.hotspotLayer, { width, height }]} pointerEvents="box-none">
-        {parts.map((part) => {
-          const pos = HOTSPOTS[part.id];
-          if (!pos) return null;
-          const left = pos.x * sx;
-          const top = pos.y * sy;
-          const active = part.id === activeId;
-          return (
-            <Pressable
-              key={part.id}
-              onPress={() => onSelect(part.id)}
-              hitSlop={14}
-              accessibilityRole="button"
-              accessibilityLabel={pickName(part)}
-              accessibilityState={{ selected: active }}
-              style={[posterStyles.hotspotHit, { left: left - 18, top: top - 18 }]}
-            >
-              <View pointerEvents="none">
-                <Svg width={36} height={36} viewBox="0 0 36 36">
-                  {!active ? (
-                    <AnimatedCircle
-                      cx={18}
-                      cy={18}
-                      r={pulseRadius}
-                      fill={sceneColors.accentCyan}
-                      fillOpacity={pulseOpacity}
-                    />
-                  ) : null}
-                  <SvgCircle
-                    cx={18}
-                    cy={18}
-                    r={active ? 11 : 8}
-                    fill={active ? sceneColors.accentCyan : 'transparent'}
-                    stroke={sceneColors.accentCyan}
-                    strokeWidth={active ? 2 : 1.5}
-                    strokeOpacity={active ? 1 : 0.85}
-                  />
-                  <SvgCircle
-                    cx={18}
-                    cy={18}
-                    r={active ? 5 : 3}
-                    fill={active ? sceneColors.bgPrimary : sceneColors.accentCyan}
-                  />
-                </Svg>
-              </View>
-            </Pressable>
-          );
-        })}
-      </View>
-    </View>
   );
 }
 
@@ -789,28 +621,6 @@ const styles = StyleSheet.create({
   chipTextActive: {
     color: colors.accentCyan,
     fontWeight: '600',
-  },
-});
-
-const posterStyles = StyleSheet.create({
-  frame: {
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.borderCyanFaint,
-    overflow: 'hidden',
-    backgroundColor: colors.bgSecondary,
-  },
-  hotspotLayer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-  },
-  hotspotHit: {
-    position: 'absolute',
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
 
