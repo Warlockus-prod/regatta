@@ -141,16 +141,23 @@ function crewTrim(crew: SailCrew, harbour: HarbourState, input: RunInput, wind: 
   return { trim: trimForDrive(sailBoatState(harbour, wind), crew.trim === EASED ? START_TRIM : crew.trim, SAIL_PARAMS), nextTrim: t + RETRIM_SECONDS };
 }
 
-/** Advance one fixed step (stepSeconds) and check the goal. */
-export function stepRun(exercise: ManoeuvreExercise, run: RunState, input: RunInput): RunState {
-  if (run.status !== "running") return run;
-  const dt = stepSeconds(exercise), t = run.t + dt, prevPose = run.pose;
+/** The boat one fixed step (stepSeconds) on, with no goal check: what stepRun
+ * scores and what the prediction line (predict.ts) looks ahead with. */
+export function advanceRun(exercise: ManoeuvreExercise, run: RunState, input: RunInput): RunState {
+  const t = run.t + stepSeconds(exercise);
   const world: HarbourWorld = { obstacles: exercise.obstacles, wind: windAt(exercise, run.t) };
   const sail = run.sail ? crewTrim(run.sail, run.harbour, input, world.wind, run.t) : null;
   const harbour = stepHarbour(run.harbour, sail
     ? { helm: input.helm, throttle: 0, sails: sail.trim }
     : { helm: input.helm, throttle: input.throttle }, world).state;
-  const next: RunState = { ...run, t, harbour, sail, pose: { x: harbour.x, y: harbour.y, heading: harbour.heading }, speedKn: speedKnots(harbour) };
+  return { ...run, t, harbour, sail, pose: { x: harbour.x, y: harbour.y, heading: harbour.heading }, speedKn: speedKnots(harbour) };
+}
+
+/** Advance one fixed step (stepSeconds) and check the goal. */
+export function stepRun(exercise: ManoeuvreExercise, run: RunState, input: RunInput): RunState {
+  if (run.status !== "running") return run;
+  const dt = stepSeconds(exercise), prevPose = run.pose;
+  const next = advanceRun(exercise, run, input), t = next.t;
   const goal = exercise.target, slow = (max: number) => Math.abs(next.speedKn) <= max;
   const progress = { ...next.progress };
   let done = false, finishError: number | null = null;

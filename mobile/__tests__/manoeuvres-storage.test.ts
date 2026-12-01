@@ -32,6 +32,11 @@ it("refuses other keys, corrupt rows and out-of-range stars", () => {
   expect(isManoeuvresStoreText(JSON.stringify({ version: 1, stars: { a: 4 } }))).toBe(false);
   expect(isManoeuvresStoreText(JSON.stringify({ version: 1, stars: { a: 0 } }))).toBe(false);
   expect(isManoeuvresStoreText(JSON.stringify({ version: 1, stars: {} }))).toBe(true);
+  // The prediction line choice rides in the same row; nothing else does.
+  expect(isManoeuvresStoreText(JSON.stringify({ version: 1, stars: { a: 2 }, view: { prediction: false } }))).toBe(true);
+  expect(isManoeuvresStoreText(JSON.stringify({ version: 1, stars: {}, view: { prediction: "no" } }))).toBe(false);
+  expect(isManoeuvresStoreText(JSON.stringify({ version: 1, stars: {}, view: { prediction: true, extra: 1 } }))).toBe(false);
+  expect(isManoeuvresStoreText(JSON.stringify({ version: 1, stars: {}, note: "x" }))).toBe(false);
   expect(isManoeuvresStoreText("x".repeat(5000))).toBe(false);
 });
 

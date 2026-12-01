@@ -57,6 +57,32 @@ test('Manoeuvres: list, briefing, start, throttle and helm change the HUD', asyn
   expect(errors).toEqual([]);
 });
 
+// The prediction line (owner decision 2026-12-01): on by default, a look-ahead of
+// about 12 s reaches the scene, switching it off clears it and the choice
+// survives a reload (it is stored with the stars).
+test('Manoeuvres: the prediction line is on by default and stays off once switched off', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/manoeuvres?lang=en');
+  await page.getByTestId('exercise-alongside-onshore').click();
+  await page.getByTestId('start').click();
+  const scene = page.getByTestId('scene');
+  const toggle = page.getByTestId('prediction');
+  await expect(toggle).toBeChecked();
+  await expect(scene).toHaveAttribute('data-prediction', 'on');
+  await expect.poll(async () => Number(await scene.getAttribute('data-ahead')), { timeout: 15_000 }).toBeGreaterThan(1);
+
+  await toggle.uncheck();
+  await expect(scene).toHaveAttribute('data-prediction', 'off');
+  await expect.poll(async () => await scene.getAttribute('data-ahead')).toBe('');
+
+  await page.reload();
+  await page.getByTestId('exercise-alongside-onshore').click();
+  await page.getByTestId('start').click();
+  await expect(page.getByTestId('prediction')).not.toBeChecked();
+  await expect(page.getByTestId('scene')).toHaveAttribute('data-prediction', 'off');
+  expect(errors).toEqual([]);
+});
+
 // A case of its own: on a runner without a GPU every 3D frame is slow (see AGENTS.md, do not raise the limit, split).
 test('Manoeuvres in 3D: the harbour view and the view from astern', async ({ page }) => {
   const errors = collectErrors(page);

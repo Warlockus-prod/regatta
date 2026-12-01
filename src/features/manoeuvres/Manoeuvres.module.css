@@ -76,6 +76,9 @@
 .neutral { border-style: dashed; }
 .active { background: var(--accent-cyan); border-color: var(--accent-cyan); color: var(--accent-ink); }
 .toolRow { display: flex; gap: 8px; flex-wrap: wrap; }
+.toggle { display: inline-flex; align-items: center; gap: 10px; }
+.toggle input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent-cyan); cursor: pointer; }
+.toggle:has(input:focus-visible) { outline: 2px solid var(--accent-cyan); outline-offset: 3px; }
 .hint { font-size: 16px; line-height: 24px; margin: 0; padding: 12px 14px; border-radius: 8px; background: var(--bg-secondary); }
 .result { border: 1px solid var(--border-subtle); border-radius: 12px; padding: 16px; }
 .result .subTitle { margin-top: 0; }

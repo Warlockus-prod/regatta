@@ -3,6 +3,7 @@ import { hullWorld, OUR_YACHT, toWorld, type Vec2 } from "@/lib/harbour-physics"
 import { hullOutline } from "@/lib/harbour-physics";
 import type { ManoeuvreExercise, SceneObstacle } from "@/data/manoeuvres";
 import type { RunState } from "./runner";
+import type { Prediction } from "./predict";
 
 export interface Camera { cx: number; cy: number; span: number }
 export interface Palette { water: string; land: string; landEdge: string; boat: string; boatEdge: string; ours: string; oursEdge: string; target: string; buoy: string; danger: string; line: string; text: string; muted: string }
@@ -45,7 +46,7 @@ export function focusPoint(exercise: ManoeuvreExercise, run: RunState): Vec2 {
 const centroid = (points: readonly Vec2[]): Vec2 => [points.reduce((a, p) => a + p[0], 0) / points.length, points.reduce((a, p) => a + p[1], 0) / points.length];
 
 export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: number, exercise: ManoeuvreExercise, run: RunState,
-  camera: Camera, colors: Palette, options: { plan: boolean; windLabel: string; scaleLabel: string }) {
+  camera: Camera, colors: Palette, options: { plan: boolean; windLabel: string; scaleLabel: string; prediction?: Prediction | null }) {
   const scale = width / camera.span;
   const px = (p: Vec2): [number, number] => [(p[0] - camera.cx) * scale + width / 2, height / 2 - (p[1] - camera.cy) * scale];
   const path = (points: readonly Vec2[], close = true) => {
@@ -85,6 +86,23 @@ export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: 
     path(exercise.plan, false);
     ctx.stroke();
     ctx.setLineDash([]);
+  }
+
+  // The prediction line: where the hull centre goes with the controls held, and
+  // the hull where the line ends; red where it would hit something.
+  const ahead = options.prediction;
+  if (ahead && ahead.points.length > 1) {
+    const ink = ahead.hit ? colors.danger : colors.text;
+    ctx.globalAlpha = 0.75;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2;
+    path(ahead.points, false);
+    ctx.stroke();
+    ctx.setLineDash([4, 4]);
+    path(hullWorld(ahead.end));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
   }
 
   for (const o of exercise.obstacles) {

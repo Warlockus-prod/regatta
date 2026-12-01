@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MANOEUVRES, manoeuvreById, type ManoeuvreExercise } from "@/data/manoeuvres";
 import { angleDiff, clearance, createHarbourState, hullWorld, KNOT, OUR_YACHT, toWorld } from "@/lib/harbour-physics";
 import { castOff, createRun, scoreRun, stepRun, stepSeconds, targetDistance, type RunInput, type RunState } from "./runner";
-import { isUnlocked, nextExercise, parseProgress, recordStars } from "./progress";
+import { DEFAULT_VIEW, isUnlocked, nextExercise, parseProgress, readView, recordStars, writeView } from "./progress";
 
 const clampHelm = (v: number) => Math.max(-1, Math.min(1, v));
 function drive(exercise: ManoeuvreExercise, pilot: (run: RunState) => RunInput, run = createRun(exercise)) {
@@ -209,6 +209,23 @@ describe("local progress", () => {
     expect(parseProgress(JSON.stringify({ version: 2, stars: { "alongside-onshore": 3 } }), ids)).toEqual({});
     expect(parseProgress(JSON.stringify({ version: 1, stars: { "alongside-onshore": 7, other: 3 } }), ids)).toEqual({});
     expect(recordStars({ getItem: () => null, setItem: () => { throw new Error("full"); } }, {}, "x", 3)).toBeNull();
+  });
+  it("remembers the prediction line choice next to the stars, on until switched off", () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); } };
+    expect(readView(storage)).toEqual(DEFAULT_VIEW);
+    expect(DEFAULT_VIEW.prediction).toBe(true);
+    const stars = recordStars(storage, {}, "alongside-onshore", 2)!;
+    expect(writeView(storage, { prediction: false })).toBe(true);
+    expect(readView(storage).prediction).toBe(false);
+    // Switching the line off keeps the stars; a later result keeps the choice.
+    expect(parseProgress(store.get("regatta.manoeuvres.v1")!, ids)).toEqual({ "alongside-onshore": 2 });
+    recordStars(storage, stars, "alongside-offshore", 3);
+    expect(readView(storage).prediction).toBe(false);
+    expect(parseProgress(store.get("regatta.manoeuvres.v1")!, ids)).toEqual({ "alongside-onshore": 2, "alongside-offshore": 3 });
+    store.set("regatta.manoeuvres.v1", JSON.stringify({ version: 1, stars: {}, view: { prediction: "off" } }));
+    expect(readView(storage)).toEqual(DEFAULT_VIEW);
+    expect(writeView({ getItem: () => null, setItem: () => { throw new Error("full"); } }, { prediction: false })).toBe(false);
   });
   it("opens the next exercise in a track after one star on the previous", () => {
     expect(isUnlocked(MANOEUVRES, {}, "alongside-onshore")).toBe(true);
