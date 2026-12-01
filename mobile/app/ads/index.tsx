@@ -1,8 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, router } from 'expo-router';
 import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { FormatCatalog } from '../../src/ads/FormatCatalog';
 import { SHOWCASE_SCENES } from '../../src/ads/showcase/scenes';
+import { useTechMode } from '../../src/ads/showcase/tech-mode';
 import { useShowcaseText } from '../../src/ads/showcase/text';
+import { ViewSwitch } from '../../src/ads/showcase/ViewSwitch';
 import { useAdsText } from '../../src/ads/strings';
 import { ListRow, Screen, Text } from '../../src/design-system/components';
 import { colors, radii, spacing } from '../../src/design-system/tokens';
@@ -11,12 +14,23 @@ import { useI18n } from '../../src/i18n/context';
 const HERO = require('../../assets/ads/marina-sunset.jpg');
 
 /**
- * Settings -> Ads: the showcase. Eight scenes of the app, each with one ad format where
- * it would live; no ids or SDK details on screen (a long press on an «Ad» mark opens
- * them). The technical format catalogue stays one row below. This screen sends no ad
- * request: requests go out only from an open scene.
+ * Settings -> Ads. By default the showcase; with "Technical view" on (the switch at the
+ * end of both screens, kept on the device) the technical format catalogue, as the tab
+ * was before the showcase (owner 2026-12-01).
  */
-export default function AdsShowcaseScreen() {
+export default function AdsScreen() {
+  const technical = useTechMode();
+  const adsText = useAdsText();
+  return technical ? <FormatCatalog title={adsText.title} /> : <AdsShowcase />;
+}
+
+/**
+ * The showcase: eight scenes of the app, each with one ad format where it would live; no
+ * ids or SDK details on screen (a long press on an «Ad» mark opens them). Settings at the
+ * end: the "Technical view" switch and a row to the format catalogue. This screen sends
+ * no ad request: requests go out only from an open scene.
+ */
+function AdsShowcase() {
   const text = useShowcaseText();
   const adsText = useAdsText();
   const { tl } = useI18n();
@@ -67,8 +81,12 @@ export default function AdsShowcaseScreen() {
           })}
         </View>
 
-        <View style={styles.catalog}>
-          <ListRow title={text.hub.catalog} caption={text.hub.catalogHint} onPress={() => router.push('/ads/formats')} noBorder />
+        <View style={styles.settings}>
+          <Text variant="muted" style={styles.sectionLabel}>{text.view.section.toUpperCase()}</Text>
+          <View style={styles.catalog}>
+            <ViewSwitch style={styles.switchRow} />
+            <ListRow title={text.hub.catalog} caption={text.hub.catalogHint} onPress={() => router.push('/ads/formats')} noBorder />
+          </View>
         </View>
       </ScrollView>
     </Screen>
@@ -146,6 +164,19 @@ const styles = StyleSheet.create({
   },
   secondary: {
     color: colors.textSecondary,
+  },
+  settings: {
+    marginTop: spacing.sm,
+  },
+  sectionLabel: {
+    letterSpacing: 1,
+    marginBottom: spacing.sm,
+  },
+  switchRow: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.borderCyanFaint,
   },
   catalog: {
     borderRadius: radii.lg,

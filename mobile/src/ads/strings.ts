@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useI18n } from '../i18n/context';
+import { useTechMode } from './showcase/tech-mode';
 
 /** Seven-language copy for the Ads section (Settings -> Ads): the format catalogue and the shared ad words. */
 export function useAdsText() {
@@ -33,6 +34,16 @@ export function useAdsText() {
         fr: "Vitrine : huit écrans de l'app avec publicités",
         de: 'Schaufenster: acht App-Bildschirme mit Werbung',
         it: "Vetrina: otto schermate dell'app con pubblicità",
+      }),
+      /** Settings row caption while the technical view is on (the catalogue opens). */
+      settingsHintTechnical: tl({
+        ru: 'Форматы рекламы VOX SDK 1: баннеры, полноэкранная, видео с наградой, видео, нативная, MRAID-игра, в игре',
+        en: 'VOX SDK 1 ad formats: banners, interstitial, rewarded, video, native, MRAID game, in-game',
+        pl: 'Formaty reklam VOX SDK 1: banery, pełnoekranowa, wideo z nagrodą, wideo, natywna, gra MRAID, w grze',
+        es: 'Formatos de anuncios de VOX SDK 1: banners, intersticial, con recompensa, vídeo, nativo, juego MRAID, en el juego',
+        fr: 'Formats publicitaires VOX SDK 1 : bannières, interstitiel, récompensé, vidéo, natif, jeu MRAID, en jeu',
+        de: 'VOX-SDK-1-Werbeformate: Banner, Interstitial, Rewarded, Video, Native, MRAID-Spiel, In-Game',
+        it: 'Formati pubblicitari VOX SDK 1: banner, interstitial, con premio, video, nativo, gioco MRAID, nel gioco',
       }),
       formatsLabel: tl({ ru: 'Форматы', en: 'Formats', pl: 'Formaty', es: 'Formatos', fr: 'Formats', de: 'Formate', it: 'Formati' }),
       formats: {
@@ -251,3 +262,9 @@ export function useAdsText() {
 }
 
 export type AdsText = ReturnType<typeof useAdsText>;
+
+/** Caption of the Ads row in Settings: what the tab opens in the current view. */
+export function useAdsSettingsHint(): string {
+  const text = useAdsText();
+  return useTechMode() ? text.settingsHintTechnical : text.settingsHint;
+}

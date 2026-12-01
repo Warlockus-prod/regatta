@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '../../design-system/components';
 import { colors, radii, spacing } from '../../design-system/tokens';
@@ -8,12 +8,12 @@ import { SdkSwitch } from '../SdkSwitch';
 import { sdkAvailable, useAdSdk } from '../sdk';
 import { useAdsText } from '../strings';
 import { VOX_APP_BUNDLE_ID } from '../vox-placements';
-import { setTechMode, useTechMode } from './tech-mode';
 import { useShowcaseText } from './text';
+import { ViewSwitch } from './ViewSwitch';
 
 /**
  * Bottom sheet with the technical side of one showcase scene: the SDK switch, the
- * request panels of its ad places (children), the technical-mode toggle and a way to
+ * request panels of its ad places (children), the "Technical view" switch and a way to
  * the format catalogue. Opened by a long press on an «Ad» mark.
  */
 export function TechSheet({
@@ -34,7 +34,6 @@ export function TechSheet({
   const text = useShowcaseText();
   const adsText = useAdsText();
   const sdk = useAdSdk();
-  const techMode = useTechMode();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <SafeAreaProvider>
@@ -56,18 +55,7 @@ export function TechSheet({
             {sdkAvailable(sdk) ? null : <Text variant="caption" style={styles.warning}>{adsText.unavailable}</Text>}
             {house ? <Text variant="caption" style={styles.secondary}>{text.sheet.house}</Text> : null}
             {children}
-            <View style={styles.toggle}>
-              <View style={styles.headerText}>
-                <Text variant="body">{text.sheet.techMode}</Text>
-                <Text variant="caption" style={styles.secondary}>{text.sheet.techModeHint}</Text>
-              </View>
-              <Switch
-                value={techMode}
-                onValueChange={setTechMode}
-                accessibilityLabel={text.sheet.techMode}
-                trackColor={{ true: colors.accentCyan, false: colors.bgSecondary }}
-              />
-            </View>
+            <ViewSwitch style={styles.toggle} />
             <Pressable
               onPress={() => {
                 onClose();
@@ -128,9 +116,6 @@ const styles = StyleSheet.create({
     color: colors.warning,
   },
   toggle: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
     paddingVertical: spacing.sm,
   },
   link: {

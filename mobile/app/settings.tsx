@@ -42,7 +42,7 @@ import { RaceHelmChoice } from '../src/game/RaceHelmChoice';
 import { UI_TERMS } from '../../src/lib/product/catalog';
 import { HELM_CONTROL_TERMS } from '../../src/data/helm-assist-copy';
 import { clearNativeRegattaData } from '../src/persistence/clear-native-data';
-import { useAdsText } from '../src/ads/strings';
+import { useAdsSettingsHint } from '../src/ads/strings';
 import { ADS_DEMO_ENABLED } from '../src/config/ads-demo';
 import { recordNativeDiagnostic } from '../src/diagnostics/journal';
 
@@ -59,7 +59,7 @@ const SUPPORT_EMAIL = 'support@gtframe.io';
  */
 export default function Settings() {
   const { tp, lang, setLang } = useI18n();
-  const adsText = useAdsText();
+  const adsHint = useAdsSettingsHint();
   const router = useRouter();
   const version = Constants.expoConfig?.version ?? 'dev';
   const buildNumber =
@@ -375,7 +375,7 @@ export default function Settings() {
         {ADS_DEMO_ENABLED ? (
           <Card onPress={() => { recordNativeDiagnostic({ type: "navigation", surface: "ads", action: "request", outcome: "accepted", source: "native", from: "settings", to: "ads" }); router.push("/ads"); }} style={[styles.privacyCard, styles.sectionLabelGap]} accessibilityLabel="Ads">
             <Text variant="subtitle">Ads</Text>
-            <Text variant="caption">{adsText.settingsHint}</Text>
+            <Text variant="caption">{adsHint}</Text>
           </Card>
         ) : null}
 

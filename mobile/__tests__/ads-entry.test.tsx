@@ -17,7 +17,8 @@ jest.mock("expo-router", () => ({
   Stack: { Screen: () => null },
   router: { push: (href: string) => mockPush(href) },
 }));
-import { fireEvent, render } from "@testing-library/react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import AdsShowcase from "../app/ads";
 import AdsFormats from "../app/ads/formats";
@@ -25,6 +26,8 @@ import AdsInGame from "../app/ads/in-game";
 import { statusFromFailure } from "../src/ads/AdSlot";
 import { AD_FORMATS, AD_FORMAT_ROUTES } from "../src/ads/formats";
 import { SHOWCASE_SCENES } from "../src/ads/showcase/scenes";
+import { TECH_MODE_KEY, loadTechMode, setTechMode } from "../src/ads/showcase/tech-mode";
+import { SHOWCASE_TEXT } from "../src/ads/showcase/text";
 import { VOX_PLACEMENTS, placement } from "../src/ads/vox-placements";
 import { showsMainNavigation } from "../src/navigation/visibility";
 import { sailingNativeDestination } from "../src/navigation/sailing-entry";
@@ -73,6 +76,36 @@ it("opens every showcase scene from the hub and keeps ids off it", () => {
   const json = JSON.stringify(view.toJSON());
   for (const p of VOX_PLACEMENTS) expect(json).not.toContain(p.placeId);
   expect(json).not.toMatch(/VOX SDK|ssp\.hybrid|getad/);
+});
+
+afterEach(() => act(() => setTechMode(false)));
+
+it("switches the Ads tab to the technical view and back, and keeps the choice (owner 2026-12-01)", async () => {
+  const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
+  const view = render(<SafeAreaProvider initialMetrics={metrics}><AdsShowcase /></SafeAreaProvider>);
+  expect(view.getByText(SHOWCASE_TEXT.hub.intro.en)).toBeTruthy();
+  expect(view.getByText(SHOWCASE_TEXT.view.offHint.en)).toBeTruthy();
+
+  fireEvent(view.getByRole("switch", { name: SHOWCASE_TEXT.view.title.en }), "valueChange", true);
+  // The tab is the format catalogue again: SDK status, every format, and the same switch at its end.
+  expect(view.queryByText(SHOWCASE_TEXT.hub.intro.en)).toBeNull();
+  expect(view.getByText(/not in this build/)).toBeTruthy();
+  for (const title of ["Display banners", "Native ad", "In-game"]) expect(view.getByRole("button", { name: title })).toBeTruthy();
+  expect(view.getByText(SHOWCASE_TEXT.view.onHint.en)).toBeTruthy();
+  await waitFor(async () => expect(await AsyncStorage.getItem(TECH_MODE_KEY)).toBe("technical"));
+
+  fireEvent(view.getByRole("switch", { name: SHOWCASE_TEXT.view.title.en }), "valueChange", false);
+  expect(view.getByText(SHOWCASE_TEXT.hub.intro.en)).toBeTruthy();
+  await waitFor(async () => expect(await AsyncStorage.getItem(TECH_MODE_KEY)).toBe("showcase"));
+});
+
+it("opens the Ads tab in the technical view saved on an earlier start", async () => {
+  await AsyncStorage.setItem(TECH_MODE_KEY, "technical");
+  await act(() => loadTechMode());
+  const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
+  const view = render(<SafeAreaProvider initialMetrics={metrics}><AdsShowcase /></SafeAreaProvider>);
+  expect(view.getByRole("button", { name: "Display banners" })).toBeTruthy();
+  expect(view.queryByText(SHOWCASE_TEXT.hub.intro.en)).toBeNull();
 });
 
 it("maps the bridge's no-fill answer apart from real errors", () => {
