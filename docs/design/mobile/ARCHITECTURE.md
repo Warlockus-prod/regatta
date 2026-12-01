@@ -162,27 +162,24 @@ build script. The paragraph above describes builds before 1.6.2.
   course bar offers the app language next to PL and RU; an explicit choice is
   stored in `regatta.radio.offline.lang.v2` (the old v1 key was written
   automatically and is no longer read).
-- **Wheels in the native trainer** (`app/simulator/index.tsx`, the Practice
-  fallback): with `mode === 'wheels'` the mainsheet and jib sheet sliders give
-  way to `mobile/src/simulator/WheelDeck.tsx`, the twin of the web's
-  `WheelDeck` (helm big in the middle, jib sheet left and mainsheet right or
-  swapped by the record's `jibSheetSide`, tap a sheet to bring it to the
-  middle, back after 4 s). Pan from react-native-gesture-handler, angle around
-  the center, 22% hub dead zone. The numbers are the web's
-  `src/features/trainer-controls/mapping.ts`, imported through
-  `mobile/src/simulator/wheel-controls.ts` (metro watches that folder): one helm
-  turn = 90 degrees of course through `setTargetHeading`, one sheet turn = 25%,
-  clockwise sheets in; the native sheet value (1 = sheeted in) is converted to
-  the shared ease there and nowhere else. Each wheel is VoiceOver adjustable
-  (helm 5 degrees, sheet 5% per step), at least 64 pt, and the swap does not
-  animate under Reduce Motion. Clicks: `mobile/src/simulator/wheel-sound.ts`
-  plays four WAVs (`mobile/assets/sounds/wheel-*.wav`, rendered from the web's
-  WebAudio blips by `mobile/scripts/build-wheel-clicks.mjs`) through
-  `expo-audio`, only when `sound` is on, mixing with other apps and silent with
-  the ring switch off; no Haptics calls from the wheels. `expo-audio` is a
-  native module (no config plugin: playback needs no permission), so it ships
-  with the next build. Tests: `mobile/__tests__/wheel-controls.test.ts`,
-  `mobile/__tests__/wheel-deck.test.tsx`, `mobile/__tests__/screens/simulator.test.tsx`.
+- **No native trainer of its own.** `app/simulator/index.tsx` only redirects to
+  the trainer pages (SimWebView, the bundled offline site when there is no
+  network); the old native fallback trainer with its wheel deck, wheel clicks,
+  marks missions and simulation loop was removed with audit finding 23
+  (2026-11-28). The wheels live in the web
+  trainers (`src/features/trainer-controls/`), whose settings copy the app's
+  Settings > Trainers reads (`sound-copy.ts`, metro watches that folder). The
+  app plays no sound files of its own and has no audio module: `expo-audio`,
+  the four `wheel-*.wav` clicks and their generator script were removed
+  2026-12-01, the next native build drops the module.
+- **Offline Basics and Anatomy draw the site's pictures.** The Basics fallback
+  (`app/simulator-basics`, `src/simulator-basics/BasicsRadar.tsx`) draws the
+  site's "Learn to steer" radar with react-native-svg from the shared palette and
+  geometry in `src/lib/basics-radar.ts` (deep water, the same as every top view).
+  The offline Anatomy (`app/anatomy-offline`, `src/anatomy/YachtHotspots.tsx`)
+  marks each part on the same two drawings its part card uses
+  (`src/data/anatomy-visuals.ts`): deck parts on the plan, the rest on the
+  profile; where 44 pt buttons overlap, a tap goes to the nearest dot.
 - **Orientation**: `app.json` allows every orientation and the
   `expo-screen-orientation` plugin starts the app locked to portrait
   (`initialOrientation: PORTRAIT_UP`); `mobile/src/simulator/orientation.ts`
