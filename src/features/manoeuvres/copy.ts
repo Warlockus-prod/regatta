@@ -47,6 +47,29 @@ export const copy = {
       "Die Linie auf dem Wasser zeigt, wo die Yacht in {s}\u00a0s ist, wenn du nichts änderst. Rot heißt: ein Aufprall voraus.",
       "La linea sull'acqua mostra dove sarà la barca tra {s}\u00a0s se non cambi nulla. Rossa: un urto in arrivo."),
   },
+  ghost: {
+    label: t7("Призрак лучшей попытки", "Ghost of your best", "Duch najlepszej próby", "Fantasma del mejor intento", "Fantôme du meilleur essai", "Geist des besten Versuchs", "Fantasma del tentativo migliore"),
+    hint: t7(
+      "Прозрачный корпус идет лучшей попыткой в этом упражнении ({t}).",
+      "The see-through hull sails your best attempt at this exercise ({t}).",
+      "Przezroczysty kadłub płynie twoją najlepszą próbą w tym ćwiczeniu ({t}).",
+      "El casco transparente navega tu mejor intento en este ejercicio ({t}).",
+      "La coque transparente refait ton meilleur essai de cet exercice ({t}).",
+      "Der durchsichtige Rumpf fährt deinen besten Versuch in dieser Übung ({t}).",
+      "Lo scafo trasparente ripete il tuo tentativo migliore in questo esercizio ({t})."),
+    newBest: t7(
+      "Это лучшая попытка в упражнении: в следующий раз она пойдет рядом прозрачным корпусом.",
+      "Your best attempt at this exercise: next time it sails beside you as a see-through hull.",
+      "Twoja najlepsza próba w tym ćwiczeniu: następnym razem popłynie obok jako przezroczysty kadłub.",
+      "Tu mejor intento en este ejercicio: la próxima vez navegará a tu lado como un casco transparente.",
+      "Ton meilleur essai de cet exercice : la prochaine fois, il navigue à côté de toi en coque transparente.",
+      "Dein bester Versuch in dieser Übung: beim nächsten Mal fährt er als durchsichtiger Rumpf neben dir.",
+      "Il tuo tentativo migliore in questo esercizio: la prossima volta navigherà accanto a te come scafo trasparente."),
+  },
+  replay: {
+    watch: t7("Смотреть повтор", "Watch replay", "Obejrzyj powtórkę", "Ver repetición", "Revoir l'essai", "Wiederholung ansehen", "Guarda il replay"),
+    stop: t7("Остановить повтор", "Stop replay", "Zatrzymaj powtórkę", "Detener repetición", "Arrêter le revisionnage", "Wiederholung stoppen", "Ferma il replay"),
+  },
   camera: {
     toChase: t7("Камера за яхтой", "Behind the yacht", "Kamera za jachtem", "Cámara tras el velero", "Caméra derrière le voilier", "Kamera hinter der Yacht", "Camera dietro la barca"),
     toHarbour: t7("Вид на гавань", "Harbour view", "Widok na port", "Vista del puerto", "Vue du port", "Blick auf den Hafen", "Vista del porto"),
