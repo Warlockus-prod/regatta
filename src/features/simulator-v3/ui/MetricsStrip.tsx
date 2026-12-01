@@ -1,6 +1,6 @@
 'use client';
 
-import { type SimulationModel, type TpFn, type UiState } from './shared';
+import { paceColor, type SimulationModel, type TpFn, type UiState } from './shared';
 
 // ---------------------------------------------------------------------------
 // Metrics strip (4 chips)
@@ -9,12 +9,8 @@ import { type SimulationModel, type TpFn, type UiState } from './shared';
 /** `dense`: the phone's instrument card in a corner of the scene (package 32, game screen): two by two, smaller figures. */
 export function MetricsStrip({ ui, sim, tp, dense = false }: { ui: UiState; sim: SimulationModel; tp: TpFn; dense?: boolean }) {
   const heelAbs = Math.abs(sim.result.state.heel);
-  const trimColor =
-    sim.trimScore > 80
-      ? 'var(--success)'
-      : sim.trimScore > 55
-      ? 'var(--text-primary)'
-      : 'var(--warning)';
+  // Percent of the best speed for this wind and course, not a trim grade.
+  const trimColor = paceColor(sim, 'var(--text-primary)');
   const heelColor =
     heelAbs > 28 ? 'var(--danger)' : heelAbs > 22 ? 'var(--warning)' : 'var(--text-primary)';
 
@@ -49,7 +45,14 @@ export function MetricsStrip({ ui, sim, tp, dense = false }: { ui: UiState; sim:
         dense={dense}
       />
       <MetricChip
-        label="AWA"
+        // Apparent wind angle, in words: a Russian page has no "AWA" (audit 2026-11-28, finding 14).
+        // The masthead pennant (вымпел) shows the apparent wind: one short word that fits the phone card.
+        label={tp('ВЫМПЕЛ', 'APP. WIND', 'WIATR POZ.', {
+          es: 'VIENTO AP.',
+          fr: 'VENT APP.',
+          de: 'SCHEINWIND',
+          it: 'VENTO APP.',
+        })}
         value={Math.round(Math.abs(sim.result.diag.awa)).toString()}
         unit="°"
         color="var(--text-primary)"
@@ -57,11 +60,11 @@ export function MetricsStrip({ ui, sim, tp, dense = false }: { ui: UiState; sim:
         dense={dense}
       />
       <MetricChip
-        label={ui.mainTrim ? "TWIST" : tp('ТРИМ', 'TRIM', 'TRYM', {
-          es: 'TRIM',
-          fr: 'TRIM',
-          de: 'TRIMM',
-          it: 'TRIM',
+        label={ui.mainTrim ? tp('ТВИСТ', 'TWIST', 'SKRĘT', { es: 'TORSIÓN', fr: 'VRILLAGE', de: 'TWIST', it: 'SVERGOL.' }) : tp('ПОТЕНЦИАЛ', 'POTENTIAL', 'POTENCJAŁ', {
+          es: 'POTENCIAL',
+          fr: 'POTENTIEL',
+          de: 'POTENZIAL',
+          it: 'POTENZIALE',
         })}
         value={ui.mainTrim ? (sim.session.live.mainTwist * 20).toFixed(1) : sim.trimScore.toString()}
         unit={ui.mainTrim ? "°" : "%"}
@@ -92,14 +95,17 @@ function MetricChip({
   testId?: string;
 }) {
   return (
-    <div className={`relative ${dense ? 'px-2 py-1.5' : 'px-2 py-2 sm:px-3 sm:py-3'}`} data-testid={testId}>
+    <div className={`relative ${dense ? 'px-1.5 py-1.5' : 'px-2 py-2 sm:px-3 sm:py-3'}`} data-testid={testId}>
       {divider && (
         <div
           className="absolute left-0 top-2 bottom-2 w-px"
           style={{ background: 'rgba(139, 167, 184, 0.18)' }}
         />
       )}
-      <div className="text-xs uppercase tracking-wider text-[var(--text-muted)] font-bold">
+      {/* One line on the phone card: a two-line label made the card taller and it covered the scene's
+          TW label in the top view (check:ui, audit 2026-11-28). Without the wide tracking the longest
+          label of the seven languages ("SCHEINWIND", "ПОТЕНЦИАЛ") fits a 360 px screen. */}
+      <div className={`text-xs uppercase text-[var(--text-muted)] font-bold ${dense ? 'tracking-normal whitespace-nowrap' : 'tracking-wider'}`}>
         {label}
       </div>
       <div className="mt-0.5 flex items-baseline gap-1">

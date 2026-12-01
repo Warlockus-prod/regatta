@@ -130,7 +130,7 @@ export default function PositionDrill() {
   return (
     <div>
       <h1 className="mb-1 text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-        🧭 {radioText(tp('Диктовка позиции', 'Dictating a position', 'Dyktowanie pozycji'))}
+        {radioText(tp('Диктовка позиции', 'Dictating a position', 'Dyktowanie pozycji'))}
       </h1>
       <p className="mb-4 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
         {radioText(tp(
@@ -216,10 +216,10 @@ export default function PositionDrill() {
                 : { background: 'var(--accent-cyan)', color: 'var(--accent-ink, #04222e)' }}
             >
               {radioText(recording
-                ? tp('🔴 Говори...', '🔴 Speak...', '🔴 Mów...')
+                ? tp('Говори...', 'Speak...', 'Mów...')
                 : working
                   ? tp('Слушаю...', 'Listening...', 'Słucham...')
-                  : tp('🎙 Держи и говори', '🎙 Hold and speak', '🎙 Trzymaj i mów'))}
+                  : tp('Держи и говори', 'Hold and speak', 'Trzymaj i mów'))}
             </button>}
             <button
               type="button"
@@ -228,7 +228,7 @@ export default function PositionDrill() {
               className="min-h-[52px] rounded-xl px-4 text-sm font-semibold"
               style={{ background: 'var(--bg-secondary)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)' }}
             >
-              {radioText(playing ? '🔊...' : tp('🔊 Как надо', '🔊 How it should sound', '🔊 Jak ma brzmieć'))}
+              {radioText(playing ? '...' : tp('Как надо', 'How it should sound', 'Jak ma brzmieć'))}
             </button>
           </div>
           <LocalTranscriptEntry key={item.id} allowVoice={offline} onSubmit={checkLocal} disabled={phase !== 'idle'} />

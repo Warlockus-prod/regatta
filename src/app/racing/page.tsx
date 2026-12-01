@@ -99,8 +99,8 @@ function RaceCourseDiagram() {
           {/* Wind indication at top */}
           <g>
             <text x="180" y="24" fill="#00e5ff" fontSize="12" fontWeight="700" textAnchor="middle" letterSpacing="1">
-              {tp('ВЕТЕР / WIND', 'WIND', 'WIATR / WIND',
-                { es: 'VIENTO / WIND', fr: 'VENT / WIND', de: 'WIND', it: 'VENTO / WIND' })}
+              {tp('ВЕТЕР', 'WIND', 'WIATR',
+                { es: 'VIENTO', fr: 'VENT', de: 'WIND', it: 'VENTO' })}
             </text>
             {/* Multiple wind arrows */}
             <WindArrow x={100} y={52} />
@@ -126,7 +126,7 @@ function RaceCourseDiagram() {
           {/* Gate line */}
           <line x1="140" y1="440" x2="220" y2="440" stroke="#ffaa00" strokeWidth="1" strokeDasharray="4,3" opacity="0.5" />
           <text x="180" y="465" fill="#8ba7b8" fontSize="9" textAnchor="middle">
-            {tp('Нижние знаки / Leeward Gate', 'Leeward Gate', 'Bramka zawietrzna / Leeward Gate',
+            {tp('Нижние ворота', 'Leeward gate', 'Bramka zawietrzna',
               { es: 'Puerta de sotavento', fr: 'Porte sous le vent', de: 'Leetor', it: 'Porta di poppa' })}
           </text>
 
@@ -198,11 +198,11 @@ function RaceCourseDiagram() {
           {/* Legend */}
           <g transform="translate(16, 475)">
             <line x1="0" y1="5" x2="20" y2="5" stroke="#00d4ff" strokeWidth="1.5" strokeDasharray="6,4" />
-            <text x="26" y="9" fill="#8ba7b8" fontSize="9">{tp('Лавировка (Upwind)', 'Upwind', 'Halsowanie (Upwind)',
-              { es: 'Ceñida (Upwind)', fr: 'Près (Upwind)', de: 'Kreuzen (Upwind)', it: 'Bolina (Upwind)' })}</text>
+            <text x="26" y="9" fill="#8ba7b8" fontSize="9">{tp('Лавировка', 'Upwind', 'Halsowanie',
+              { es: 'Ceñida', fr: 'Près', de: 'Kreuzen', it: 'Bolina' })}</text>
             <line x1="140" y1="5" x2="160" y2="5" stroke="#44ff88" strokeWidth="1.5" strokeDasharray="6,4" />
-            <text x="166" y="9" fill="#8ba7b8" fontSize="9">{tp('Полный курс (Downwind)', 'Downwind', 'Kurs pełny (Downwind)',
-              { es: 'Rumbos portantes (Downwind)', fr: 'Portant (Downwind)', de: 'Vor dem Wind (Downwind)', it: 'Poppa (Downwind)' })}</text>
+            <text x="166" y="9" fill="#8ba7b8" fontSize="9">{tp('Полный курс', 'Downwind', 'Kurs pełny',
+              { es: 'Rumbos portantes', fr: 'Portant', de: 'Vor dem Wind', it: 'Poppa' })}</text>
           </g>
 
           {/* Subtle pulse on marks */}

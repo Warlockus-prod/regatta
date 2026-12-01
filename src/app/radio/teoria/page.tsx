@@ -127,17 +127,10 @@ function Surface({
   );
 }
 
-function SectionTitle({
-  icon,
-  id,
-}: {
-  icon: string;
-  id: TheorySectionId;
-}) {
+function SectionTitle({ id }: { id: TheorySectionId }) {
   const { tl } = useRadioI18n();
   return (
     <h2 className="mb-3 flex items-center gap-2 text-base font-bold" style={{ color: "var(--text-primary)" }}>
-      <span aria-hidden>{icon}</span>
       {tl(THEORY_SECTION_LABELS[id])}
     </h2>
   );
@@ -478,15 +471,15 @@ export default function RadioTheoryCourse() {
             {mode === "exam" ? (
               <div className="space-y-5 p-5 sm:p-7">
                 <Surface tone="amber" className="p-5">
-                  <SectionTitle icon="🎯" id="examSummary" />
+                  <SectionTitle id="examSummary" />
                   <Text value={chapter.exam} as="p" className="text-sm leading-relaxed" />
                 </Surface>
                 <div>
-                  <SectionTitle icon="🧠" id="distinguishConcepts" />
+                  <SectionTitle id="distinguishConcepts" />
                   <ConceptGrid chapter={chapter} />
                 </div>
                 <Surface className="p-5">
-                  <SectionTitle icon="✅" id="questionAreas" />
+                  <SectionTitle id="questionAreas" />
                   <div className="flex flex-wrap gap-2">
                     {chapter.questionTopics.map((topic) => (
                       <span key={topic.pl} className="rounded-full border px-3 py-1.5 text-xs" style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)" }}>
@@ -503,12 +496,12 @@ export default function RadioTheoryCourse() {
             ) : (
               <div className="space-y-7 p-5 sm:p-7">
                 <Surface tone="amber" className="p-5">
-                  <SectionTitle icon="⛵" id="situation" />
+                  <SectionTitle id="situation" />
                   <Text value={chapter.situation} as="p" className="text-sm leading-relaxed" />
                 </Surface>
 
                 <div>
-                  <SectionTitle icon="🗺️" id="diagram" />
+                  <SectionTitle id="diagram" />
                   <div className="md:hidden">
                     <MobileTheoryFlow chapter={chapter} />
                   </div>
@@ -527,17 +520,17 @@ export default function RadioTheoryCourse() {
                 </div>
 
                 <Surface tone="cyan" className="p-5">
-                  <SectionTitle icon="💡" id="why" />
+                  <SectionTitle id="why" />
                   <Text value={chapter.why} as="p" className="text-sm leading-relaxed" />
                 </Surface>
 
                 <div>
-                  <SectionTitle icon="🧩" id="mentalModel" />
+                  <SectionTitle id="mentalModel" />
                   <ConceptGrid chapter={chapter} />
                 </div>
 
                 <div>
-                  <SectionTitle icon="📋" id="procedure" />
+                  <SectionTitle id="procedure" />
                   <ol className="space-y-3">
                     {chapter.steps.map((step, index) => (
                       <li key={step.pl} className="flex gap-3 rounded-xl border p-4" style={{ background: "var(--bg-card)", borderColor: "var(--border-subtle)" }}>
@@ -555,22 +548,22 @@ export default function RadioTheoryCourse() {
 
                 <div className="grid gap-4 md:grid-cols-2">
                   <Surface tone="amber" className="p-5">
-                    <SectionTitle icon="🎯" id="exam" />
+                    <SectionTitle id="exam" />
                     <Text value={chapter.exam} as="p" className="text-sm leading-relaxed" />
                   </Surface>
                   <Surface tone="cyan" className="p-5">
-                    <SectionTitle icon="🌊" id="practice" />
+                    <SectionTitle id="practice" />
                     <Text value={chapter.practice} as="p" className="text-sm leading-relaxed" />
                   </Surface>
                 </div>
 
                 <Surface className="p-5">
-                  <SectionTitle icon="🌍" id="world" />
+                  <SectionTitle id="world" />
                   <Text value={chapter.world} as="p" className="text-sm leading-relaxed" />
                 </Surface>
 
                 <Surface className="p-5">
-                  <SectionTitle icon="🔎" id="questionPreview" />
+                  <SectionTitle id="questionPreview" />
                   <div className="flex flex-wrap gap-2">
                     {chapter.questionTopics.map((topic) => (
                       <span key={topic.pl} className="rounded-full border px-3 py-1.5 text-xs" style={{ color: "var(--text-secondary)", borderColor: "var(--border-subtle)" }}>

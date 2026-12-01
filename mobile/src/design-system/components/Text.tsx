@@ -57,6 +57,18 @@ const variantStyles = bySurface((c) => StyleSheet.create({
   },
 }));
 
+/**
+ * A caller that enlarges the font (a big "90°" readout) without its own
+ * lineHeight would inherit the variant's line height and get its glyphs cut
+ * at the top on iOS (audit 2026-11-28, finding 10). Grow the line to fit.
+ */
+export function fitLineHeight(style: TextProps['style'], merged: TextStyle): TextStyle | undefined {
+  const own = StyleSheet.flatten(style) as TextStyle | undefined;
+  if (!own?.fontSize || own.lineHeight != null || merged.lineHeight == null) return undefined;
+  const needed = Math.ceil(own.fontSize * 1.2);
+  return merged.lineHeight < needed ? { lineHeight: needed } : undefined;
+}
+
 export function Text({ variant = 'body', style, ...rest }: TextProps) {
   const surface = useSurface();
   const fontsReady = useAppFontsReady();
@@ -64,12 +76,5 @@ export function Text({ variant = 'body', style, ...rest }: TextProps) {
   // Pick an actual static weight instead of asking iOS/Android to synthesize
   // a bold style from the Regular alias. Explicit diagram/mono fonts win.
   const font = fontsReady && !merged.fontFamily ? { fontFamily: sourceSansFamily(merged.fontWeight), fontWeight: 'normal' as const } : undefined;
-  // A caller that enlarges the text without its own lineHeight would keep the
-  // variant's line (body: 24) and iOS would cut the top of the glyphs off.
-  const own: TextStyle = StyleSheet.flatten(style) ?? {};
-  const variantLine = (variantStyles[surface][variant] as TextStyle).lineHeight;
-  const fit = own.fontSize && own.lineHeight == null && variantLine && own.fontSize > variantLine
-    ? { lineHeight: Math.ceil(own.fontSize * 1.25) }
-    : undefined;
-  return <RNText {...rest} style={[variantStyles[surface][variant], style, fit, font]} />;
+  return <RNText {...rest} style={[variantStyles[surface][variant], style, font, fitLineHeight(style, merged)]} />;
 }

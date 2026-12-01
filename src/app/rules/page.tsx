@@ -13,16 +13,25 @@ import ContentFooterNav from '@/components/ContentFooterNavLoader';
 import CoursesSection from './CoursesSection';
 
 // ============================================================================
-// Scenario illustrations - pure SVG, stylized, readable on any background
+// Scenario illustrations - pure SVG on paper, in the palette of the shared
+// schematics (src/lib/learning/drawing-kit.ts, "paper"): the dark navy box
+// with neon boats was a second style beside the paper drawings (audit
+// 2026-11-28, finding 9). The paper does not follow the theme, so neither do
+// these colours. Labels are 8-9 units in a 200-unit picture, at least 12 px in
+// the 320 px column (or the full phone width).
 // ============================================================================
+const P = { paper: '#fffefa', ink: '#123247', muted: '#607583', wind: '#006ea6', good: '#006d70', bad: '#c62f2f', sand: '#8a6100', other: '#ffffff', blue: '#1b68c4' };
 
-function Boat({ x, y, rot = 0, color = '#ffffff', label }: { x: number; y: number; rot?: number; color?: string; label?: string }) {
+function Boat({ x, y, rot = 0, color = P.other, label }: { x: number; y: number; rot?: number; color?: string; label?: string }) {
   return (
-    <g transform={`translate(${x} ${y}) rotate(${rot})`}>
-      <path d="M0,-10 Q5,0 3,8 L-3,8 Q-5,0 0,-10 Z" fill={color} stroke="#ffffff" strokeWidth="1" />
-      {/* Sail */}
-      <path d="M0,-6 Q3,-2 2,4 L0,4 Z" fill="#ffffff" opacity="0.9" />
-      {label && <text x="0" y="18" textAnchor="middle" fontSize="8" fill={color}>{label}</text>}
+    <g transform={`translate(${x} ${y})`}>
+      <g transform={`rotate(${rot})`}>
+        <path d="M0,-10 Q5,0 3,8 L-3,8 Q-5,0 0,-10 Z" fill={color} stroke={P.ink} strokeWidth="0.8" />
+        {/* Sail */}
+        <path d="M0,-6 Q3,-2 2,4 L0,4 Z" fill="#ffffff" stroke={P.ink} strokeWidth="0.5" />
+      </g>
+      {/* The label stays level under the boat, whatever its heading. */}
+      {label && <text x="0" y="20" textAnchor="middle" fontSize="8" fontWeight="600" fill={color === P.other ? P.ink : color}>{label}</text>}
     </g>
   );
 }
@@ -31,9 +40,9 @@ function WindArrow({ x, y, length = 40 }: { x: number; y: number; length?: numbe
   const { tp } = useI18n();
   return (
     <g>
-      <line x1={x} y1={y} x2={x} y2={y + length} stroke="#00e5ff" strokeWidth="1.5" />
-      <polygon points={`${x - 3},${y + length - 5} ${x + 3},${y + length - 5} ${x},${y + length}`} fill="#00e5ff" />
-      <text x={x} y={y - 5} textAnchor="middle" fontSize="9" fill="#00e5ff">{tp('ветер', 'wind', 'wiatr', { es: 'viento', fr: 'vent', de: 'Wind', it: 'vento' })}</text>
+      <line x1={x} y1={y} x2={x} y2={y + length} stroke={P.wind} strokeWidth="1.5" />
+      <polygon points={`${x - 3},${y + length - 5} ${x + 3},${y + length - 5} ${x},${y + length}`} fill={P.wind} />
+      <text x={x} y={y - 5} textAnchor="middle" fontSize="9" fill={P.wind}>{tp('ветер', 'wind', 'wiatr', { es: 'viento', fr: 'vent', de: 'Wind', it: 'vento' })}</text>
     </g>
   );
 }
@@ -43,9 +52,9 @@ function PortVsStarboard() {
   return (
     <svg viewBox="0 0 200 140" className="w-full h-auto">
       <WindArrow x={100} y={10} length={30} />
-      <Boat x={140} y={85} rot={-45} color="#44ff88" label={tp('правый галс ✓', 'starboard ✓', 'prawy hals ✓', { es: 'estribor ✓', fr: 'tribord ✓', de: 'Steuerbord ✓', it: 'mure a dritta ✓' })} />
-      <Boat x={60} y={85} rot={45} color="#ff6666" label={tp('левый галс ✗', 'port ✗', 'lewy hals ✗', { es: 'babor ✗', fr: 'bâbord ✗', de: 'Backbord ✗', it: 'mure a sinistra ✗' })} />
-      <path d="M 75 80 Q 100 60 125 80" fill="none" stroke="#ffaa00" strokeWidth="1" strokeDasharray="3,3" />
+      <Boat x={140} y={85} rot={-45} color={P.good} label={tp('правый галс ✓', 'starboard ✓', 'prawy hals ✓', { es: 'estribor ✓', fr: 'tribord ✓', de: 'Steuerbord ✓', it: 'mure a dritta ✓' })} />
+      <Boat x={60} y={85} rot={45} color={P.bad} label={tp('левый галс ✗', 'port ✗', 'lewy hals ✗', { es: 'babor ✗', fr: 'bâbord ✗', de: 'Backbord ✗', it: 'mure a sinistra ✗' })} />
+      <path d="M 75 80 Q 100 60 125 80" fill="none" stroke={P.sand} strokeWidth="1" strokeDasharray="3,3" />
     </svg>
   );
 }
@@ -57,9 +66,9 @@ function WindwardLeeward() {
   return (
     <svg viewBox="0 0 200 140" className="w-full h-auto">
       <WindArrow x={100} y={10} length={25} />
-      <Boat x={130} y={55} rot={-70} color="#ff6666" label={tp('наветренный ✗', 'windward ✗', 'nawietrzny ✗', { es: 'barlovento ✗', fr: 'au vent ✗', de: 'Luv ✗', it: 'sopravvento ✗' })} />
-      <Boat x={70} y={95} rot={-70} color="#44ff88" label={tp('подветренный ✓', 'leeward ✓', 'zawietrzny ✓', { es: 'sotavento ✓', fr: 'sous le vent ✓', de: 'Lee ✓', it: 'sottovento ✓' })} />
-      <path d="M 95 75 L 55 90" fill="none" stroke="#8ba7b8" strokeWidth="0.5" strokeDasharray="2,2" />
+      <Boat x={130} y={55} rot={-70} color={P.bad} label={tp('наветренный ✗', 'windward ✗', 'nawietrzny ✗', { es: 'barlovento ✗', fr: 'au vent ✗', de: 'Luv ✗', it: 'sopravvento ✗' })} />
+      <Boat x={70} y={95} rot={-70} color={P.good} label={tp('подветренный ✓', 'leeward ✓', 'zawietrzny ✓', { es: 'sotavento ✓', fr: 'sous le vent ✓', de: 'Lee ✓', it: 'sottovento ✓' })} />
+      <path d="M 95 75 L 55 90" fill="none" stroke={P.muted} strokeWidth="0.5" strokeDasharray="2,2" />
     </svg>
   );
 }
@@ -69,13 +78,13 @@ function Overtaking() {
   return (
     <svg viewBox="0 0 200 140" className="w-full h-auto">
       <WindArrow x={30} y={10} length={20} />
-      <Boat x={120} y={50} rot={0} color="#44ff88" label={tp('впереди', 'ahead', 'z przodu', { es: 'delante', fr: 'devant', de: 'voraus', it: 'davanti' })} />
-      <Boat x={100} y={100} rot={0} color="#ff6666" label={tp('обгоняющий', 'overtaker', 'wyprzedzający', { es: 'el que alcanza', fr: 'le rattrapant', de: 'Überholer', it: 'chi raggiunge' })} />
-      <path d="M 105 95 Q 115 75 120 60" fill="none" stroke="#ffaa00" strokeWidth="1" strokeDasharray="3,3" markerEnd="url(#arr)" />
+      <Boat x={120} y={50} rot={0} color={P.good} label={tp('впереди', 'ahead', 'z przodu', { es: 'delante', fr: 'devant', de: 'voraus', it: 'davanti' })} />
+      <Boat x={100} y={100} rot={0} color={P.bad} label={tp('обгоняющий', 'overtaker', 'wyprzedzający', { es: 'el que alcanza', fr: 'le rattrapant', de: 'Überholer', it: 'chi raggiunge' })} />
+      <path d="M 105 95 Q 115 75 120 60" fill="none" stroke={P.sand} strokeWidth="1" strokeDasharray="3,3" markerEnd="url(#arr)" />
       <defs>
-        <marker id="arr" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><polygon points="0,0 6,3 0,6" fill="#ffaa00" /></marker>
+        <marker id="arr" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><polygon points="0,0 6,3 0,6" fill={P.sand} /></marker>
       </defs>
-      <text x="100" y="130" textAnchor="middle" fontSize="9" fill="#8ba7b8">{tp('обгоняющий уступает', 'overtaker gives way', 'wyprzedzający ustępuje', { es: 'el que alcanza se aparta', fr: "le rattrapant s'écarte", de: 'Überholer weicht aus', it: 'chi raggiunge si tiene discosto' })}</text>
+      <text x="100" y="130" textAnchor="middle" fontSize="9" fill={P.muted}>{tp('обгоняющий уступает', 'overtaker gives way', 'wyprzedzający ustępuje', { es: 'el que alcanza se aparta', fr: "le rattrapant s'écarte", de: 'Überholer weicht aus', it: 'chi raggiunge si tiene discosto' })}</text>
     </svg>
   );
 }
@@ -84,12 +93,12 @@ function MarkRoom() {
   const { tp } = useI18n();
   return (
     <svg viewBox="0 0 200 140" className="w-full h-auto">
-      <circle cx="100" cy="50" r="8" fill="#ffaa00" stroke="#ffffff" strokeWidth="1.5" />
-      <text x="100" y="35" textAnchor="middle" fontSize="8" fill="#ffaa00">{tp('знак', 'mark', 'znak', { es: 'baliza', fr: 'bouée', de: 'Bahnmarke', it: 'boa' })}</text>
-      <circle cx="100" cy="50" r="35" fill="none" stroke="#ffaa00" strokeWidth="0.8" strokeDasharray="2,2" opacity="0.6" />
-      <Boat x={80} y={90} rot={-45} color="#44ff88" label={tp('внутренняя ✓', 'inside ✓', 'wewnętrzna ✓', { es: 'interior ✓', fr: 'intérieur ✓', de: 'innen ✓', it: 'interna ✓' })} />
-      <Boat x={50} y={100} rot={-45} color="#ff6666" label={tp('внешняя', 'outside', 'zewnętrzna', { es: 'exterior', fr: 'extérieur', de: 'außen', it: 'esterna' })} />
-      <text x="100" y="130" textAnchor="middle" fontSize="8" fill="#8ba7b8">{tp('внешняя даёт место', 'outside gives room', 'zewnętrzna daje miejsce', { es: 'la exterior da espacio', fr: "l'extérieur donne de la place", de: 'außen gibt Raum', it: "l'esterna dà spazio" })}</text>
+      <circle cx="100" cy="50" r="8" fill={P.sand} stroke={P.ink} strokeWidth="1" />
+      <text x="100" y="35" textAnchor="middle" fontSize="8" fill={P.sand}>{tp('знак', 'mark', 'znak', { es: 'baliza', fr: 'bouée', de: 'Bahnmarke', it: 'boa' })}</text>
+      <circle cx="100" cy="50" r="35" fill="none" stroke={P.sand} strokeWidth="0.8" strokeDasharray="2,2" opacity="0.6" />
+      <Boat x={80} y={90} rot={-45} color={P.good} label={tp('внутренняя ✓', 'inside ✓', 'wewnętrzna ✓', { es: 'interior ✓', fr: 'intérieur ✓', de: 'innen ✓', it: 'interna ✓' })} />
+      <Boat x={50} y={100} rot={-45} color={P.bad} label={tp('внешняя', 'outside', 'zewnętrzna', { es: 'exterior', fr: 'extérieur', de: 'außen', it: 'esterna' })} />
+      <text x="100" y="130" textAnchor="middle" fontSize="8" fill={P.muted}>{tp('внешняя даёт место', 'outside gives room', 'zewnętrzna daje miejsce', { es: 'la exterior da espacio', fr: "l'extérieur donne de la place", de: 'außen gibt Raum', it: "l'esterna dà spazio" })}</text>
     </svg>
   );
 }
@@ -99,11 +108,11 @@ function Crossing() {
   return (
     <svg viewBox="0 0 200 140" className="w-full h-auto">
       <WindArrow x={100} y={10} length={20} />
-      <Boat x={45} y={90} rot={45} color="#44ff88" label={tp('я', 'me', 'ja', { es: 'yo', fr: 'moi', de: 'ich', it: 'io' })} />
-      <Boat x={155} y={90} rot={-45} color="#ff6666" label={tp('соперник', 'opponent', 'rywal', { es: 'rival', fr: 'adversaire', de: 'Gegner', it: 'avversario' })} />
-      <line x1="55" y1="82" x2="145" y2="82" stroke="#8ba7b8" strokeWidth="0.5" strokeDasharray="2,2" />
-      <text x="100" y="65" textAnchor="middle" fontSize="11" fill="#ffaa00" fontWeight="600">?</text>
-      <text x="100" y="130" textAnchor="middle" fontSize="8" fill="#8ba7b8">{tp('избегай контакта!', 'avoid contact!', 'unikaj kontaktu!', { es: '¡evita el contacto!', fr: 'évite le contact !', de: 'Kontakt vermeiden!', it: 'evita il contatto!' })}</text>
+      <Boat x={45} y={90} rot={45} color={P.good} label={tp('я', 'me', 'ja', { es: 'yo', fr: 'moi', de: 'ich', it: 'io' })} />
+      <Boat x={155} y={90} rot={-45} color={P.bad} label={tp('соперник', 'opponent', 'rywal', { es: 'rival', fr: 'adversaire', de: 'Gegner', it: 'avversario' })} />
+      <line x1="55" y1="82" x2="145" y2="82" stroke={P.muted} strokeWidth="0.5" strokeDasharray="2,2" />
+      <text x="100" y="65" textAnchor="middle" fontSize="11" fill={P.sand} fontWeight="600">?</text>
+      <text x="100" y="130" textAnchor="middle" fontSize="8" fill={P.muted}>{tp('избегай контакта!', 'avoid contact!', 'unikaj kontaktu!', { es: '¡evita el contacto!', fr: 'évite le contact !', de: 'Kontakt vermeiden!', it: 'evita il contatto!' })}</text>
     </svg>
   );
 }
@@ -113,15 +122,15 @@ function StartLine() {
   return (
     <svg viewBox="0 0 200 140" className="w-full h-auto">
       <WindArrow x={100} y={5} length={20} />
-      <line x1="20" y1="60" x2="180" y2="60" stroke="#ffaa00" strokeWidth="2" strokeDasharray="4,3" />
-      <circle cx="20" cy="60" r="5" fill="#ffaa00" />
-      <circle cx="180" cy="60" r="5" fill="#ffaa00" />
-      <text x="100" y="52" textAnchor="middle" fontSize="9" fill="#ffaa00" fontWeight="600">{tp('СТАРТ', 'START', 'START', { es: 'SALIDA', fr: 'DÉPART', de: 'START', it: 'PARTENZA' })}</text>
-      <Boat x={55} y={100} rot={-30} color="#44ff88" />
-      <Boat x={85} y={105} rot={25} color="#ffffff" />
-      <Boat x={120} y={100} rot={-15} color="#ffaa00" />
-      <Boat x={155} y={105} rot={20} color="#44aaff" />
-      <text x="100" y="130" textAnchor="middle" fontSize="8" fill="#8ba7b8">{tp('разгон + чистый ветер', 'speed + clear air', 'rozpęd + czysty wiatr', { es: 'velocidad + aire limpio', fr: 'vitesse + air propre', de: 'Fahrt + freier Wind', it: 'velocità + aria pulita' })}</text>
+      <line x1="20" y1="60" x2="180" y2="60" stroke={P.sand} strokeWidth="2" strokeDasharray="4,3" />
+      <circle cx="20" cy="60" r="5" fill={P.sand} />
+      <circle cx="180" cy="60" r="5" fill={P.sand} />
+      <text x="100" y="52" textAnchor="middle" fontSize="9" fill={P.sand} fontWeight="600">{tp('СТАРТ', 'START', 'START', { es: 'SALIDA', fr: 'DÉPART', de: 'START', it: 'PARTENZA' })}</text>
+      <Boat x={55} y={100} rot={-30} color={P.good} />
+      <Boat x={85} y={105} rot={25} color={P.other} />
+      <Boat x={120} y={100} rot={-15} color={P.sand} />
+      <Boat x={155} y={105} rot={20} color={P.blue} />
+      <text x="100" y="130" textAnchor="middle" fontSize="8" fill={P.muted}>{tp('разгон + чистый ветер', 'speed + clear air', 'rozpęd + czysty wiatr', { es: 'velocidad + aire limpio', fr: 'vitesse + air propre', de: 'Fahrt + freier Wind', it: 'velocità + aria pulita' })}</text>
     </svg>
   );
 }
@@ -130,11 +139,12 @@ function CollisionAvoid() {
   const { tp } = useI18n();
   return (
     <svg viewBox="0 0 200 140" className="w-full h-auto">
-      <Boat x={70} y={70} rot={45} color="#ff6666" />
-      <Boat x={130} y={70} rot={-45} color="#ff6666" />
-      <text x="100" y="50" textAnchor="middle" fontSize="16" fill="#ff4444">⚠️</text>
-      <text x="100" y="110" textAnchor="middle" fontSize="9" fill="#ffaa00">{tp('увалиться / затормозить', 'bear away / slow down', 'odpadnij / zwolnij', { es: 'arribar / frenar', fr: 'abattre / ralentir', de: 'abfallen / langsamer werden', it: 'poggiare / rallentare' })}</text>
-      <text x="100" y="125" textAnchor="middle" fontSize="8" fill="#8ba7b8">{tp('безопасность > правота', 'safety > being right', 'bezpieczeństwo > racja', { es: 'seguridad > tener razón', fr: 'sécurité > avoir raison', de: 'Sicherheit > Rechthaben', it: 'sicurezza > aver ragione' })}</text>
+      <Boat x={70} y={70} rot={45} color={P.bad} />
+      <Boat x={130} y={70} rot={-45} color={P.bad} />
+      <path d="M100 34 L111 53 L89 53 Z" fill="none" stroke={P.bad} strokeWidth="1.6" strokeLinejoin="round" />
+      <text x="100" y="50.5" textAnchor="middle" fontSize="11" fontWeight="700" fill={P.bad}>!</text>
+      <text x="100" y="110" textAnchor="middle" fontSize="9" fill={P.sand}>{tp('увалиться / затормозить', 'bear away / slow down', 'odpadnij / zwolnij', { es: 'arribar / frenar', fr: 'abattre / ralentir', de: 'abfallen / langsamer werden', it: 'poggiare / rallentare' })}</text>
+      <text x="100" y="125" textAnchor="middle" fontSize="8" fill={P.muted}>{tp('безопасность > правота', 'safety > being right', 'bezpieczeństwo > racja', { es: 'seguridad > tener razón', fr: 'sécurité > avoir raison', de: 'Sicherheit > Rechthaben', it: 'sicurezza > aver ragione' })}</text>
     </svg>
   );
 }
@@ -144,12 +154,12 @@ function Penalty() {
   return (
     <svg viewBox="0 0 200 140" className="w-full h-auto">
       <WindArrow x={30} y={10} length={20} />
-      <path d="M 100 30 A 30 30 0 1 1 100 90 A 30 30 0 1 1 100 30" fill="none" stroke="#ffaa00" strokeWidth="1.5" strokeDasharray="4,3" />
-      <Boat x={100} y={30} rot={0} color="#ff6666" label="1" />
-      <Boat x={130} y={60} rot={90} color="#ffffff" label="2" />
-      <Boat x={100} y={90} rot={180} color="#ffffff" label="3" />
-      <Boat x={70} y={60} rot={-90} color="#44ff88" label="4" />
-      <text x="100" y="125" textAnchor="middle" fontSize="8" fill="#8ba7b8">{tp('360° = оверштаг + фордевинд', 'one turn = tack + gybe', '360° = zwrot przez sztag + przez rufę', { es: 'una vuelta = virada + trasluchada', fr: 'un tour = virement + empannage', de: 'eine Drehung = Wende + Halse', it: 'un giro = virata + strambata' })}</text>
+      <path d="M 100 30 A 30 30 0 1 1 100 90 A 30 30 0 1 1 100 30" fill="none" stroke={P.sand} strokeWidth="1.5" strokeDasharray="4,3" />
+      <Boat x={100} y={30} rot={0} color={P.bad} label="1" />
+      <Boat x={130} y={60} rot={90} color={P.other} label="2" />
+      <Boat x={100} y={90} rot={180} color={P.other} label="3" />
+      <Boat x={70} y={60} rot={-90} color={P.good} label="4" />
+      <text x="100" y="125" textAnchor="middle" fontSize="8" fill={P.muted}>{tp('360° = оверштаг + фордевинд', 'one turn = tack + gybe', '360° = zwrot przez sztag + przez rufę', { es: 'una vuelta = virada + trasluchada', fr: 'un tour = virement + empannage', de: 'eine Drehung = Wende + Halse', it: 'un giro = virata + strambata' })}</text>
     </svg>
   );
 }
@@ -170,7 +180,7 @@ const SVG_MAP: Record<RuleScenario['svg'], () => React.ReactElement> = {
 // ============================================================================
 
 export default function RulesPage() {
-  const { lang, tp } = useI18n();
+  const { lang, tp, tl } = useI18n();
   const [openId, setOpenId] = useState<string | null>(ruleScenarios[0].id);
   const [linkedId, setLinkedId] = useState<string | null>(null);
   // M4-2: the race debrief links one card (?rule=<id>); open it and bring it
@@ -184,7 +194,7 @@ export default function RulesPage() {
     requestAnimationFrame(() => document.getElementById(`rule-${id}`)?.scrollIntoView({ block: 'start' }));
   }, []);
 
-  // Pick field per lang. EN stays as the international subtitle.
+  // Pick field per lang. Each word in the reader's language (audit 2026-11-28, finding 14).
   const pickTitle = (r: RuleScenario) => legacyPick(r, 'title', lang);
   const pickScene = (r: RuleScenario) => legacyPick(r, 'scene', lang);
   const pickQuestion = (r: RuleScenario) => legacyPick(r, 'question', lang);
@@ -257,9 +267,6 @@ export default function RulesPage() {
                   <SchematicThumb visuals={sailingVisuals(r.svg)} />
                   <div className="min-w-0">
                     <div className="text-base sm:text-lg font-semibold break-words">{pickTitle(r)}</div>
-                    {lang !== 'en' && (
-                      <div className="text-xs text-[var(--text-muted)] break-words">{r.titleEn}</div>
-                    )}
                   </div>
                 </div>
                 <svg
@@ -278,12 +285,12 @@ export default function RulesPage() {
               </button>
 
               {isOpen && (
-                <div className="px-4 sm:px-5 pb-5 grid grid-cols-1 md:grid-cols-[200px,1fr] gap-5">
+                <div className="px-4 sm:px-5 pb-5 grid grid-cols-1 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] gap-5">
                   {/* Illustration */}
                   <div className="space-y-2">
-                  <div className="rounded-lg p-2" style={{ background: 'rgba(11, 30, 56, 0.9)' }}>
+                  <div className="rounded-lg p-2 border border-[var(--border-subtle)]" style={{ background: P.paper }}>
                     <SvgComp />
-                    <div className="text-[9px] text-center text-[var(--text-muted)] mt-1">
+                    <div className="text-xs text-center mt-1" style={{ color: P.muted }}>
                       {tp('схематично, не в масштабе', 'schematic, not to scale', 'schematycznie, nie w skali', { es: 'esquemático, no a escala', fr: "schématique, pas à l'échelle", de: 'schematisch, nicht maßstabsgetreu', it: 'schematico, non in scala' })}
                     </div>
                   </div>
@@ -294,14 +301,14 @@ export default function RulesPage() {
                   {/* Content */}
                   <div className="space-y-4 text-sm">
                     <div>
-                      <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                      <div className="text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
                         {tp('Сцена', 'Scene', 'Scena', { es: 'Escena', fr: 'Scène', de: 'Szene', it: 'Scena' })}
                       </div>
                       <p className="text-[var(--text-secondary)]">{pickScene(r)}</p>
                     </div>
 
-                    <div className="p-3 rounded-lg" style={{ background: 'rgba(0, 212, 255, 0.05)', border: '1px solid rgba(0, 212, 255, 0.15)' }}>
-                      <div className="text-[10px] uppercase tracking-wider mb-1" style={{ color: 'var(--accent-cyan)' }}>
+                    <div className="p-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
+                      <div className="text-xs uppercase tracking-wider mb-1 text-[var(--text-secondary)]">
                         {tp('Вопрос → Ответ', 'Question → Answer', 'Pytanie → Odpowiedź', { es: 'Pregunta → Respuesta', fr: 'Question → Réponse', de: 'Frage → Antwort', it: 'Domanda → Risposta' })}
                       </div>
                       <p className="font-medium mb-2">{pickQuestion(r)}</p>
@@ -309,14 +316,14 @@ export default function RulesPage() {
                     </div>
 
                     <div>
-                      <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                      <div className="text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
                         {tp('Почему', 'Why', 'Dlaczego', { es: 'Por qué', fr: 'Pourquoi', de: 'Warum', it: 'Perché' })}
                       </div>
                       <p className="text-[var(--text-secondary)]">{pickWhy(r)}</p>
                     </div>
 
                     <div className="p-3 rounded-lg" style={{ background: 'rgba(68, 255, 136, 0.05)', border: '1px solid rgba(68, 255, 136, 0.15)' }}>
-                      <div className="text-[10px] uppercase tracking-wider mb-1" style={{ color: 'var(--success)' }}>
+                      <div className="text-xs uppercase tracking-wider mb-1" style={{ color: 'var(--success)' }}>
                         {tp('На практике', 'In practice', 'W praktyce', { es: 'En la práctica', fr: 'En pratique', de: 'In der Praxis', it: 'In pratica' })}
                       </div>
                       <p className="text-[var(--text-primary)]">{pickPractice(r)}</p>
@@ -324,7 +331,9 @@ export default function RulesPage() {
 
                     {lang !== 'en' && (
                     <details className="text-xs text-[var(--text-muted)]">
-                      <summary className="cursor-pointer hover:text-[var(--text-secondary)]">English version</summary>
+                      <summary className="cursor-pointer min-h-11 flex items-center hover:text-[var(--text-secondary)]">
+                        {tl({ ru: 'Этот разбор на английском', en: 'In English', pl: 'Ten opis po angielsku', es: 'Esta explicación en inglés', fr: 'Cette explication en anglais', de: 'Diese Erklärung auf Englisch', it: 'Questa spiegazione in inglese' })}
+                      </summary>
                       <div className="mt-2 space-y-2 pl-2 border-l border-[rgba(139,167,184,0.2)]">
                         <p><strong>Scene:</strong> {r.sceneEn}</p>
                         <p><strong>Q:</strong> {r.questionEn}</p>
@@ -398,9 +407,6 @@ export default function RulesPage() {
                   <SchematicThumb visuals={sailingVisuals(r.svg)} />
                   <div className="min-w-0">
                     <div className="text-base sm:text-lg font-semibold break-words">{pickTitle(r)}</div>
-                    {lang !== 'en' && (
-                      <div className="text-xs text-[var(--text-muted)] break-words">{r.titleEn}</div>
-                    )}
                   </div>
                 </div>
                 <svg
@@ -413,11 +419,11 @@ export default function RulesPage() {
               </button>
 
               {isOpen && (
-                <div className="px-4 sm:px-5 pb-5 grid grid-cols-1 md:grid-cols-[200px,1fr] gap-5">
+                <div className="px-4 sm:px-5 pb-5 grid grid-cols-1 md:grid-cols-[minmax(0,320px)_minmax(0,1fr)] gap-5">
                   <div className="space-y-2">
-                  <div className="rounded-lg p-2" style={{ background: 'rgba(11, 30, 56, 0.9)' }}>
+                  <div className="rounded-lg p-2 border border-[var(--border-subtle)]" style={{ background: P.paper }}>
                     <SvgComp />
-                    <div className="text-[9px] text-center text-[var(--text-muted)] mt-1">
+                    <div className="text-xs text-center mt-1" style={{ color: P.muted }}>
                       {tp('схематично, не в масштабе', 'schematic, not to scale', 'schematycznie, nie w skali', { es: 'esquemático, no a escala', fr: "schématique, pas à l'échelle", de: 'schematisch, nicht maßstabsgetreu', it: 'schematico, non in scala' })}
                     </div>
                   </div>
@@ -426,26 +432,26 @@ export default function RulesPage() {
                   </div>
                   <div className="space-y-4 text-sm">
                     <div>
-                      <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                      <div className="text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
                         {tp('Сцена', 'Scene', 'Scena', { es: 'Escena', fr: 'Scène', de: 'Szene', it: 'Scena' })}
                       </div>
                       <p className="text-[var(--text-secondary)]">{pickScene(r)}</p>
                     </div>
-                    <div className="p-3 rounded-lg" style={{ background: 'rgba(0, 212, 255, 0.05)', border: '1px solid rgba(0, 212, 255, 0.15)' }}>
-                      <div className="text-[10px] uppercase tracking-wider mb-1" style={{ color: 'var(--accent-cyan)' }}>
+                    <div className="p-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
+                      <div className="text-xs uppercase tracking-wider mb-1 text-[var(--text-secondary)]">
                         {tp('Вопрос → Ответ', 'Question → Answer', 'Pytanie → Odpowiedź', { es: 'Pregunta → Respuesta', fr: 'Question → Réponse', de: 'Frage → Antwort', it: 'Domanda → Risposta' })}
                       </div>
                       <p className="font-medium mb-2">{pickQuestion(r)}</p>
                       <p className="text-[var(--text-primary)] whitespace-pre-line">{pickAnswer(r)}</p>
                     </div>
                     <div>
-                      <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                      <div className="text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
                         {tp('Почему', 'Why', 'Dlaczego', { es: 'Por qué', fr: 'Pourquoi', de: 'Warum', it: 'Perché' })}
                       </div>
                       <p className="text-[var(--text-secondary)]">{pickWhy(r)}</p>
                     </div>
                     <div className="p-3 rounded-lg" style={{ background: 'rgba(68, 255, 136, 0.05)', border: '1px solid rgba(68, 255, 136, 0.15)' }}>
-                      <div className="text-[10px] uppercase tracking-wider mb-1" style={{ color: 'var(--success)' }}>
+                      <div className="text-xs uppercase tracking-wider mb-1" style={{ color: 'var(--success)' }}>
                         {tp('На практике', 'In practice', 'W praktyce', { es: 'En la práctica', fr: 'En pratique', de: 'In der Praxis', it: 'In pratica' })}
                       </div>
                       <p className="text-[var(--text-primary)]">{pickPractice(r)}</p>

@@ -76,7 +76,6 @@ const targetFiles = allMode
 // The `\1`/`\3`/`\5` backrefs ensure the closing quote matches the opening.
 const TP_PATTERN = /\btp\(\s*(['"`])([\s\S]*?)\1\s*,\s*(['"`])([\s\S]*?)\3\s*,\s*(['"`])([\s\S]*?)\5\s*,?\s*\)/g;
 
-let totalMatches = 0;
 let totalRewrites = 0;
 const skipped = [];
 
@@ -84,7 +83,6 @@ function migrateContent(src, fileName) {
   let count = 0;
   const rewritten = src.replace(TP_PATTERN, (_, q1, ru, q2, en, q3, pl) => {
     count += 1;
-    totalMatches += 1;
     // Preserve each arg's original quote style.
     const ruStr = q1 + ru + q1;
     const enStr = q2 + en + q2;

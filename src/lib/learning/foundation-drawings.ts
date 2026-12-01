@@ -104,8 +104,20 @@ export function renderScene(id: SceneId, state: SceneState, theme: GraphicTheme 
       arrow(v[0], v[1], v[2], v[3], p.blue, 6) +
       dot(v[0] + (state === 1 ? 0 : 54), v[1] + (state === 1 ? -49 : 0), 2, p) +
       dot(v[2] + (state === 1 ? 0 : 55), v[3] + (state === 1 ? 48 : 0), 3, p);
-  } else if(id==="points-of-sail"){
-  const angle=[45,90,135][state],a=angle*Math.PI/180,cx=446,cy=306;d=path(`M${cx} ${cy}V73M${cx} ${cy}L${fmt(cx+Math.sin(a)*201)} ${fmt(cy-Math.cos(a)*201)}`,p.muted,2,"7 7")+path(`M446 186A120 120 0 0 1 ${fmt(cx+Math.sin(a)*120)} ${fmt(cy-Math.cos(a)*120)}`,p.blue,4)+topBoat(cx,cy,angle,p,.8,[22,48,75][state])+arrow(145,120,145,215,p.blue,5)+dot(194,115,1,p)+dot(fmt(cx+Math.sin(a)*94),fmt(cy-Math.cos(a)*94),2,p)+dot(656,180,3,p)+label(675,236,`${angle}°`,p.blue,38);
+  } else if (id === 'points-of-sail') {
+    // Audit 2026-11-28: the boat filled a tenth of the frame and had no sail. Now it is drawn
+    // large, with both sails, and the angle to the wind is an arc outside the hull.
+    const angle = [45, 90, 135][state]!, cx = 430, cy = 318, arc = 196, ray = 238;
+    const on = (deg: number, r: number) => [fmt(cx + Math.sin((deg * Math.PI) / 180) * r), fmt(cy - Math.cos((deg * Math.PI) / 180) * r)] as const;
+    // 2 at the end of the heading, 3 on the arc it measures, the number beyond the arc.
+    const [ex, ey] = on(angle, arc), [hx, hy] = on(angle, ray), [nx, ny] = on(angle, ray + 34), [mx, my] = on(angle / 2, arc), [lx, ly] = on(angle / 2, arc + 80);
+    d =
+      path(`M${cx} ${cy}V${cy - ray}M${cx} ${cy}L${hx} ${hy}`, p.muted, 3, '9 9') +
+      path(`M${cx} ${cy - arc}A${arc} ${arc} 0 0 1 ${ex} ${ey}`, p.blue, 6) +
+      topBoat(cx, cy, angle, p, 1.45, [22, 48, 75][state]) +
+      arrow(120, 70, 120, 200, p.blue, 7) + dot(168, 70, 1, p) +
+      dot(nx, ny, 2, p) +
+      dot(mx, my, 3, p) + label(lx, fmt(ly + 17), `${angle}°`, p.blue, 50);
   } else if(id==="how-sail-works"){
   d=topBoat(400,320,0,p,1.35);d+=arrow(400,295,598,139,p.blue,6);if(state!==0)d+=arrow(400,295,400,139,p.teal,5)+arrow(400,295,598,295,p.sand,5)+path("M400 139H598V295",p.muted,2,"7 7");d+=dot(598,98,1,p)+(state!==0?dot(352,163,2,p)+dot(636,299,3,p):'');if(state===2)d+=arrow(395,351,245,351,p.muted,5)+path("M377 320H419V365H377Z",p.muted,2,"6 6");
   } else if(id==="tacking"||id==="jibing"){

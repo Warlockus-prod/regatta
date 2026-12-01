@@ -16,7 +16,6 @@ export function TrainerSwitcher({ current, lang, className = "" }: { current: Tr
       {TRAINERS.map(({ id, href }) => {
         const active = id === current;
         return (
-          // eslint-disable-next-line @next/next/no-html-link-for-pages -- See above: no Next router in the offline bundle.
           <a key={id} href={href} aria-current={active ? "page" : undefined}
             className="flex min-h-11 min-w-0 items-center justify-center rounded-md border px-2 py-1 text-center text-sm font-semibold leading-4 transition"
             style={active

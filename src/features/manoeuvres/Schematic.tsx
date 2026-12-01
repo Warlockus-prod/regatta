@@ -3,6 +3,7 @@
 // Static diagram of a manoeuvre, drawn from the same scene data the exercise runs on.
 import { hullWorld, OUR_YACHT, toWorld, hullOutline, type Vec2 } from "@/lib/harbour-physics";
 import type { ManoeuvreExercise } from "@/data/manoeuvres";
+import { gateEnds, roundingArc } from "./course";
 import styles from "./Manoeuvres.module.css";
 
 /** `compact` is the same drawing as a list row's thumbnail: no words, hidden from assistive technology (the row names the exercise). */
@@ -27,6 +28,9 @@ export default function Schematic({ exercise, label, words, compact = false }: {
         <marker id={`arrow-${exercise.id}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
           <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
         </marker>
+        {goal.type === "course" && <marker id={`round-${exercise.id}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto">
+          <path d="M0,0 L10,5 L0,10 z" className={styles.svgTargetHead} />
+        </marker>}
       </defs>
       <rect x="0" y="0" width={w} height={h} className={styles.svgWater} />
       {(goal.type === "leave" || goal.type === "turn") && <polygon points={poly(goal.zone)} className={styles.svgTarget} strokeWidth={u * 0.5} />}
@@ -35,6 +39,10 @@ export default function Schematic({ exercise, label, words, compact = false }: {
         return A.shape.type === "circle" && B.shape.type === "circle"
           ? <polyline key={a} points={poly([[A.shape.x, A.shape.y], [B.shape.x, B.shape.y]])} className={styles.svgTarget} strokeWidth={u * 0.5} /> : null;
       })}
+      {goal.type === "course" && goal.legs.map((leg, i) => leg.kind === "gate"
+        ? <polyline key={i} points={poly(gateEnds(exercise, leg))} className={styles.svgTarget} strokeWidth={u * 0.5} />
+        // The side to leave the mark on: an arc round it, its arrow in the direction the boat goes round.
+        : <polyline key={i} points={poly(roundingArc(exercise, goal.legs, i, 9))} className={styles.svgTarget} strokeWidth={u * 0.5} markerEnd={`url(#round-${exercise.id})`} />)}
       {goal.type === "station" && (() => {
         const m = exercise.obstacles.find(o => o.id === goal.markId)!;
         if (m.shape.type !== "circle") return null;

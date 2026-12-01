@@ -209,8 +209,8 @@ export type RacingStrategy =
  * Cross-platform trainer catalog entry (drills / scenarios / missions).
  * Mirrors `TrainerCatalogEntry` in web `src/data/drills.ts`: stable id,
  * kind, target platforms, and title/goal complete in all 7 languages.
- * Check/scoring logic stays platform-local keyed by `id`
- * (`mobile/src/simulator/missions.ts` on this side).
+ * The checks live in the web Trainer (scenario-presets.ts), which the app
+ * shows; the app reads this catalog for its lesson links.
  */
 export type TrainerEntryKind = 'drill' | 'scenario' | 'mission';
 

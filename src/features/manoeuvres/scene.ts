@@ -3,6 +3,7 @@ import { hullWorld, OUR_YACHT, toWorld, type Vec2 } from "@/lib/harbour-physics"
 import { hullOutline } from "@/lib/harbour-physics";
 import type { ManoeuvreExercise, SceneObstacle } from "@/data/manoeuvres";
 import type { RunState } from "./runner";
+import { gateEnds, legPoint, roundingArc } from "./course";
 
 export interface Camera { cx: number; cy: number; span: number }
 export interface Palette { water: string; land: string; landEdge: string; boat: string; boatEdge: string; ours: string; oursEdge: string; target: string; buoy: string; danger: string; line: string; text: string; muted: string }
@@ -25,7 +26,8 @@ function clampRange(value: number, min: number, max: number, visible: number) {
   return Math.min(max - visible / 2, Math.max(min + visible / 2, value));
 }
 
-function focusPoint(exercise: ManoeuvreExercise, run: RunState): Vec2 {
+/** What the view keeps in frame besides the boat: the berth, the buoy, the next gate. */
+export function focusPoint(exercise: ManoeuvreExercise, run: RunState): Vec2 {
   const goal = exercise.target, find = (id: string) => exercise.obstacles.find(o => o.id === id);
   const at = (o?: SceneObstacle): Vec2 => o?.shape.type === "circle" ? [o.shape.x, o.shape.y] : o ? centroid(o.shape.points) : [run.pose.x, run.pose.y];
   switch (goal.type) {
@@ -38,6 +40,7 @@ function focusPoint(exercise: ManoeuvreExercise, run: RunState): Vec2 {
       return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     }
     case "station": return at(find(goal.markId));
+    case "course": return legPoint(exercise, goal.legs[Math.min(run.progress.leg, goal.legs.length - 1)]);
   }
 }
 
@@ -73,6 +76,22 @@ export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: 
     ctx.globalAlpha = i === run.progress.gate ? 1 : 0.3;
     path([[a.shape.x, a.shape.y], [b.shape.x, b.shape.y]], false);
     ctx.stroke();
+    ctx.globalAlpha = 1;
+  });
+  if (goal.type === "course") goal.legs.forEach((leg, i) => {
+    // The leg under way is drawn full, the others at a third.
+    ctx.globalAlpha = i === run.progress.leg ? 1 : 0.3;
+    if (leg.kind === "gate") { path(gateEnds(exercise, leg), false); ctx.stroke(); }
+    else {
+      const arc = roundingArc(exercise, goal.legs, i, 9);
+      path(arc, false);
+      ctx.stroke();
+      const tip = arc[arc.length - 1], prev = arc[arc.length - 2];
+      arrow(ctx, px(tip), (Math.atan2(tip[0] - prev[0], tip[1] - prev[1]) * 180) / Math.PI, 12, colors.target);
+      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = colors.target;
+      ctx.lineWidth = 2;
+    }
     ctx.globalAlpha = 1;
   });
   ctx.setLineDash([]);

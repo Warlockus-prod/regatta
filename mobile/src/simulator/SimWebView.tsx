@@ -162,7 +162,7 @@ export function SimWebView({
   query,
   tier,
   scrollEnabled = true,
-  fallbackRoute = '/simulator',
+  fallbackRoute = '/simulator-basics',
   fallbackLabel,
   offlineSource,
   fullScreen = false,

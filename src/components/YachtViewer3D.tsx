@@ -240,7 +240,9 @@ export default function YachtViewer3D({
       }
     : {
         height: 'clamp(360px, 58svh, 620px)',
-        background: 'linear-gradient(180deg, rgba(13, 40, 71, 0.9) 0%, rgba(6, 20, 40, 0.96) 100%)',
+        // The page's own surface (audit 2026-11-28, finding 16: a dark navy box on a light page).
+        background: 'linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg-card) 100%)',
+        borderRadius: 8,
       };
 
   return (
@@ -327,10 +329,9 @@ export default function YachtViewer3D({
           style={{
             width: 44,
             height: 44,
-            background: 'rgba(10, 22, 40, 0.7)',
-            border: '1px solid rgba(139, 167, 184, 0.3)',
-            color: 'rgba(255, 255, 255, 0.85)',
-            backdropFilter: 'blur(6px)',
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-subtle)',
+            color: 'var(--text-primary)',
           }}
         >
           {isFullscreen ? (
@@ -355,7 +356,7 @@ export default function YachtViewer3D({
 
       {/* View-preset toolbar - top-right floating chip */}
       <div
-        className="absolute right-2 flex flex-nowrap gap-1 overflow-x-auto pointer-events-auto"
+        className="absolute right-2 flex flex-wrap justify-end gap-1 pointer-events-auto"
         style={{ top: isFullscreen ? 'max(0.5rem, env(safe-area-inset-top))' : '0.5rem', maxWidth: 'calc(100% - 56px)' }}
       >
         {(['three-quarter', 'top', 'side', 'bow', 'stern'] as const).map((v) => {
@@ -370,12 +371,11 @@ export default function YachtViewer3D({
             <button
               key={v}
               onClick={() => { setView(v); setRevision((value) => value + 1); }}
-              className="min-h-11 shrink-0 whitespace-nowrap text-xs px-2 py-1 rounded transition font-medium"
+              className="min-h-11 shrink-0 whitespace-nowrap text-sm px-2.5 py-1 rounded transition font-medium"
               style={{
-                background: active ? 'rgba(0, 212, 255, 0.25)' : 'rgba(10, 22, 40, 0.7)',
-                border: `1px solid ${active ? 'rgba(0, 212, 255, 0.6)' : 'rgba(139, 167, 184, 0.3)'}`,
-                color: active ? '#00d4ff' : 'rgba(255, 255, 255, 0.85)',
-                backdropFilter: 'blur(6px)',
+                background: active ? 'var(--accent-cyan)' : 'var(--bg-card)',
+                border: `1px solid ${active ? 'var(--accent-cyan)' : 'var(--border-subtle)'}`,
+                color: active ? 'var(--accent-ink)' : 'var(--text-primary)',
               }}
               aria-pressed={active}
             >
@@ -394,25 +394,24 @@ export default function YachtViewer3D({
           className="absolute left-1/2 -translate-x-1/2 px-4 py-2 rounded-lg pointer-events-none text-center"
           style={{
             bottom: 'max(0.75rem, env(safe-area-inset-bottom))',
-            background: 'rgba(10, 22, 40, 0.85)',
-            border: '1px solid rgba(0, 212, 255, 0.3)',
-            backdropFilter: 'blur(8px)',
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-subtle)',
             maxWidth: '90vw',
           }}
         >
-          <div className="text-sm sm:text-base font-semibold leading-tight" style={{ color: '#00d4ff' }}>
+          <div className="text-sm sm:text-base font-semibold leading-tight" style={{ color: 'var(--text-primary)' }}>
             {pickName(activePart)}
           </div>
           {altName && altName !== pickName(activePart) && (
-            <div className="text-[11px] sm:text-xs mt-0.5" style={{ color: 'rgba(255, 255, 255, 0.6)' }}>
+            <div className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
               {altName}
             </div>
           )}
         </div>
       ) : (
         <div
-          className="absolute bottom-2 left-2 right-2 text-[10px] sm:text-xs text-center pointer-events-none"
-          style={{ color: 'rgba(255, 255, 255, 0.55)' }}
+          className="absolute bottom-2 left-2 right-2 text-xs text-center pointer-events-none"
+          style={{ color: 'var(--text-secondary)' }}
         >
           {hintLabel}
         </div>

@@ -23,10 +23,10 @@ export function PartVisuals({ id, name, labels }: { id: string; name: string; la
         <View style={styles.diagram} accessible accessibilityRole="image" accessibilityLabel={`${name}: ${labels.diagram}`} testID="part-diagram">
           <Image source={PART_DRAWING_ASSETS[drawing.view]} style={styles.drawing} resizeMode="contain" accessibilityIgnoresInvertColors testID="part-drawing" />
           <Svg style={StyleSheet.absoluteFill} viewBox={`0 0 ${drawing.width} ${drawing.height}`} preserveAspectRatio="xMidYMid meet">
-            <Line x1={0} y1={cy} x2={drawing.width} y2={cy} stroke="#0b6f96" strokeWidth={ring * 0.08} strokeDasharray={`${ring * 0.3} ${ring * 0.3}`} opacity={0.55} />
-            <Line x1={cx} y1={0} x2={cx} y2={drawing.height} stroke="#0b6f96" strokeWidth={ring * 0.08} strokeDasharray={`${ring * 0.3} ${ring * 0.3}`} opacity={0.55} />
-            <Circle cx={cx} cy={cy} r={ring} fill="rgba(0, 170, 220, 0.18)" stroke="#0b6f96" strokeWidth={ring * 0.16} />
-            <Circle cx={cx} cy={cy} r={ring * 0.18} fill="#0b6f96" />
+            <Line x1={0} y1={cy} x2={drawing.width} y2={cy} stroke={DRAWING_MARK} strokeWidth={ring * 0.08} strokeDasharray={`${ring * 0.3} ${ring * 0.3}`} opacity={0.55} />
+            <Line x1={cx} y1={0} x2={cx} y2={drawing.height} stroke={DRAWING_MARK} strokeWidth={ring * 0.08} strokeDasharray={`${ring * 0.3} ${ring * 0.3}`} opacity={0.55} />
+            <Circle cx={cx} cy={cy} r={ring} fill="rgba(0, 170, 220, 0.18)" stroke={DRAWING_MARK} strokeWidth={ring * 0.16} />
+            <Circle cx={cx} cy={cy} r={ring * 0.18} fill={DRAWING_MARK} />
           </Svg>
         </View>
         <Text variant="muted" style={styles.caption}>{labels.diagram}</Text>
@@ -58,10 +58,14 @@ export function PartStrip({ parts, names, labels, title }: { parts: readonly str
   );
 }
 
-const PAPER = "#f5f3ee";
+/** The paper the yacht drawings stand on, its border and the mark of a part on them. */
+export const DRAWING_PAPER = "#f5f3ee";
+export const DRAWING_TILE_BORDER = "rgba(18, 50, 71, 0.12)";
+export const DRAWING_MARK = "#0b6f96";
+const PAPER = DRAWING_PAPER;
 const styles = StyleSheet.create({
   pair: { flexDirection: "row", gap: spacing.xs },
-  tile: { borderRadius: radii.sm * 2, borderWidth: 1, borderColor: "rgba(18, 50, 71, 0.12)", backgroundColor: PAPER, overflow: "hidden" },
+  tile: { borderRadius: radii.sm * 2, borderWidth: 1, borderColor: DRAWING_TILE_BORDER, backgroundColor: PAPER, overflow: "hidden" },
   // One third and two thirds of the row: a 2:3 drawing and a 4:3 picture then stand at the same height.
   diagramTile: { flex: 1 },
   pictureTile: { flex: 2 },

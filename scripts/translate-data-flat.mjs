@@ -272,7 +272,6 @@ for (const p of pending) {
   // Need to know indentation for the inserted lines. Peek at the original
   // Ru line to see leading whitespace.
   const ruLineStart = working.lastIndexOf('\n', p.ruStart) + 1;
-  const ruLineIndent = working.slice(ruLineStart, p.ruStart + (working.slice(ruLineStart, p.ruStart).length));
   // simpler: capture indentation by regex on the Ru line
   const indentMatch = working.slice(ruLineStart).match(/^(\s*)/);
   const indent = indentMatch?.[1] ?? '    ';

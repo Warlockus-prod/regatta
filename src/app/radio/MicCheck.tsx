@@ -220,7 +220,7 @@ export default function MicCheck({
     <div data-testid="mic-check" className="rounded-2xl p-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}>
       {!compact && (
         <div className="mb-2 text-sm font-semibold" style={{ color: 'var(--accent-cyan)' }}>
-          🎤 {radioText(tp('Проверка микрофона', 'Microphone check', 'Sprawdzenie mikrofonu'))}
+          {radioText(tp('Проверка микрофона', 'Microphone check', 'Sprawdzenie mikrofonu'))}
         </div>
       )}
 
@@ -288,7 +288,7 @@ export default function MicCheck({
                   ? tp('Слушаю...', 'Listening...', 'Słucham...')
                   : recording
                     ? tp('⏹ Стоп', '⏹ Stop', '⏹ Stop')
-                    : tp('🔴 Сказать это', '🔴 Say it', '🔴 Powiedz to'))}
+                    : tp('Сказать это', 'Say it', 'Powiedz to'))}
               </button>
               {recording && (
                 <span className="text-xs" style={{ color: 'var(--hl-amber, #ffce4d)' }}>
@@ -349,7 +349,7 @@ export default function MicCheck({
           >
             {radioText(status === 'requesting'
               ? tp('Запрашиваю доступ...', 'Requesting access...', 'Proszę o dostęp...')
-              : tp('🎤 Проверить микрофон', '🎤 Test the microphone', '🎤 Sprawdź mikrofon'))}
+              : tp('Проверить микрофон', 'Check the microphone', 'Sprawdź mikrofon'))}
           </button>
           {status !== 'idle' && status !== 'requesting' && (
             <div className="mt-2 text-sm" style={{ color: 'var(--danger, #ff6a5a)' }}>

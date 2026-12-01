@@ -152,16 +152,16 @@ export const SAIL_LESSON_PICTURES = {
   "rig-basics": { part: "boom" },
   "apparent-wind": { frame: "apparent-wind" },
   "sheet-control": { frame: "lesson-sheet-control" },
-  mainsheet: { part: "mainsheet" },
+  mainsheet: { frame: "lesson-mainsheet" },
   vang: { frame: "lesson-vang" },
   outhaul: { frame: "lesson-outhaul" },
   telltales: { frame: "lesson-telltales" },
   halyard: { frame: "halyard" },
-  "jib-lead": { part: "jib-sheet" },
+  "jib-lead": { frame: "lesson-jib-lead" },
   slot: { frame: "slot" },
-  "trim-doctor": { part: "wheel" },
+  "trim-doctor": { frame: "lesson-helm" },
   reef: { frame: "lesson-reef" },
-  "winch-clutch": { part: "winch" },
+  "winch-clutch": { frame: "lesson-winch" },
 } as const satisfies Record<string, { frame: string } | { part: string }>;
 
 /** Frames that belong to a lesson only (no subject of the registry has them). */
@@ -195,9 +195,6 @@ export const DRILL_SUBJECTS: Readonly<Record<string, SailingSubjectId>> = {
   shiftReact: "wind-shift",
   gustTrim: "gust",
   noGoRecovery: "bearing-away",
-  windwardReturn: "tacking",
-  beamRun: "beam-reach",
-  tackTwice: "tacking",
 };
 
 /** Both visuals of a trainer exercise (those of the subject it practises), or null. */
@@ -250,9 +247,14 @@ export function foundationLessonVisuals(lessonId: string): SailingVisuals | null
 /** The lesson of "From scratch" that has a photo pair of its own, and the first photo of that pair (src/data/sail-shape.ts). */
 export const FOUNDATION_OWN_PHOTO = { lesson: "how-sail-works", src: "/learning/mainsail-filled.jpg", width: 1536, height: 1024 } as const;
 
-/** The small picture of a "From scratch" lesson for a list row: its subject's frame, or the lesson's own photo. */
-export function foundationLessonThumb(lessonId: string): { src: string; width: number; height: number; subject: SailingSubjectId | null } | null {
-  if (lessonId === FOUNDATION_OWN_PHOTO.lesson) return { src: FOUNDATION_OWN_PHOTO.src, width: FOUNDATION_OWN_PHOTO.width, height: FOUNDATION_OWN_PHOTO.height, subject: null };
+/** The subject whose frame stands in the list row of the lesson with its own photo pair: the
+ * subject its drill practises (DRILL_SUBJECTS["hold-trim"]). Every row of the list is then a frame
+ * of the same 3D scene (audit 2026-11-28, finding 8); the photos stay inside the lesson. */
+export const FOUNDATION_OWN_PHOTO_THUMB: SailingSubjectId = "trim";
+
+/** The small picture of a "From scratch" lesson for a list row: its subject's frame. */
+export function foundationLessonThumb(lessonId: string): { src: string; width: number; height: number; subject: SailingSubjectId } | null {
+  if (lessonId === FOUNDATION_OWN_PHOTO.lesson) return { ...pictureOf(FOUNDATION_OWN_PHOTO_THUMB), subject: FOUNDATION_OWN_PHOTO_THUMB };
   const visuals = foundationLessonVisuals(lessonId);
   return visuals ? { ...visuals.picture, subject: visuals.id } : null;
 }

@@ -108,7 +108,7 @@ export default function CheatSheet() {
           {radioText(tp('< Раздел радио', '< Radio section', '< Dział radio'))}
         </Link>
         <h1 className="mb-1 mt-2 text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-          📄 {radioText(tp('Шпаргалка и сертификат', 'Cheat sheet and certificate', 'Ściąga i certyfikat'))}
+          {radioText(tp('Шпаргалка и сертификат', 'Cheat sheet and certificate', 'Ściąga i certyfikat'))}
         </h1>
         <p className="mb-5 text-sm" style={{ color: 'var(--text-secondary)' }}>
           {radioText(tp(
@@ -125,7 +125,7 @@ export default function CheatSheet() {
             className="min-h-[44px] rounded-xl px-4 text-sm font-semibold"
             style={{ background: 'var(--accent-cyan)', color: 'var(--accent-ink, #04222e)' }}
           >
-            🖨 {radioText(tp('Печать шпаргалки', 'Print the cheat sheet', 'Drukuj ściągę'))}
+            {radioText(tp('Печать шпаргалки', 'Print the cheat sheet', 'Drukuj ściągę'))}
           </button>
           <button
             type="button"
@@ -135,7 +135,7 @@ export default function CheatSheet() {
             className="min-h-[44px] rounded-xl px-4 text-sm font-semibold disabled:opacity-40"
             style={{ background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)' }}
           >
-            🏅 {radioText(tp('Печать сертификата', 'Print the certificate', 'Drukuj certyfikat'))}
+            {radioText(tp('Печать сертификата', 'Print the certificate', 'Drukuj certyfikat'))}
           </button>
         </div>
       </div>
@@ -252,7 +252,7 @@ export default function CheatSheet() {
         className={`mt-8 ${printing === 'cert' ? 'printable' : ''}`}
       >
         <h2 className="mb-3 text-lg font-bold no-print" style={{ color: 'var(--text-primary)' }}>
-          🏅 {radioText(tp('Сертификат тренировки', 'Training certificate', 'Certyfikat treningu'))}
+          {radioText(tp('Сертификат тренировки', 'Training certificate', 'Certyfikat treningu'))}
         </h2>
 
         <div

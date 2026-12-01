@@ -13,7 +13,8 @@ vi.mock("next/link", () => ({
 vi.mock("@/lib/funnel", () => ({ appStoreUrl: () => "https://apps.apple.com/app", trackAppStoreClick: () => {} }));
 import { HomeView } from "./HomeView";
 import { bookmarkForPath, emptyLearningSnapshot, type LearningSnapshot } from "@/lib/product/learning";
-import { SCENE_STILL_WEB } from "@/lib/product/home-entry";
+import { HOME_PHOTO_WEB } from "@/lib/product/home-entry";
+import { HUB_SCENES } from "@/lib/product/hub-scenes";
 
 beforeEach(() => vi.stubGlobal("React", React));
 afterEach(() => vi.unstubAllGlobals());
@@ -25,10 +26,12 @@ const primaries = (html: string) => [...html.matchAll(/<a [^>]*data-action="prim
 const withFoundation = (checked: string[], visited: string[] = checked): LearningSnapshot => ({ ...emptyLearningSnapshot(), foundation: { current: visited.at(-1) ?? null, checked, visited } });
 
 describe("website home", () => {
-  it("a new visitor: value line, the race frame, one Start from scratch and a quieter Go straight to a race", () => {
+  it("a new visitor: value line, the bay photo, one Start from scratch and a quieter Go straight to a race", () => {
     const html = render(withFoundation([], []));
     expect(html).toContain("<h1>Научись ходить под парусом за неделю</h1>");
-    expect(html).toContain(`src="${SCENE_STILL_WEB}"`);
+    expect(html).toContain(`src="${HOME_PHOTO_WEB}"`);
+    // Audit 2026-11-28, finding 6: the home does not repeat the Race tab's frame.
+    expect(html).not.toContain(HUB_SCENES.race.web);
     const [primary, ...rest] = primaries(html);
     expect(rest).toHaveLength(0);
     expect(primary.text).toBe("Начать с нуля→");

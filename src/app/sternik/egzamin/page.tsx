@@ -263,7 +263,6 @@ function SternikExam({ sternikBank }: { sternikBank: SternikBank }) {
             border: `1px solid ${a.passed ? 'rgba(68,255,136,0.5)' : 'rgba(255,68,68,0.5)'}`,
           }}
         >
-          <div className="text-5xl">{a.passed ? '🎉' : '📚'}</div>
           <div className="mt-2 text-3xl font-bold" style={{ color: a.passed ? 'var(--success)' : 'var(--danger)' }}>
             {a.correct} / {a.total}
           </div>
@@ -285,7 +284,7 @@ function SternikExam({ sternikBank }: { sternikBank: SternikBank }) {
               className="rounded-xl px-4 py-2 text-sm font-semibold"
               style={{ background: 'var(--accent-cyan)', color: 'var(--accent-ink, #04222e)' }}
             >
-              🔄 {tp('Ещё попытка', 'Try again', 'Jeszcze raz')}
+              {tp('Ещё попытка', 'Try again', 'Jeszcze raz')}
             </button>
             {wrongQuestions.length > 0 && (
               <Link
@@ -293,7 +292,7 @@ function SternikExam({ sternikBank }: { sternikBank: SternikBank }) {
                 className="rounded-xl px-4 py-2 text-sm font-semibold"
                 style={{ background: 'var(--warning)', color: '#221a04' }}
               >
-                🔁 {tp('Тренировать ошибки', 'Train mistakes', 'Trenuj błędy')}
+                {tp('Тренировать ошибки', 'Train mistakes', 'Trenuj błędy')}
               </Link>
             )}
             <Link
@@ -325,7 +324,7 @@ function SternikExam({ sternikBank }: { sternikBank: SternikBank }) {
                     style={{ background: 'var(--bg-card)', border: '1px solid rgba(255,68,68,0.35)' }}
                   >
                     <div lang="pl" className="mb-1 text-xs" style={{ color: cat.color }}>
-                      {cat.icon} {cat.pl}
+                      {cat.pl}
                     </div>
                     <div lang="pl" className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
                       {q.q}
@@ -414,7 +413,7 @@ function SternikExam({ sternikBank }: { sternikBank: SternikBank }) {
           className="flex min-h-[44px] w-full items-center justify-between rounded-xl px-3 text-sm"
           style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}
         >
-          <span>🧭 {tp('Все вопросы', 'All questions', 'Wszystkie pytania')} ({answers.length - unansweredCount}/{questions.length})</span>
+          <span>{tp('Все вопросы', 'All questions', 'Wszystkie pytania')} ({answers.length - unansweredCount}/{questions.length})</span>
           <span>{showNav ? '▲' : '▼'}</span>
         </button>
         {showNav && (
@@ -475,7 +474,7 @@ function SternikExam({ sternikBank }: { sternikBank: SternikBank }) {
               color: flags.has(pos) ? 'var(--warning)' : 'var(--text-muted)',
             }}
           >
-            🚩 {flags.has(pos) ? tp('Помечен', 'Flagged', 'Oznaczone') : tp('Пометить', 'Flag', 'Oznacz')}
+            {flags.has(pos) ? tp('Помечен', 'Flagged', 'Oznaczone') : tp('Пометить', 'Flag', 'Oznacz')}
           </button>
         </div>
 

@@ -46,7 +46,7 @@ interface SessionResult {
 }
 
 function TrainerInner({ sternikBank }: { sternikBank: SternikBank }) {
-  const { tp, lang } = useI18n();
+  const { tp, tl, lang } = useI18n();
   const { explLang, examBase, prefsLoaded } = useSternikPrefs();
   // The pool the whole trainer works from, honoring the selected base.
   const bank = filterByBase(sternikBank.questions, examBase);
@@ -271,7 +271,7 @@ function TrainerInner({ sternikBank }: { sternikBank: SternikBank }) {
     return (
       <div>
         <h1 className="mb-1 text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-          🎯 {tp('Тренажёр вопросов', 'Question trainer', 'Trening pytań')}
+          {tl({ ru: 'Вопросы экзамена', en: 'Exam questions', pl: 'Pytania egzaminacyjne', es: 'Preguntas del examen', fr: "Questions d'examen", de: 'Prüfungsfragen', it: "Domande d'esame" })}
         </h1>
         <p className="mb-6 text-sm" style={{ color: 'var(--text-secondary)' }}>
           {tp(
@@ -295,7 +295,6 @@ function TrainerInner({ sternikBank }: { sternikBank: SternikBank }) {
               border: '1px solid var(--border-subtle)',
             }}
           >
-            <div className="text-2xl">🧠</div>
             <div className="mt-1 font-semibold" style={{ color: 'var(--text-primary)' }}>
               {tp('Умная тренировка', 'Smart session', 'Inteligentny trening')}
             </div>
@@ -309,7 +308,6 @@ function TrainerInner({ sternikBank }: { sternikBank: SternikBank }) {
             className="rounded-2xl p-4 text-left transition hover:-translate-y-0.5"
             style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
           >
-            <div className="text-2xl">⚡</div>
             <div className="mt-1 font-semibold" style={{ color: 'var(--text-primary)' }}>
               {tp('Быстрые 20', 'Quick 20', 'Szybkie 20')}
             </div>
@@ -323,7 +321,6 @@ function TrainerInner({ sternikBank }: { sternikBank: SternikBank }) {
             className="rounded-2xl p-4 text-left transition hover:-translate-y-0.5"
             style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
           >
-            <div className="text-2xl">📚</div>
             <div className="mt-1 font-semibold" style={{ color: 'var(--text-primary)' }}>
               {tp('Вся база', 'Full bank', 'Cała baza')} ({bank.length})
             </div>
@@ -338,7 +335,6 @@ function TrainerInner({ sternikBank }: { sternikBank: SternikBank }) {
             className="rounded-2xl p-4 text-left transition hover:-translate-y-0.5 disabled:opacity-40"
             style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
           >
-            <div className="text-2xl">🔁</div>
             <div className="mt-1 font-semibold" style={{ color: 'var(--text-primary)' }}>
               {tp('Мои ошибки', 'My mistakes', 'Moje błędy')} ({weakCount})
             </div>
@@ -356,7 +352,6 @@ function TrainerInner({ sternikBank }: { sternikBank: SternikBank }) {
           className="mb-6 flex w-full items-center gap-3 rounded-2xl p-4 text-left transition hover:-translate-y-0.5"
           style={{ background: 'linear-gradient(140deg, var(--bg-card), rgba(255,68,68,0.10))', border: '1px solid var(--border-subtle)' }}
         >
-          <div className="text-2xl">🔥</div>
           <div>
             <div className="font-semibold" style={{ color: 'var(--text-primary)' }}>
               {tp('Трудные вопросы', 'Hard questions', 'Trudne pytania')}
@@ -381,7 +376,7 @@ function TrainerInner({ sternikBank }: { sternikBank: SternikBank }) {
                 className="flex items-center gap-3 rounded-xl px-4 py-3 text-left transition hover:opacity-90"
                 style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
               >
-                <span className="text-lg">{cat.icon}</span>
+                <span aria-hidden="true" className="h-9 w-1 shrink-0 rounded-full" style={{ background: cat.color }} />
                 <span className="min-w-0 flex-1">
                   <span lang="pl" className="block truncate text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
                     {cat.pl}
@@ -451,7 +446,7 @@ function TrainerInner({ sternikBank }: { sternikBank: SternikBank }) {
                 className="rounded-xl px-4 py-2 text-sm font-semibold"
                 style={{ background: 'var(--warning)', color: '#221a04' }}
               >
-                🔁 {tp('Повторить ошибки', 'Retry mistakes', 'Powtórz błędy')} ({wrongResults.length})
+                {tp('Повторить ошибки', 'Retry mistakes', 'Powtórz błędy')} ({wrongResults.length})
               </button>
             )}
             <button
@@ -489,7 +484,7 @@ function TrainerInner({ sternikBank }: { sternikBank: SternikBank }) {
                   style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
                 >
                   <span style={{ color: 'var(--text-primary)' }}>
-                    {cat.icon} {cat.pl}
+                    {cat.pl}
                   </span>
                   <span style={{ color: ok === t ? 'var(--success)' : 'var(--warning)' }}>
                     {ok}/{t}
@@ -588,7 +583,7 @@ function TrainerInner({ sternikBank }: { sternikBank: SternikBank }) {
       >
         <div className="mb-2 flex items-center gap-2 text-xs">
           <span className="rounded-full px-2 py-0.5" style={{ background: 'var(--hover-bg)', color: cat.color }}>
-            {cat.icon} {cat.pl}
+            {cat.pl}
           </span>
           {lang === 'ru' && <span style={{ color: 'var(--text-muted)' }}>{cat.ru}</span>}
         </div>
@@ -676,7 +671,7 @@ function TrainerInner({ sternikBank }: { sternikBank: SternikBank }) {
                 className="min-h-[44px] rounded-xl px-4 py-2 text-sm"
                 style={{ background: 'var(--hover-bg)', color: 'var(--accent-cyan)', border: '1px solid var(--border-subtle)' }}
               >
-                🎓 {tp('Спросить AI', 'Ask AI', 'Zapytaj AI')}
+                {tp('Спросить AI', 'Ask AI', 'Zapytaj AI')}
               </button>
               <a
                 href={`/sternik/teoria#${THEORY_ANCHOR[current.cat] ?? ''}`}
@@ -685,7 +680,7 @@ function TrainerInner({ sternikBank }: { sternikBank: SternikBank }) {
                 className="flex min-h-[44px] items-center rounded-xl px-4 py-2 text-sm"
                 style={{ background: 'var(--hover-bg)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)' }}
               >
-                📖 {tp('Теория по теме ↗', 'Topic theory ↗', 'Teoria tematu ↗')}
+                {tp('Теория по теме ↗', 'Topic theory ↗', 'Teoria tematu ↗')}
               </a>
             </div>
           </div>
@@ -699,7 +694,7 @@ function TrainerInner({ sternikBank }: { sternikBank: SternikBank }) {
               className="flex min-h-[44px] items-center rounded-lg px-3 text-sm"
               style={{ color: 'var(--accent-cyan)', background: 'var(--hover-bg)', border: '1px solid var(--border-subtle)' }}
             >
-              🎓 {tp('Перевести / объяснить (AI)', 'Translate / explain (AI)', 'Przetłumacz / wyjaśnij (AI)')}
+              {tp('Перевести / объяснить (AI)', 'Translate / explain (AI)', 'Przetłumacz / wyjaśnij (AI)')}
             </button>
           </div>
         )}

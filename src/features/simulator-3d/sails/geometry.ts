@@ -41,11 +41,14 @@ export function sailPoint(kind: SailKind, u: number, v: number, shape: SailShape
   const fill = THREE.MathUtils.clamp(shape.fill ?? 1, 0, 1);
   const air = Math.max(0, shape.airSpeed ?? 12);
   const flutterRate = 5 + Math.min(air, 30) * 0.65;
-  const flutter = shape.luff * Math.min(1, air / 4) * width * 0.075 * Math.sin(u * Math.PI) *
-    Math.sin(shape.time * flutterRate - v * 17 + u * 8) * Math.sin(Math.PI * v);
+  const shake = shape.luff * Math.min(1, air / 4) * width * Math.sin(Math.PI * v);
+  const flutter = shake * 0.1 * Math.sin(u * Math.PI) * Math.sin(shape.time * flutterRate - v * 17 + u * 8);
+  // A luffing sail backwinds first at its front: the cloth behind the luff
+  // bulges to windward and pulses, so the luff reads from a phone too.
+  const bubble = shake * 0.07 * Math.sin(Math.PI * Math.min(1, u / 0.45)) * (0.65 + 0.35 * Math.sin(shape.time * flutterRate * 0.5));
   // Unloaded cloth hangs between its corners. Filled cloth takes the cut draft.
   chord.y -= (1 - fill) * width * 0.08 * draft * Math.sin(Math.PI * v);
-  chord.z = shape.side * (draft * depth * (0.08 + 0.92 * fill) * (1 - shape.luff * 0.65) + flutter);
+  chord.z = shape.side * (draft * depth * (0.08 + 0.92 * fill) * (1 - shape.luff * 0.65) + flutter - bubble);
   const twist = shape.side * THREE.MathUtils.degToRad(sectionTwistDegrees(shape.twist, v));
   chord.applyAxisAngle(kind === "main" ? UP : FORESTAY_AXIS, twist);
   return out.copy(anchor).add(chord);

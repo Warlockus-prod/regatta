@@ -29,7 +29,8 @@ export const diagramCopy = {
     words("Фал", "Halyard", "Fał", "Driza", "Drisse", "Fall", "Drizza"),
     words("Гика-шкот", "Mainsheet", "Szot grota", "Escota de mayor", "Écoute de grand-voile", "Großschot", "Scotta della randa"),
     words("Оттяжка гика", "Vang", "Obciągacz bomu", "Contra", "Hale-bas", "Baumniederholer", "Vang"),
-    words("Outhaul", "Outhaul", "Wybranka", "Pajarín", "Bordure", "Unterliekstrecker", "Tesabase"),
+    // Russian names the line itself, not the English word (audit 2026-11-28); "оттяжка гика" is the vang above.
+    words("Оттяжка шкотового угла", "Outhaul", "Wybranka", "Pajarín", "Bordure", "Unterliekstrecker", "Tesabase"),
     words("Топенант", "Topping lift", "Topenanta", "Amantillo", "Balancine", "Dirk", "Amantiglio"),
   ],
   windKeys: [words("Истинный ветер", "True wind", "Wiatr rzeczywisty", "Viento real", "Vent réel", "Wahrer Wind", "Vento reale"), words("Скорость яхты", "Boat velocity", "Prędkość jachtu", "Velocidad del barco", "Vitesse du bateau", "Bootsgeschwindigkeit", "Velocità della barca"), words("Вымпельный ветер", "Apparent wind", "Wiatr pozorny", "Viento aparente", "Vent apparent", "Scheinbarer Wind", "Vento apparente")],

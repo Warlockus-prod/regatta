@@ -17,9 +17,9 @@
 // rewrites full/, thumb/ and the generated data from scratch.
 // ============================================================================
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { join, extname, basename } from 'node:path';
+import { join, extname } from 'node:path';
 import { tmpdir } from 'node:os';
 import sharp from 'sharp';
 

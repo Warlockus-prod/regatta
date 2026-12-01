@@ -1,10 +1,16 @@
 import { Box3, Quaternion, Vector3 } from "three";
 import { FORESTAY_AXIS, sailPoint, type SailKind } from "./sails/geometry";
 import type { YachtState } from "./types";
-import { mainsheetPath, travelerPoint } from "../sailing-lab/rig/layout";
+import { boomPoint, mainsheetPath, travelerPoint } from "../sailing-lab/rig/layout";
 import { toGlb } from "../sailing-lab/rig/passport";
 
-export type CameraView = "whole" | "sails" | "main" | "jib" | "stern" | "deck" | "mainsheet";
+/** `course`, `turn` and `chart` are fixed to the true wind (lesson pictures of the
+ * points of sail); `lead` and `winch` are close-ups of the jib sheet's lead
+ * car and of the cockpit winch with the halyard clutch, `boom` of the whole boom
+ * with its outhaul, `vang` of the mast foot and the vang, `helm` of the wheel and
+ * the heeled cockpit. */
+export type CameraView = "whole" | "sails" | "main" | "jib" | "stern" | "deck" | "mainsheet" | "course" | "turn" | "chart" | "lead" | "winch" | "boom" | "vang" | "helm";
+export const GEAR_VIEWS: readonly CameraView[] = ["mainsheet", "lead", "winch", "boom", "vang", "helm"];
 export const YACHT_CAMERA_FOV = 42;
 
 /** The same fitted yacht and equipment presets in the trainer and the race. */
@@ -20,12 +26,66 @@ export function fitYachtCamera(view: CameraView, state: YachtState, aspect: numb
     [-7, 0, -2.3], [-7, 0, 2.3], [7, 0, -2.3], [7, 0, 2.3],
     [0.3, 20.5, 0], [-1, 19, -1], [1, 19, 1], [-5, 4, -5], [-5, 4, 5], [6.3, 1.5, 0],
   ].map(([x, y, z]) => new Vector3(x, y, z));
-  const fit = view === "mainsheet" ? fitMainsheetCamera(state, aspect) : detail
-    ? fitSailCamera(view, state, aspect) : fitCamera(bounds[0], bounds[1], direction, aspect, YACHT_CAMERA_FOV, 1.12, silhouette);
+  const fit = view === "mainsheet" ? fitMainsheetCamera(state, aspect)
+    : view === "lead" || view === "winch" ? fitGearCamera(view, side, aspect)
+    : view === "boom" || view === "vang" || view === "helm" ? fitRigCamera(view, state, aspect)
+    : detail ? fitSailCamera(view, state, aspect)
+    : view === "course" || view === "turn" || view === "chart" ? fitCamera(bounds[0], bounds[1], windFixedDirection(view, state), aspect, YACHT_CAMERA_FOV, view === "chart" ? 2.4 : 1.12, silhouette)
+    : fitCamera(bounds[0], bounds[1], direction, aspect, YACHT_CAMERA_FOV, 1.12, silhouette);
   const yaw = (90 - (state.heading ?? 90)) * Math.PI / 180;
   fit.position.applyAxisAngle(new Vector3(0, 1, 0), yaw);
   fit.target.applyAxisAngle(new Vector3(0, 1, 0), yaw);
   return { ...fit, fov: YACHT_CAMERA_FOV };
+}
+
+/**
+ * A high three-quarter view that stays put relative to the true wind, in the
+ * yacht's own frame (+X bow, +Z starboard). The camera stands high and
+ * downwind, so the wind blows from the top of the picture towards the viewer
+ * and the yacht turns on the picture as its course changes: in irons it shows
+ * its stern, on a run its bow. `course` stands 30 deg off the wind axis so the
+ * sails show their shape; `turn` stands on the axis, so the two tacks of a turn
+ * are mirror images; `chart` looks almost straight down.
+ */
+export function windFixedDirection(view: "course" | "turn" | "chart", state: YachtState) {
+  const heading = state.heading ?? 90;
+  const from = state.wind?.from ?? heading;
+  const bearing = (from + 180 + (view === "course" ? 30 : 0) - heading) * Math.PI / 180;
+  const height = view === "chart" ? 3.2 : view === "turn" ? 1.15 : 0.95;
+  return new Vector3(Math.cos(bearing), height, Math.sin(bearing));
+}
+
+/** Close-ups of the deck gear the sail lessons name (deck-gear.ts), on the leeward side. */
+export function fitGearCamera(view: "lead" | "winch", side: number, aspect: number) {
+  const points = view === "lead"
+    ? [[2.2, 2.55, 1.25], [1.0, 2.2, 1.0], [-0.85, 2.24, 1.0], [1.6, 2.19, 1.0], [0.4, 2.19, 1.0]]
+    : [[-3.4, 1.29, 1.15], [-3.0, 1.08, 0.78], [-0.85, 2.215, 1.0], [-3.7, 1.3, 1.3]];
+  const box = new Box3().setFromPoints(points.map(([x, y, z]) => new Vector3(x, y, z * side))).expandByScalar(view === "lead" ? 0.35 : 0.3);
+  // From above the leeward side, outboard of the boom, so the main hides neither the car nor the stopper.
+  const direction = view === "lead" ? new Vector3(-0.35, 0.75, side) : new Vector3(-0.7, 0.75, side * 0.85);
+  return fitCamera(box.min, box.max, direction, aspect, YACHT_CAMERA_FOV, 1.05);
+}
+
+/**
+ * Close-ups that follow the boom and the heel (lesson pictures, audit 2026-11-28 finding 3):
+ * `boom` frames the boom from the mast foot to the clew, from windward and a little aft, so the
+ * outhaul is in front of the mainsail; `vang` the mast foot and the first metres of the boom, low
+ * from windward, so the vang's tackle shows under the boom; `helm` frames the wheel and the cockpit from
+ * astern and above the windward quarter, so the heel and the wheel's turn are both visible.
+ */
+export function fitRigCamera(view: "boom" | "vang" | "helm", state: YachtState, aspect: number) {
+  const side = Math.sign(state.boomAngle) || 1;
+  const heel = state.heel * Math.PI / 180;
+  const pose = state.mainTrim?.pose ?? { yaw: Math.max(-85, Math.min(85, state.boomAngle)), rise: 0 };
+  const raw = view === "boom"
+    ? [toGlb(boomPoint(pose, 0, 0)), toGlb(boomPoint(pose, 1.65, -0.1)), toGlb(boomPoint(pose, 5.1, 0)), [0.3, 2.25, 0], [0.3, 3.6, 0]]
+    : view === "vang"
+    ? [toGlb(boomPoint(pose, 0, 0)), toGlb(boomPoint(pose, 1.65, -0.1)), toGlb(boomPoint(pose, 2.4, 0)), [0.3, 2.2, 0], [0.3, 3.3, 0]]
+    : [[-4.3, 2.86, 0], [-4.3, 1.72, 0], [-4.3, 2.29, 0.6], [-4.3, 2.29, -0.6], [-5.6, 1.25, 1.5], [-5.6, 1.25, -1.5], [-2.9, 1.55, 1.6], [-2.9, 1.55, -1.6]];
+  const points = raw.map(([x, y, z]) => new Vector3(x, y, z).applyAxisAngle(new Vector3(1, 0, 0), heel));
+  const box = new Box3().setFromPoints(points).expandByScalar(view === "helm" ? 0.2 : 0.35);
+  const direction = view === "boom" ? new Vector3(-0.35, 0.5, -side) : view === "vang" ? new Vector3(-0.3, 0.3, -side) : new Vector3(-1, 0.75, -side * 0.45);
+  return fitCamera(box.min, box.max, direction, aspect, YACHT_CAMERA_FOV, 1.08);
 }
 
 export function fitMainsheetCamera(state: YachtState, aspect: number) {

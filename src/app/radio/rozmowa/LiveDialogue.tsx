@@ -334,7 +334,7 @@ export default function LiveDialogue() {
     return (
       <div>
         <h1 className="mb-1 text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-          🎙 {radioText(tp('Живой разговор', 'Live conversation', 'Rozmowa na żywo'))}
+          {radioText(tp('Живой разговор', 'Live conversation', 'Rozmowa na żywo'))}
         </h1>
         <p className="mb-5 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
           {tl({
@@ -359,7 +359,6 @@ export default function LiveDialogue() {
               style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
             >
               <div className="flex items-center gap-2">
-                <span className="text-2xl">{radioText(d.icon)}</span>
                 <span className="text-base font-bold" style={{ color: 'var(--text-primary)' }}>{radioText(bi(d.title))}</span>
               </div>
               <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{radioText(bi(d.brief))}</p>
@@ -413,7 +412,7 @@ export default function LiveDialogue() {
               : `${tp('Передача', 'Transmission', 'Nadanie')} ${turnIdx + 1}/${dialogue.turns.length}`)}
           </span>
           {!stacked && (
-            <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{radioText(dialogue.icon)} {radioText(bi(dialogue.title))}</span>
+            <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>{radioText(bi(dialogue.title))}</span>
           )}
         </>
       )}
@@ -462,7 +461,7 @@ export default function LiveDialogue() {
             <div className="rounded-2xl p-4" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}>
               <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="min-w-0 text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                  {stacked ? <>{radioText(dialogue.icon)} {radioText(bi(dialogue.title))}</> : `${tp('Передача', 'Transmission', 'Nadanie')} ${turnIdx + 1}/${dialogue.turns.length}`}
+                  {stacked ? <>{radioText(bi(dialogue.title))}</> : `${tp('Передача', 'Transmission', 'Nadanie')} ${turnIdx + 1}/${dialogue.turns.length}`}
                 </span>
                 <button
                   type="button"
@@ -494,7 +493,7 @@ export default function LiveDialogue() {
               ) : (
                 <div className="mb-3 text-sm font-semibold" style={{ color: phase === 'recording' ? 'var(--danger)' : 'var(--text-muted)' }}>
                   {radioText(phase === 'recording'
-                    ? tp('🔴 Идёт передача - говори', '🔴 Transmitting - speak', '🔴 Nadajesz - mów')
+                    ? tp('Идёт передача - говори', 'Transmitting - speak', 'Nadajesz - mów')
                     : phase === 'grading'
                       ? tp('Слушаю...', 'Listening...', 'Słucham...')
                       : tp('Держи PTT на рации и говори', 'Hold PTT on the radio and speak', 'Trzymaj PTT na radiu i mów'))}
@@ -542,7 +541,7 @@ export default function LiveDialogue() {
 
               {turn && (
                 <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-                  💡 {radioText(bi(turn.hint))}
+                  {radioText(bi(turn.hint))}
                 </p>
               )}
 
@@ -584,7 +583,7 @@ export default function LiveDialogue() {
           <PanelSection
             title={radioText((
               <span className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-                📋 {tp('Дневник', 'Journal', 'Dziennik')} {log.length > 0 && <span className="font-normal" style={{ color: 'var(--text-muted)' }}>({log.length})</span>}
+                {tp('Дневник', 'Journal', 'Dziennik')} {log.length > 0 && <span className="font-normal" style={{ color: 'var(--text-muted)' }}>({log.length})</span>}
               </span>
             ))}
           >
