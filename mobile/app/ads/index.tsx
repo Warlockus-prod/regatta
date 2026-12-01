@@ -1,65 +1,74 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { VoxAds } from '../../modules/vox-ads';
-import { VoxPrebid } from '../../modules/vox-prebid';
-import { sdkAvailable } from '../../src/ads/AdSlot';
-import { AD_FORMATS, AD_FORMAT_ROUTES } from '../../src/ads/formats';
-import { AD_SDKS, setAdSdk, useAdSdk } from '../../src/ads/sdk';
+import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { SHOWCASE_SCENES } from '../../src/ads/showcase/scenes';
+import { useShowcaseText } from '../../src/ads/showcase/text';
 import { useAdsText } from '../../src/ads/strings';
-import { Card, Screen, Text } from '../../src/design-system/components';
+import { ListRow, Screen, Text } from '../../src/design-system/components';
 import { colors, radii, spacing } from '../../src/design-system/tokens';
+import { useI18n } from '../../src/i18n/context';
+
+const HERO = require('../../assets/ads/marina-sunset.jpg');
 
 /**
- * Settings -> Ads. SDK switch (VOX SDK 1 / VOX SDK 2) and the list of ad
- * formats; each opens a simulated app screen with real requests through the
- * selected SDK. "In-game" is the bundled 3D yacht scene.
+ * Settings -> Ads: the showcase. Eight scenes of the app, each with one ad format where
+ * it would live; no ids or SDK details on screen (a long press on an «Ad» mark opens
+ * them). The technical format catalogue stays one row below. This screen sends no ad
+ * request: requests go out only from an open scene.
  */
-export default function AdsFormatsScreen() {
-  const text = useAdsText();
-  const sdk = useAdSdk();
-  const version = sdk === 'vox1' ? VoxAds?.sdkVersion : VoxPrebid?.sdkVersion;
+export default function AdsShowcaseScreen() {
+  const text = useShowcaseText();
+  const adsText = useAdsText();
+  const { tl } = useI18n();
+  const { width } = useWindowDimensions();
+  const cardWidth = Math.floor((width - spacing.lg * 2 - spacing.md) / 2);
+  const thumbHeight = Math.round((cardWidth * 3) / 4);
   return (
     <Screen>
-      <Stack.Screen options={{ title: text.title }} />
+      <Stack.Screen options={{ title: adsText.title }} />
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Card style={styles.intro}>
-          <View style={styles.switch} accessibilityRole="tablist" accessibilityLabel={text.sdkLabel}>
-            {AD_SDKS.map((id) => (
-              <Pressable
-                key={id}
-                onPress={() => setAdSdk(id)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: sdk === id }}
-                style={[styles.switchItem, sdk === id && styles.switchItemActive]}
-              >
-                <Text variant="subtitle" style={sdk === id ? styles.switchTextActive : styles.switchText}>
-                  {id === 'vox1' ? 'VOX SDK 1' : 'VOX SDK 2'}
-                </Text>
-              </Pressable>
-            ))}
+        <View style={styles.hero}>
+          <Image source={HERO} style={[styles.heroImage, { width: width - spacing.lg * 2 }]} resizeMode="cover" accessibilityIgnoresInvertColors />
+          <LinearGradient colors={['rgba(10, 22, 40, 0)', 'rgba(10, 22, 40, 0.72)']} style={styles.heroShade} />
+          <View style={styles.heroText}>
+            <Text variant="eyebrow" style={styles.heroEyebrow}>{text.hub.eyebrow.toUpperCase()}</Text>
+            <Text variant="title" style={styles.heroTitle}>{text.hub.title}</Text>
           </View>
-          {version ? <Text variant="caption" style={styles.secondary}>{version}</Text> : null}
-          <Text variant="caption" style={styles.secondary}>{sdk === 'vox1' ? text.intro : text.sdk2Note}</Text>
-          {sdkAvailable(sdk) ? null : <Text variant="caption" style={styles.warning}>{text.unavailable}</Text>}
-        </Card>
+        </View>
+        <Text variant="body" style={styles.intro}>{text.hub.intro}</Text>
 
-        <Text variant="muted" style={styles.sectionLabel}>{text.formatsLabel.toUpperCase()}</Text>
-        <View style={styles.list}>
-          {AD_FORMATS.map((format) => (
-            <Card
-              key={format}
-              onPress={() => router.push(AD_FORMAT_ROUTES[format])}
-              accessibilityLabel={text.formats[format].title}
-            >
-              <View style={styles.row}>
-                <View style={styles.rowText}>
-                  <Text variant="subtitle">{text.formats[format].title}</Text>
-                  <Text variant="caption" style={styles.secondary}>{text.formats[format].hint}</Text>
+        <View style={styles.grid}>
+          {SHOWCASE_SCENES.map((scene) => {
+            const title = tl(scene.title);
+            const format = tl(scene.format);
+            return (
+              <Pressable
+                key={scene.id}
+                onPress={() => router.push(scene.route)}
+                accessibilityRole="button"
+                accessibilityLabel={title}
+                accessibilityHint={format}
+                style={({ pressed }) => [styles.card, { width: cardWidth }, pressed && styles.pressed]}
+              >
+                <View style={[styles.thumb, { height: thumbHeight }, scene.fit === 'contain' && styles.thumbPaper]}>
+                  <Image
+                    source={scene.image}
+                    style={{ width: cardWidth, height: scene.fit === 'contain' ? thumbHeight - spacing.sm * 2 : thumbHeight }}
+                    resizeMode={scene.fit}
+                    accessibilityIgnoresInvertColors
+                  />
                 </View>
-                <Text variant="accent" style={styles.chevron}>{'>'}</Text>
-              </View>
-            </Card>
-          ))}
+                <View style={styles.cardText}>
+                  <Text variant="subtitle" style={styles.cardTitle}>{title}</Text>
+                  <Text variant="caption" style={styles.secondary}>{format}</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <View style={styles.catalog}>
+          <ListRow title={text.hub.catalog} caption={text.hub.catalogHint} onPress={() => router.push('/ads/formats')} noBorder />
         </View>
       </ScrollView>
     </Screen>
@@ -69,58 +78,78 @@ export default function AdsFormatsScreen() {
 const styles = StyleSheet.create({
   scroll: {
     padding: spacing.lg,
+    gap: spacing.lg,
     paddingBottom: spacing.xxl,
   },
-  intro: {
-    gap: spacing.sm,
+  hero: {
+    height: 220,
+    borderRadius: radii.photo,
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
+    backgroundColor: colors.waterDark,
   },
-  switch: {
-    flexDirection: 'row',
+  heroImage: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    height: 220,
+  },
+  heroShade: {
+    ...StyleSheet.absoluteFillObject,
+    top: '35%',
+  },
+  heroText: {
+    padding: spacing.lg,
     gap: spacing.xs,
-    padding: spacing.xs,
-    borderRadius: radii.control,
-    backgroundColor: colors.bgSecondary,
   },
-  switchItem: {
-    flex: 1,
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radii.md,
+  heroEyebrow: {
+    color: colors.onPhoto,
+    letterSpacing: 1.2,
   },
-  switchItemActive: {
-    backgroundColor: colors.accentCyan,
+  heroTitle: {
+    color: colors.onPhoto,
   },
-  switchText: {
+  intro: {
     color: colors.textSecondary,
   },
-  switchTextActive: {
-    color: colors.bgPrimary,
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+  },
+  card: {
+    borderRadius: radii.card,
+    overflow: 'hidden',
+    backgroundColor: colors.bgCard,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderCyanFaint,
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  thumb: {
+    overflow: 'hidden',
+    backgroundColor: colors.waterLight,
+  },
+  thumbPaper: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.sand,
+  },
+  cardText: {
+    padding: spacing.md,
+    gap: 2,
+  },
+  cardTitle: {
+    fontSize: 16,
+    lineHeight: 21,
   },
   secondary: {
     color: colors.textSecondary,
   },
-  warning: {
-    color: colors.warning,
-  },
-  sectionLabel: {
-    letterSpacing: 1,
-    marginTop: spacing.xl,
-    marginBottom: spacing.sm,
-  },
-  list: {
-    gap: spacing.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  rowText: {
-    flex: 1,
-    gap: 2,
-  },
-  chevron: {
-    fontSize: 18,
+  catalog: {
+    borderRadius: radii.lg,
+    overflow: 'hidden',
+    backgroundColor: colors.bgCard,
   },
 });

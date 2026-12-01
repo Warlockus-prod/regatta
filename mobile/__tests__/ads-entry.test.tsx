@@ -19,10 +19,12 @@ jest.mock("expo-router", () => ({
 }));
 import { fireEvent, render } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import AdsFormats from "../app/ads";
+import AdsShowcase from "../app/ads";
+import AdsFormats from "../app/ads/formats";
 import AdsInGame from "../app/ads/in-game";
 import { statusFromFailure } from "../src/ads/AdSlot";
 import { AD_FORMATS, AD_FORMAT_ROUTES } from "../src/ads/formats";
+import { SHOWCASE_SCENES } from "../src/ads/showcase/scenes";
 import { VOX_PLACEMENTS, placement } from "../src/ads/vox-placements";
 import { showsMainNavigation } from "../src/navigation/visibility";
 import { sailingNativeDestination } from "../src/navigation/sailing-entry";
@@ -47,8 +49,30 @@ it("lists every ad format and opens its screen", () => {
     fireEvent.press(view.getByRole("button", { name: title }));
     expect(mockPush).toHaveBeenCalledWith(AD_FORMAT_ROUTES[format]);
   }
-  // Jest has no native VOX module: the hub says so instead of pretending to load ads.
+  // Jest has no native VOX module: the catalogue says so instead of pretending to load ads.
   expect(view.getByText(/not in this build/)).toBeTruthy();
+});
+
+it("opens every showcase scene from the hub and keeps ids off it", () => {
+  const fs = require("fs") as typeof import("fs");
+  const path = require("path") as typeof import("path");
+  const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
+  const view = render(<SafeAreaProvider initialMetrics={metrics}><AdsShowcase /></SafeAreaProvider>);
+  expect(SHOWCASE_SCENES).toHaveLength(8);
+  for (const scene of SHOWCASE_SCENES) {
+    mockPush.mockClear();
+    fireEvent.press(view.getByRole("button", { name: scene.title.en }));
+    expect(mockPush).toHaveBeenCalledWith(scene.route);
+    // Every scene route is a real screen file.
+    expect(fs.existsSync(path.resolve(__dirname, "..", `app${String(scene.route)}.tsx`))).toBe(true);
+  }
+  mockPush.mockClear();
+  fireEvent.press(view.getByText("Format catalogue"));
+  expect(mockPush).toHaveBeenCalledWith("/ads/formats");
+  // The showcase is for screenshots: no place id, SDK name or endpoint on it.
+  const json = JSON.stringify(view.toJSON());
+  for (const p of VOX_PLACEMENTS) expect(json).not.toContain(p.placeId);
+  expect(json).not.toMatch(/VOX SDK|ssp\.hybrid|getad/);
 });
 
 it("maps the bridge's no-fill answer apart from real errors", () => {

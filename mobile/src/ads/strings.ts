@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useI18n } from '../i18n/context';
 
-/** Seven-language copy for the Ads formats demo (Settings -> Ads). */
+/** Seven-language copy for the Ads section (Settings -> Ads): the format catalogue and the shared ad words. */
 export function useAdsText() {
   const { tl } = useI18n();
   return useMemo(
@@ -26,13 +26,13 @@ export function useAdsText() {
         it: 'Il modulo nativo VOX non è in questa build (Android o Expo Go). Gli spazi mostrano solo il layout.',
       }),
       settingsHint: tl({
-        ru: 'Форматы рекламы VOX SDK 1: баннеры, полноэкранная, видео с наградой, видео, нативная, MRAID-игра, в игре',
-        en: 'VOX SDK 1 ad formats: banners, interstitial, rewarded, video, native, MRAID game, in-game',
-        pl: 'Formaty reklam VOX SDK 1: banery, pełnoekranowa, wideo z nagrodą, wideo, natywna, gra MRAID, w grze',
-        es: 'Formatos de anuncios de VOX SDK 1: banners, intersticial, con recompensa, vídeo, nativo, juego MRAID, en el juego',
-        fr: 'Formats publicitaires VOX SDK 1 : bannières, interstitiel, récompensé, vidéo, natif, jeu MRAID, en jeu',
-        de: 'VOX-SDK-1-Werbeformate: Banner, Interstitial, Rewarded, Video, Native, MRAID-Spiel, In-Game',
-        it: 'Formati pubblicitari VOX SDK 1: banner, interstitial, con premio, video, nativo, gioco MRAID, nel gioco',
+        ru: 'Витрина: восемь экранов приложения с рекламой',
+        en: 'Showcase: eight app screens with ads',
+        pl: 'Witryna: osiem ekranów aplikacji z reklamami',
+        es: 'Escaparate: ocho pantallas de la app con anuncios',
+        fr: "Vitrine : huit écrans de l'app avec publicités",
+        de: 'Schaufenster: acht App-Bildschirme mit Werbung',
+        it: "Vetrina: otto schermate dell'app con pubblicità",
       }),
       formatsLabel: tl({ ru: 'Форматы', en: 'Formats', pl: 'Formaty', es: 'Formatos', fr: 'Formats', de: 'Formate', it: 'Formati' }),
       formats: {

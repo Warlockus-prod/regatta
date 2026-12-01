@@ -4,10 +4,16 @@ Authoritative "how the mobile app is built and where every screen/element lives"
 reference. Current mobile learning slice: 2026-10-15, `codex/learning-modules`.
 Actual distribution state belongs to `BUILDS.md`.
 
-## Ads: formats demo on VOX SDK 1 and VOX SDK 2
+## Ads: showcase and formats demo on VOX SDK 1 and VOX SDK 2
 
-Settings -> Ads is a native list of ad formats with an SDK switch (owner
-requests 2026-10-30). Test build only: ads exist nowhere else in the app, and
+Settings -> Ads opens the showcase (owner 2026-12-01): eight scenes of the
+app, each with one format where it would live, for screenshots and demos.
+No place ids, SDK names or server answers on these screens: a slot shows only
+the «Ad» mark, a long press on it opens the technical sheet (SDK switch,
+request panel, technical mode, format catalogue), and when the server returns
+no ad the place shows one of our own ads of the same size. The technical list
+of formats with an SDK switch (owner requests 2026-10-30) is now the format
+catalogue `/ads/formats`. Test build only: ads exist nowhere else in the app, and
 `mobile/__tests__/ads-entry.test.tsx` fails if any file outside `app/ads`,
 `src/ads`, `modules/vox-*` or `plugins/with-vox-*` imports an ad bridge.
 
@@ -18,14 +24,24 @@ requests 2026-10-30). Test build only: ads exist nowhere else in the app, and
 
 Details, SDK limits and release prerequisites: `ads-lab.md`.
 
-- `mobile/app/ads/index.tsx` - format list (display, interstitial, rewarded, video, native, MRAID game, in-game) and SDK status.
+- `mobile/app/ads/index.tsx` - showcase hub: photo header and eight scene cards (`src/ads/showcase/scenes.ts`), a row to the format catalogue. Sends no ad request.
+- `mobile/app/ads/weather.tsx` - scene "Weather on the water": live wind, waves and current from `/api/weather` for a spot chosen by the phone's time zone (no location permission; `?spot=` from the map), skipper's tip, 300x250 in the feed and 320x50 pinned at the bottom.
+- `mobile/app/ads/marinas.tsx` - scene "Marinas on the map": Europe map with nine spots, the card of the chosen one with live wind, season and a 320x50 banner.
+- `mobile/app/ads/anatomy.tsx` - scene "Parts of a yacht": side drawing with ten numbered parts (names and descriptions from `src/data/anatomy.ts`, points from `src/data/anatomy-visuals.generated.ts`) and a 16:9 video in the article.
+- `mobile/app/ads/resorts.tsx` - scene "Where to sail": sailing areas by month on map tiles, a native ad as the second card.
+- `mobile/app/ads/boats.tsx` - scene "Boat tour": stories of four boat types, the third page is a 300x600 ad.
+- `mobile/app/ads/finish.tsx` - scene "Race finish": a three-race series; a rewarded video unlocks the tactician's tip, "Next race" may show the full-screen ad and goes on without one.
+- `mobile/app/ads/mini-game.tsx` - scene "Mini game": tactics article with the MRAID game 300x600.
+- `mobile/app/ads/formats.tsx` - format catalogue (display, interstitial, rewarded, video, native, MRAID game, in-game) with the SDK switch and status; the technical screens below show ids and answers as before.
 - `mobile/app/ads/display.tsx` - swipe pager of simulated screens: anchored 320x50, in-content 300x250, in-feed 320x480, half page 300x600, tablet 728x90; each page requests once when first shown.
 - `mobile/app/ads/interstitial.tsx` - race-finish screen, "Next race" calls `VoxAds.showFullScreen`.
-- `mobile/app/ads/rewarded.tsx` - opt-in offer, full-screen VAST 9:16, reward granted by a 15 s app timer (SDK 1 has no completion callback; closing earlier forfeits).
+- `mobile/app/ads/rewarded.tsx` - opt-in offer, full-screen VAST 9:16 (`src/ads/RewardedPlayer.tsx`), the reward only after the SDK's completion event (VOX SDK 1.4.0); a 15 s countdown runs while it plays, closing earlier forfeits.
 - `mobile/app/ads/video.tsx` - in-article VAST 16:9 and 9:16.
 - `mobile/app/ads/mraid-game.tsx` - MRAID game: a 300x600 inline slot (placement `mraidGame`, the moderated 300x600 place) in an article; a tap expands the creative to full screen (VOX SDK 1.4.3 stretches Hybrid's fixed frames), the creative is a short regatta round a buoy with an end card. Creative source: `~/App/sdk_hybrid/vox-sdk-2/rich-media/mraid-regatta/`.
 - `mobile/app/ads/in-game.tsx` - the installed sailing package at `/ads` (3D yacht, three local test boards); Back returns to the format list.
-- `mobile/src/ads/AdSlot.tsx` - inline slot (label, native view, real-size frame on no fill) and `RequestPanel` (endpoint, placeId, status, ms, retry, and with VOX SDK 1.4.4 the SSP answer from `src/ads/ad-info.ts`: code, winning adId, network, size, bidId, seance, app id, page, SDK).
+- `mobile/src/ads/showcase/` - the showcase layer: `AdMark.tsx` («Ad» mark, long press), `TechSheet.tsx` (bottom sheet with the technical side of a scene), `tech-mode.ts` (in memory, off on every start), `HouseAd.tsx` (our own ad for an empty place: strip, card, wide or tall by the place size; opens the course, the race or the spots), `NativeAdCard.tsx` (native ad drawn as a feed card), `EuropeMap.tsx` + `europe-map.generated.ts` (land outline from Natural Earth via `mobile/scripts/build-europe-map.py`, same projection in `project()`), `Compass.tsx`, `useSpotWeather.ts`, `text.ts` (shared copy and `pickTree`), `scenes.ts` and `content/*.ts` (seven-language copy and data of each scene; spots, resorts, boats, finish, geo helpers). Photos: `mobile/assets/ads/` (own gallery, Göcek and Fethiye).
+- `mobile/src/ads/SdkSwitch.tsx` - VOX SDK 1 / 2 switch shared by the catalogue and the technical sheet; `useNativeAd.ts` - native ad load, release and click; `RewardedPlayer.tsx` - the full-screen VAST rewarded player shared by `rewarded.tsx` and the finish scene.
+- `mobile/src/ads/AdSlot.tsx` - inline slot (technical variant: label, native view, real-size frame on no fill; showcase variant: «Ad» mark, our own ad on no fill, request panel only in technical mode) and `RequestPanel` (endpoint, placeId, status, ms, retry, and with VOX SDK 1.4.4 the SSP answer from `src/ads/ad-info.ts`: code, winning adId, network, size, bidId, seance, app id, page, SDK).
 - `mobile/src/ads/sdk.ts` - SDK switch (in memory, opens on SDK 1), Prebid Server URL and account, configID `wtr-<placement key>`, lazy Prebid start.
 - `mobile/modules/vox-prebid/` - local Expo module for VOX SDK 2: `VoxPrebidModule.swift` (start with an explicit status URL, interstitial, rewarded with the SDK reward event), `VoxPrebidBannerView.swift` (banner / outstream video, stops refresh off screen).
 - `mobile/src/ads/full-screen.ts` - full-screen ad order: the 1080x1920 place, then the 320x480 place; both requests name the app.
@@ -34,7 +50,7 @@ Details, SDK limits and release prerequisites: `ads-lab.md`.
 - `mobile/modules/vox-ads/` - local Expo module: `VoxAdsModule.swift` (interstitial, `browser(pageUrl:language:)`), `VoxAdView.swift` (banner / VAST view, sends nothing without `pageUrl` or `language`, HTTP 204 reported as `no-fill`; off screen it stops web creatives and detaches video players, because SDK 1.2.3 otherwise keeps them alive), `index.ts` (null when the native module is absent: Android, Expo Go, Jest).
 - `mobile/plugins/with-vox-sdk.js` - adds `pod 'VOXSDK'` from the private GitHub repository pinned to a commit (`VOX_SDK_IOS_PATH` = local checkout for testing unpushed SDK fixes); `with-min-pod-deployment-target.js` - raises pod targets below iOS 15.1 (Xcode 27 rejects them).
 - `mobile/src/navigation/visibility.ts` - all `/ads` routes hide the tab bar.
-- `mobile/__tests__/ads-entry.test.tsx` - in-game route and recovery, format list navigation, no-fill mapping, placement table; `ads-app-identity.test.tsx` - the identity equals the bundle id, and it and the app's language reach every format; `screens/settings.test.tsx` - Settings entry reaches `/ads`.
+- `mobile/__tests__/ads-entry.test.tsx` - in-game route and recovery, showcase hub (every scene opens and has a screen file, no ids on the hub), format catalogue navigation, no-fill mapping, placement table; `ads-showcase.test.tsx` - seven languages and typography of all showcase copy, spot by time zone and no location permission, wind and coordinate formats, map projection, weather scene with our own ads, ids only behind the long press or in technical mode, marina pins, anatomy parts, the finish series without an SDK; `ads-app-identity.test.tsx` - the identity equals the bundle id, and it and the app's language reach every format; `screens/settings.test.tsx` - Settings entry reaches `/ads`.
 
 `mobile/scripts/offline-sailing/entry.tsx` still dispatches the web `/ads`
 route to the local 3D lab; shared scene/camera code is mapped in the root

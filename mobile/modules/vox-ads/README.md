@@ -8,7 +8,8 @@ screen. "VOX SDK 2" is the planned Prebid-based SDK and is not part of this.
 
 | Path | What |
 |---|---|
-| `mobile/app/ads/*.tsx` | Format list and one simulated screen per format (display, interstitial, rewarded, video, in-game) |
+| `mobile/app/ads/index.tsx` | Showcase: eight app scenes with ads, no technical data on screen (`mobile/src/ads/showcase/`) |
+| `mobile/app/ads/formats.tsx` and the format screens | Format catalogue and one simulated screen per format (display, interstitial, rewarded, video, native, MRAID game, in-game) |
 | `mobile/app/settings.tsx` | "Ads" entry, the only way into `/ads` |
 | `mobile/src/ads/` | `AdSlot` + `RequestPanel` (with `ad-info.ts`: the SSP answer lines from `VoxAds.lastAdInfo`, VOX SDK 1.4.4), copy, format routes, place IDs, endpoint and the app's identity `VOX_APP_PAGE_URL` |
 | `mobile/modules/vox-ads/index.ts` | JS API: `VoxAds` (null when the native module is absent), `VoxAdView` |
@@ -18,7 +19,8 @@ screen. "VOX SDK 2" is the planned Prebid-based SDK and is not part of this.
 
 ## Flow
 
-1. Settings -> Ads opens the format list `/ads`. No ad request happens before a format screen opens.
+1. Settings -> Ads opens the showcase `/ads`. No ad request happens before a scene or a format screen opens.
+   In a scene a long press on the «Ad» mark shows the SDK, the place id and the answer.
 2. `VoxAdView` gets `placeId` + `kind` + `pageUrl` + `language`, waits for a non-zero
    width, then calls `VOXAds.createBanner` (banner) or `VOXAds.createVASTVideo` (video).
 3. The banner's real height is sent back in `onAdLoaded`; the JS slot resizes. A video view
