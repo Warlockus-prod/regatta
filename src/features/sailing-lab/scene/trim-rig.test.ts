@@ -9,9 +9,13 @@ describe("the same trim geometry in 2D and 3D", () => {
     const model = new THREE.Group(), overlay = createTrimRig(model);
     for (const yaw of [-85, -45, 0, 45, 85]) for (const rise of [0, 6, 12]) {
       overlay.update({ pose: { yaw, rise }, traveler: 0, slack: 0, vangSlack: 1 });
-      const vang = model.getObjectByName("Teaching_SoftVang") as THREE.LineSegments;
-      const vertices = vang.geometry.getAttribute("position");
-      for (let i = 0; i < vertices.count; i++) expect(vertices.getY(i)).toBeGreaterThan(2.18);
+      const vang = model.getObjectByName("Teaching_SoftVang") as THREE.Mesh<THREE.InstancedBufferGeometry>;
+      const count = vang.geometry.instanceCount;
+      expect(count).toBeGreaterThan(0);
+      for (const name of ["instanceStart", "instanceEnd"]) {
+        const vertices = vang.geometry.getAttribute(name);
+        for (let i = 0; i < count; i++) expect(vertices.getY(i)).toBeGreaterThan(2.18);
+      }
     }
     overlay.dispose();
     expect(model.children).toHaveLength(0);

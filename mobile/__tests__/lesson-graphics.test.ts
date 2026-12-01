@@ -12,6 +12,8 @@ const fixture = (id: SceneId, state: SceneState, theme: GraphicTheme) =>
   readFileSync(join(__dirname, 'fixtures', 'codex-graphics', `${id}-${state + 1}-${theme}.svg`), 'utf8').trim();
 
 const states: SceneState[] = [0, 1, 2];
+/** The sails the kit did not draw (audit 2026-11-28: a lesson boat had no sail); the rest is the kit's. */
+const withoutSails = (svg: string) => svg.replace(/<g class="sails">.*?<\/g>/g, '');
 const themes: GraphicTheme[] = ['paper', 'instrument'];
 
 describe('Codex drawings port', () => {
@@ -20,7 +22,7 @@ describe('Codex drawings port', () => {
   });
 
   it.each(themes)('wind-direction matches the kit export with the kit boom (%s)', (theme) => {
-    for (const s of states) expect(renderScene('wind-direction', s, theme, { boom: 24 })).toBe(fixture('wind-direction', s, theme));
+    for (const s of states) expect(withoutSails(renderScene('wind-direction', s, theme, { boom: 24 }))).toBe(fixture('wind-direction', s, theme));
   });
 
   // The kit's boom is 24 degrees to starboard in every state. With the wind
@@ -40,10 +42,15 @@ describe('Codex drawings port', () => {
     expect(boomEnd(renderScene('wind-direction', 1, 'paper'))!.x).toBeLessThan(0);
     expect(boomEnd(renderScene('wind-direction', 2, 'paper'))!.x).toBeLessThan(0);
     for (const s of states) {
-      const ours = renderScene('wind-direction', s, 'paper').replace(/<path d="M0 0L[^"]+"/, '<path d="BOOM"');
+      const ours = withoutSails(renderScene('wind-direction', s, 'paper')).replace(/<path d="M0 0L[^"]+"/, '<path d="BOOM"');
       const kit = fixture('wind-direction', s, 'paper').replace(/<path d="M0 0L[^"]+"/, '<path d="BOOM"');
       expect(ours).toBe(kit);
     }
+  });
+
+  it('the top-view boat carries its sails, on the leeward side of the boom', () => {
+    for (const s of states) expect(renderScene('wind-direction', s, 'paper')).toContain('<g class="sails">');
+    for (const s of states) expect(renderScene('points-of-sail', s, 'paper')).toContain('<g class="sails">');
   });
 
   it('draws only strokes, numbers and shapes: no words to translate, no remote references', () => {

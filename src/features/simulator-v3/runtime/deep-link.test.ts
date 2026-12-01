@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveTrainerDeepLink, readTrainerCameraFromSearch, readTrainerSetupFromSearch, resolveWindObservationEntry } from './deep-link';
+import { resolveTrainerDeepLink, readTrainerCameraFromSearch, readTrainerHighlightFromSearch, readTrainerSetupFromSearch, resolveWindObservationEntry } from './deep-link';
 import { DRILLS, SCENARIO_PRESETS } from './scenario-presets';
 
 // ---------------------------------------------------------------------------
@@ -73,7 +73,14 @@ describe("first wind observation entry", () => {
     for (const value of ["", " ", "-1", "181", "NaN", "Infinity", "private-angle"]) expect(readTrainerSetupFromSearch("?twa=" + value)).toBeNull();
   });
   it("opens the boat on a named camera view and ignores anything else", () => {
-    for (const view of ["whole", "sails", "main", "jib", "stern", "deck"]) expect(readTrainerCameraFromSearch("?twa=90&camera=" + view)).toBe(view);
-    for (const search of ["", "?camera=", "?camera=mainsheet", "?camera=top", "?camera=WHOLE"]) expect(readTrainerCameraFromSearch(search)).toBeNull();
+    // The lesson pictures also open the mainsheet tackle, the wind-fixed views and the deck gear close-ups.
+    for (const view of ["whole", "sails", "main", "jib", "stern", "deck", "mainsheet", "course", "turn", "chart", "lead", "winch", "boom", "vang", "helm"]) expect(readTrainerCameraFromSearch("?twa=90&camera=" + view)).toBe(view);
+    for (const search of ["", "?camera=", "?camera=top", "?camera=WHOLE"]) expect(readTrainerCameraFromSearch(search)).toBeNull();
+  });
+  it("rings at most three known details of the boat for a lesson picture", () => {
+    expect(readTrainerHighlightFromSearch("?highlight=winch,clutch")).toEqual(["winch", "clutch"]);
+    expect(readTrainerHighlightFromSearch("?highlight=winch,keel,halyard,telltales,wheel")).toEqual(["winch", "halyard", "telltales"]);
+    expect(readTrainerHighlightFromSearch("?highlight=vang,outhaul")).toEqual(["vang", "outhaul"]);
+    expect(readTrainerHighlightFromSearch("?twa=90")).toEqual([]);
   });
 });

@@ -1162,6 +1162,8 @@ export default function GamePage() {
     return raceSkillBars(measureRaceSkills({ samples: logSamplesRef.current, events: logEventsRef.current,
       course: { windwardMark: course.marks[0].pos, startLine: course.startLine }, targetKn: (twa) => targetSpeed(polar, twa),
       startedAt: startedAtRef.current ?? null }), skillBarScaleFor(setupContext.model));
+    // `results` marks a new finish: the logs it measures are refs, so they cannot be the trigger.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gameState, setupContext, setupRecords, results, windStrengthMul]);
   // M4-5: the medal course of the setup (class, level, wind). A metric class
   // has no thresholds before M5 step 10, so it shows no medal yet.

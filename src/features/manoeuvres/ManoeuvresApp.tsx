@@ -122,6 +122,7 @@ function criteriaLines(exercise: ManoeuvreExercise, tl: (t: typeof copy.title) =
   if (g.type === "turn") out.push(fill(tl(copy.criteria.turn), { deg: g.headingTol, v: g.maxSpeedKn, hold: g.hold }));
   if (g.type === "gates") out.push(tl(copy.criteria.gates));
   if (g.type === "station") out.push(fill(tl(copy.criteria.station), { s: g.seconds, r: g.radius }));
+  if (g.type === "course") out.push(tl(copy.criteria.course));
   out.push(fill(tl(exercise.track === "sail" ? copy.criteria.starsSail : copy.criteria.stars), { limit: c.timeLimit, par: c.parTime, gentle: c.gentleKn }));
   return out;
 }
@@ -143,7 +144,7 @@ function Briefing({ exercise, stars, onBack, onStart }: { exercise: ManoeuvreExe
         <p className={styles.text}>{tl(exercise.explain)}</p>
         <h2 className={styles.subTitle}>{tl(copy.criteriaLabel)}</h2>
         <ul className={styles.criteria}>{criteriaLines(exercise, tl).map(line => <li key={line}>{line}</li>)}</ul>
-        <p className={styles.meta}>{tl(copy.keys)}</p>
+        <p className={`${styles.meta} ${styles.keysHint}`}>{tl(exercise.track === "sail" ? copy.keysSail : copy.keys)}</p>
         <button type="button" className={styles.primary} onClick={onStart} data-testid="start">{tl(copy.start)}</button>
       </div>
     </div>
@@ -160,12 +161,24 @@ function readPalette(): Palette {
   };
 }
 
-interface Hud { speedKn: number; astern: boolean; throttle: number; distance: { value: number; unit: "m" | "deg" }; t: number; touches: number; wind: number; gate: number; station: number; hasLine: boolean; rudder: number; status: RunState["status"]; x: number; y: number; heading: number }
+/** The HUD's goal cell title: the gate, the mark and its side on a course, the circle, or plain "to target". */
+function targetLabel(exercise: ManoeuvreExercise, hud: Hud, tl: (t: typeof copy.title) => string): string {
+  const g = exercise.target;
+  if (g.type === "gates") return tl(copy.hud.gate);
+  if (g.type === "station") return tl(copy.hud.inCircle);
+  if (g.type === "course") {
+    const leg = g.legs[Math.min(hud.leg, g.legs.length - 1)];
+    return tl(leg.kind === "gate" ? copy.hud.gate : leg.side === "port" ? copy.hud.markPort : copy.hud.markStarboard);
+  }
+  return tl(copy.hud.target);
+}
+
+interface Hud { speedKn: number; astern: boolean; throttle: number; distance: { value: number; unit: "m" | "deg" }; t: number; touches: number; wind: number; gate: number; station: number; leg: number; hasLine: boolean; rudder: number; status: RunState["status"]; x: number; y: number; heading: number }
 const hudOf = (exercise: ManoeuvreExercise, run: RunState, input: RunInput): Hud => ({
   speedKn: run.speedKn, throttle: input.throttle,
   // "Astern" only for real sternway, not for a boat drifting sideways.
   astern: !!run.harbour && run.harbour.u < -0.05 && Math.abs(run.harbour.u) >= Math.abs(run.harbour.v), distance: targetDistance(exercise, run), t: run.t, touches: contactsOf(run).length,
-  wind: windAt(exercise, run.t).speed, gate: run.progress.gate, station: run.progress.station, hasLine: (run.harbour?.lines.length ?? 0) > 0,
+  wind: windAt(exercise, run.t).speed, gate: run.progress.gate, station: run.progress.station, leg: run.progress.leg, hasLine: (run.harbour?.lines.length ?? 0) > 0,
   rudder: input.helm, status: run.status, x: run.pose.x, y: run.pose.y, heading: run.pose.heading,
 });
 
@@ -319,9 +332,10 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
           <div><dt>{tl(copy.hud.speed)}</dt><dd data-testid="hud-speed">{knotsText(lang, Math.abs(hud.speedKn))}{hud.astern ? ` ${tl(copy.hud.astern)}` : ""}</dd></div>
           <div><dt>{sail ? tl(copy.hud.sheets) : tl(copy.hud.throttle)}</dt><dd>{sail ? tl(sheets === "trim" ? copy.sheets.trim : copy.sheets.ease) : throttleName}</dd></div>
           <div><dt>{tl(copy.hud.wind)}</dt><dd>{knotsText(lang, hud.wind)}</dd></div>
-          <div><dt>{exercise.target.type === "gates" ? tl(copy.hud.gate) : exercise.target.type === "station" ? tl(copy.hud.inCircle) : tl(copy.hud.target)}</dt>
+          <div><dt>{targetLabel(exercise, hud, tl)}</dt>
             <dd data-testid="hud-target">{exercise.target.type === "gates" ? `${Math.min(hud.gate + 1, exercise.target.gates.length)}/${exercise.target.gates.length}, ${distance}`
-              : exercise.target.type === "station" ? `${Math.floor(hud.station)}/${exercise.target.seconds} s` : distance}</dd></div>
+              : exercise.target.type === "course" ? `${Math.min(hud.leg + 1, exercise.target.legs.length)}/${exercise.target.legs.length}, ${distance}`
+                : exercise.target.type === "station" ? `${Math.floor(hud.station)}/${exercise.target.seconds} s` : distance}</dd></div>
           <div><dt>{tl(copy.hud.time)}</dt><dd>{clock(hud.t)} / {clock(exercise.criteria.timeLimit)}</dd></div>
           <div><dt>{tl(copy.hud.touches)}</dt><dd>{hud.touches}</dd></div>
         </dl>
@@ -329,13 +343,19 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
         {result ? <ResultPanel exercise={exercise} result={result.score} saved={result.saved} tl={tl}
           onRetry={restart} onNext={nextOpen ? () => onNext(next!.id) : undefined} onBack={onBack} />
           : <div className={styles.dock}>
+            {/* One helm: hold an arrow to turn the wheel; the rudder angle sits under them and a tap
+                on it puts the rudder amidships. A separate bar, arrows and a "midships" button read as
+                three ways to steer (audit 2026-11-28, finding 11). */}
             <div className={styles.steer}>
-              <p className={styles.readout}>{tl(copy.steer.rudder)} {Math.abs(rudderDeg)}°{rudderDeg ? ` ${tl(rudderDeg < 0 ? copy.steer.left : copy.steer.right)}` : ""}</p>
-              <div className={styles.rudderBar} aria-hidden="true"><span style={{ left: `${50 + hud.rudder * 50}%` }} /></div>
               <div className={styles.steerRow}>
-                <button type="button" className={styles.control} aria-label={tl(copy.steer.port)} data-testid="helm-port" {...holdSteer(-1)}>◀</button>
-                <button type="button" className={styles.control} onClick={() => { inputRef.current = { ...inputRef.current, helm: 0 }; }} data-testid="helm-centre">{tl(copy.steer.centre)}</button>
-                <button type="button" className={styles.control} aria-label={tl(copy.steer.starboard)} data-testid="helm-starboard" {...holdSteer(1)}>▶</button>
+                <button type="button" className={`${styles.control} ${styles.port}`} aria-label={tl(copy.steer.port)} data-testid="helm-port" {...holdSteer(-1)}>◀</button>
+                <button type="button" className={`${styles.control} ${styles.helm}`} onClick={() => { inputRef.current = { ...inputRef.current, helm: 0 }; }} data-testid="helm-centre"
+                  aria-label={`${tl(copy.steer.rudder)} ${Math.abs(rudderDeg)}°${rudderDeg ? ` ${tl(rudderDeg < 0 ? copy.steer.left : copy.steer.right)}` : ""}. ${tl(copy.steer.centre)}`}>
+                  <span className={styles.helmAngle}>{Math.abs(rudderDeg)}°{rudderDeg ? ` ${tl(rudderDeg < 0 ? copy.steer.left : copy.steer.right)}` : ""}</span>
+                  <span className={styles.rudderBar} aria-hidden="true"><span style={{ left: `${50 + hud.rudder * 50}%` }} /></span>
+                  <span className={styles.helmTap}>{tl(copy.steer.centre)}</span>
+                </button>
+                <button type="button" className={`${styles.control} ${styles.starboard}`} aria-label={tl(copy.steer.starboard)} data-testid="helm-starboard" {...holdSteer(1)}>▶</button>
               </div>
               {hud.hasLine && <button type="button" className={styles.control} data-testid="cast-off" onClick={() => { runRef.current = castOff(runRef.current, exercise.lines![0].id); }}>{tl(copy.castOff)}</button>}
             </div>
@@ -354,8 +374,8 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
         {!result && <div className={styles.toolRow}>
           <button type="button" className={styles.secondary} aria-expanded={hint} onClick={() => setHint(h => !h)}>{tl(hint ? copy.hintHide : copy.hintShow)}</button>
           <button type="button" className={styles.secondary} onClick={restart}>{tl(copy.restart)}</button>
-          {!plan2d && <button type="button" className={styles.secondary} data-testid="camera" onClick={() => setCameraMode(m => m === "harbour" ? "stern" : "harbour")}>
-            {tl(cameraMode === "harbour" ? copy.camera.toStern : copy.camera.toHarbour)}</button>}
+          {!plan2d && <button type="button" className={styles.secondary} data-testid="camera" onClick={() => setCameraMode(m => m === "harbour" ? "chase" : "harbour")}>
+            {tl(cameraMode === "harbour" ? copy.camera.toChase : copy.camera.toHarbour)}</button>}
         </div>}
         {!result && !plan2d && <p className={styles.meta}>{tl(copy.camera.hint)}</p>}
         {hint && !result && <p className={styles.hint}>{tl(exercise.hint)}</p>}

@@ -115,7 +115,7 @@ export default function OralTrainer() {
   return (
     <div>
       <h1 className="mb-1 text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-        🎓 {tp('Устный ответ', 'Answering out loud', 'Odpowiedź ustna')}
+        {tp('Устный ответ', 'Answering out loud', 'Odpowiedź ustna')}
       </h1>
       <p className="mb-5 text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
         {tp(
@@ -196,10 +196,10 @@ export default function OralTrainer() {
               : { background: 'var(--accent-cyan)', color: 'var(--accent-ink, #04222e)' }}
           >
             {recording
-              ? tp('🔴 Говори...', '🔴 Speak...', '🔴 Mów...')
+              ? tp('Говори...', 'Speak...', 'Mów...')
               : working
                 ? tp('Слушаю...', 'Listening...', 'Słucham...')
-                : tp('🎙 Держи и отвечай', '🎙 Hold and answer', '🎙 Trzymaj i odpowiadaj')}
+                : tp('Держи и отвечай', 'Hold and answer', 'Trzymaj i odpowiadaj')}
           </button>
 
           <p className="mt-2 text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>

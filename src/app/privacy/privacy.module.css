@@ -1,0 +1,9 @@
+/* The policy in the language of the page: page.tsx renders all seven, <html lang> picks one
+   (set by the server for the request, kept current by the language switcher). */
+:global(html:not([lang="ru"])) .ru,
+:global(html:not([lang="en"])) .en,
+:global(html:not([lang="pl"])) .pl,
+:global(html:not([lang="es"])) .es,
+:global(html:not([lang="fr"])) .fr,
+:global(html:not([lang="de"])) .de,
+:global(html:not([lang="it"])) .it { display: none; }

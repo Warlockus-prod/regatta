@@ -55,7 +55,6 @@ function props(): ComponentProps<typeof RaceCockpit> {
     autopilot: false, onAutopilot: vi.fn(), muted: true, onSound: vi.fn(), penalty: 0 };
 }
 const render = (p: ComponentProps<typeof RaceCockpit>) => { hooks.cursor = 0; return RaceCockpit(p); };
-const tabButton = (tree: ReactNode, index: number) => nodes(tree).filter(node => node.type === "nav").flatMap(nav => nodes(nav.props.children as ReactNode).filter(node => node.type === "button"))[index];
 beforeEach(() => { hooks.cursor = 0; hooks.slots = []; hooks.lang = "en"; vi.stubGlobal("React", React); });
 afterEach(() => { vi.unstubAllGlobals(); });
 

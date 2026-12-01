@@ -11,7 +11,7 @@ import { rivalIsFar } from "@/features/race-scene/quality";
 //   with its boom and jib, three draw calls and about 70 triangles.
 
 /** Nodes the yacht moves every frame (Yacht.tsx, trim-rig.ts): never merged. */
-export const DYNAMIC_PARTS: ReadonlySet<string> = new Set(["MainRig", "JibRig", "Rudder", "Teaching_MainTackle"]);
+export const DYNAMIC_PARTS: ReadonlySet<string> = new Set(["MainRig", "JibRig", "Rudder", "Teaching_MainTackle", "Rig_Sheets"]);
 
 export interface MergeItem {
   id: number;

@@ -34,22 +34,20 @@ export interface SternikCategory {
   ru: string;
   /** CSS color var name from globals.css, e.g. 'var(--cat-cyan)'. */
   color: string;
-  /** Emoji icon for cards/lists. */
-  icon: string;
 }
 
 export const STERNIK_CATEGORIES: SternikCategory[] = [
-  { id: 'przepisy', pl: 'Przepisy i prawo drogi', ru: 'Правила расхождения', color: 'var(--cat-cyan)', icon: '🚦' },
-  { id: 'sygnaly', pl: 'Sygnały dźwiękowe i światła', ru: 'Сигналы и огни', color: 'var(--cat-amber)', icon: '📢' },
-  { id: 'znaki', pl: 'Znaki nawigacyjne', ru: 'Навигационные знаки', color: 'var(--cat-green)', icon: '🚩' },
-  { id: 'budowa', pl: 'Budowa jachtu', ru: 'Устройство лодки', color: 'var(--cat-blue)', icon: '🛥️' },
-  { id: 'silniki', pl: 'Silniki', ru: 'Двигатели', color: 'var(--cat-orange)', icon: '⚙️' },
-  { id: 'manewry', pl: 'Manewrowanie i cumowanie', ru: 'Манёвры и швартовка', color: 'var(--cat-teal)', icon: '🧭' },
-  { id: 'locja', pl: 'Locja i nawigacja', ru: 'Лоция и навигация', color: 'var(--cat-purple)', icon: '🗺️' },
-  { id: 'meteo', pl: 'Meteorologia', ru: 'Метеорология', color: 'var(--cat-cyan)', icon: '🌤️' },
-  { id: 'ratownictwo', pl: 'Ratownictwo i pierwsza pomoc', ru: 'Спасание и первая помощь', color: 'var(--cat-red)', icon: '🛟' },
-  { id: 'srodowisko', pl: 'Ochrona środowiska', ru: 'Экология', color: 'var(--cat-green)', icon: '🌿' },
-  { id: 'prawo', pl: 'Patent i przepisy prawne', ru: 'Патент и закон', color: 'var(--cat-amber)', icon: '📜' },
+  { id: 'przepisy', pl: 'Przepisy i prawo drogi', ru: 'Правила расхождения', color: 'var(--cat-cyan)' },
+  { id: 'sygnaly', pl: 'Sygnały dźwiękowe i światła', ru: 'Сигналы и огни', color: 'var(--cat-amber)' },
+  { id: 'znaki', pl: 'Znaki nawigacyjne', ru: 'Навигационные знаки', color: 'var(--cat-green)' },
+  { id: 'budowa', pl: 'Budowa jachtu', ru: 'Устройство лодки', color: 'var(--cat-blue)' },
+  { id: 'silniki', pl: 'Silniki', ru: 'Двигатели', color: 'var(--cat-orange)' },
+  { id: 'manewry', pl: 'Manewrowanie i cumowanie', ru: 'Манёвры и швартовка', color: 'var(--cat-teal)' },
+  { id: 'locja', pl: 'Locja i nawigacja', ru: 'Лоция и навигация', color: 'var(--cat-purple)' },
+  { id: 'meteo', pl: 'Meteorologia', ru: 'Метеорология', color: 'var(--cat-cyan)' },
+  { id: 'ratownictwo', pl: 'Ratownictwo i pierwsza pomoc', ru: 'Спасание и первая помощь', color: 'var(--cat-red)' },
+  { id: 'srodowisko', pl: 'Ochrona środowiska', ru: 'Экология', color: 'var(--cat-green)' },
+  { id: 'prawo', pl: 'Patent i przepisy prawne', ru: 'Патент и закон', color: 'var(--cat-amber)' },
 ];
 
 export const STERNIK_CATEGORY_BY_ID: Record<SternikCatId, SternikCategory> = Object.fromEntries(

@@ -11,6 +11,15 @@ type VisualJournal = {
   miniMapValues: boolean[];
 };
 
+// Keyboard scrolls land at once in these cases. Chromium animates a keyboard
+// scroll and drops the animation when frames take about 170 ms, which is what
+// the race costs under SwiftShader (no GPU on the runner). Measured 2026-11-28:
+// End on the coach notice (5 px of overflow) was lost in 3 of 4 tries on the
+// base branch and on the audit branch alike, and 5 of 6 times on a bare page
+// that holds each frame 170 ms; at 60 ms frames, or with smooth scrolling off,
+// it landed every time. The assertion is unchanged: End must scroll the notice.
+test.use({ launchOptions: { args: ["--disable-smooth-scrolling"] } });
+
 test("saved Pro briefing keeps its mode and wind after current preferences change", async ({ page, context }) => {
   await context.addInitScript(() => {
     localStorage.setItem("regatta.lang.v1", "ru");

@@ -2,13 +2,13 @@ import Link from "next/link";
 import { UI_TERMS, destinations, type Language } from "@/lib/product/catalog";
 import { copy } from "@/lib/product/copy";
 import { appStoreUrl, trackAppStoreClick } from "@/lib/funnel";
-import { SCENE_STILL_SIZE, SCENE_STILL_WEB, hasMeaningfulStep, homeEntryCopy } from "@/lib/product/home-entry";
+import { HOME_PHOTO_SIZE, HOME_PHOTO_WEB, hasMeaningfulStep, homeEntryCopy } from "@/lib/product/home-entry";
 import { emptyLearningSnapshot, homeCopy, homeLearning, webStepEvidence, type LearningSnapshot } from "@/lib/product/learning";
 import styles from "./Home.module.css";
 
 /**
- * The website home (package 9, audit K1 and K2). One value line, a real frame
- * of the race scene and exactly ONE primary action: "Start from scratch" for a
+ * The website home (package 9, audit K1 and K2). One value line, the bay photo
+ * the app's Home shows too, and exactly ONE primary action: "Start from scratch" for a
  * new visitor, "Continue learning" only after a meaningful step (a passed
  * check, src/lib/product/home-entry.ts). "Go straight to a race" is a quieter
  * row; the radio and motorboat courses are separate quiet entrances below.
@@ -30,9 +30,8 @@ export function HomeView({ lang, snapshot, error, onRetry, raceHref }: { lang: L
         <p className={styles.lead}>{e.valueDetail[lang]}</p>
       </header>
       <figure className={styles.scene}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- one local still, no image optimizer JS on the home */}
-        <img src={SCENE_STILL_WEB} width={SCENE_STILL_SIZE.width} height={SCENE_STILL_SIZE.height} alt={e.sceneAlt[lang]} decoding="async" fetchPriority="high" />
-        <figcaption>{e.sceneCaption[lang]}</figcaption>
+        {/* eslint-disable-next-line @next/next/no-img-element -- one local photo, no image optimizer JS on the home */}
+        <img src={HOME_PHOTO_WEB} width={HOME_PHOTO_SIZE.width} height={HOME_PHOTO_SIZE.height} alt={e.photoAlt[lang]} decoding="async" fetchPriority="high" />
       </figure>
       <section className={styles.next} aria-label={copy.next[lang]} aria-busy={!snapshot && !error}>
         {!next ? <div role={error ? "alert" : "status"} className={styles.placeholder}>

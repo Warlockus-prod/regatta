@@ -195,7 +195,7 @@ export default function SrcTrainerPage() {
   return (
     <div id="radio-src-trainer">
       <h1 className="mb-1 text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-        ✅ {radioText(tl({ pl: 'Trening: oficjalna baza pytań SRC', ru: 'Тренажёр: официальная база вопросов SRC', en: 'Practice: official SRC question bank', es: 'Práctica: banco oficial de preguntas SRC', fr: 'Entraînement : banque officielle de questions SRC', de: 'Training: offizielle SRC-Fragenbank', it: 'Allenamento: banca ufficiale delle domande SRC' }))}
+        {radioText(tl({ pl: 'Pytania egzaminacyjne SRC: oficjalna baza', ru: 'Вопросы экзамена SRC: официальная база', en: 'SRC exam questions: the official bank', es: 'Preguntas del examen SRC: el banco oficial', fr: "Questions de l'examen SRC : la banque officielle", de: 'SRC-Prüfungsfragen: die offizielle Fragenbank', it: "Domande dell'esame SRC: la banca ufficiale" }))}
       </h1>
       <p className="mb-3 text-sm" style={{ color: 'var(--text-secondary)' }}>
         {radioText(tl({
@@ -210,7 +210,7 @@ export default function SrcTrainerPage() {
       </p>
 
       <div className="mb-4 rounded-xl px-4 py-3 text-xs leading-relaxed" style={{ background: 'rgba(255,210,74,0.08)', border: '1px solid rgba(255,210,74,0.3)', color: 'var(--text-secondary)' }}>
-        ⚠️ {radioText(tp(
+        {radioText(tp(
           'UKE не публикует ключа ответов. Наш ключ составлен и перекрёстно проверен автоматически (по ITU/SOLAS/GMDSS-источникам); спорные вопросы помечены. Это учебное пособие, а не официальный ключ.',
           'UKE publishes no answer key. Ours was authored and cross-verified automatically against ITU/SOLAS/GMDSS sources; uncertain items are flagged. A study aid, not an official key.',
           'UKE nie publikuje klucza odpowiedzi. Nasz klucz powstał i został niezależnie zweryfikowany automatycznie (źródła ITU/SOLAS/GMDSS); wątpliwe pytania są oznaczone. To pomoc naukowa, nie oficjalny klucz.',
@@ -280,7 +280,6 @@ export default function SrcTrainerPage() {
         <div className="rounded-2xl p-6 text-center" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}>
           {queue.length > 0 && idx >= queue.length ? (
             <>
-              <div className="text-3xl">🏁</div>
               <h2
                 ref={roundHeadingRef}
                 tabIndex={-1}
@@ -351,7 +350,7 @@ export default function SrcTrainerPage() {
             <span>{radioText(idx + 1)}/{radioText(queue.length)}</span>
             {current.confidence === 'unsure' && (
               <span title={radioText(tp('Ответ спорный - проверь в источниках', 'Uncertain key - double-check', 'Klucz wątpliwy - sprawdź w źródłach'))} style={{ color: 'var(--warning)' }}>
-                ⚠️ {radioText(tp('спорный ключ', 'uncertain key', 'wątpliwy klucz'))}
+                {radioText(tp('спорный ключ', 'uncertain key', 'wątpliwy klucz'))}
               </span>
             )}
             {mode !== 'exam' && <span className="ml-auto">{radioText(sessionOk)}/{radioText(sessionN)} ✓</span>}
@@ -402,7 +401,7 @@ export default function SrcTrainerPage() {
           {picked !== null && (
             <>
               {mode !== "exam" && <div role="status" aria-live="polite" className="mt-3 rounded-xl px-4 py-3 text-sm leading-relaxed" style={{ background: 'rgba(0,212,255,0.06)', border: '1px solid rgba(0,212,255,0.2)', color: 'var(--text-secondary)' }}>
-                {radioText(picked === current.correct ? '✅ ' : '❌ ')}<span>{examExplanationText(current, radioText)}</span>
+                {radioText(picked === current.correct ? '✓ ' : '✗ ')}<span>{examExplanationText(current, radioText)}</span>
                 <Link
                   href={theoryHrefForQuestion(current.id)}
                   className="mt-3 flex min-h-[44px] items-center font-semibold underline underline-offset-4"
@@ -427,10 +426,10 @@ export default function SrcTrainerPage() {
 
       <div className="mt-6 flex flex-wrap gap-2">
         <Link href="/radio/teoria" className="flex min-h-[44px] items-center rounded-xl px-4 text-sm" style={{ background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)' }}>
-          📻 {radioText(tp('Теория рации', 'Radio theory', 'Teoria radia'))}
+          {radioText(tp('Теория рации', 'Radio theory', 'Teoria radia'))}
         </Link>
         <Link href="/radio/symulator" className="flex min-h-[44px] items-center rounded-xl px-4 text-sm" style={{ background: 'var(--bg-card)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)' }}>
-          🎙️ {radioText(tp('Симулятор', 'Simulator', 'Symulator'))}
+          {radioText(tp('Симулятор', 'Simulator', 'Symulator'))}
         </Link>
       </div>
     </div>

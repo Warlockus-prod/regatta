@@ -491,7 +491,7 @@ export default function PhoneticDrill() {
   return (
     <div id="radio-phonetic">
       <h1 className="mb-1 text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-        <span aria-hidden>{'🔤 '}</span>{c('drillTitle')}
+        {c('drillTitle')}
       </h1>
       <p className="mb-4 max-w-3xl text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>{c('intro')}</p>
 

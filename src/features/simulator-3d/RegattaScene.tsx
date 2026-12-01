@@ -6,7 +6,7 @@ import { Yacht } from './Yacht';
 import { WindFlow } from "./ocean/WindFlow";
 import type { Venue } from '../../data/venues/venues';
 import type { YachtState } from './types';
-import { fitYachtCamera, type CameraView } from "./camera";
+import { fitYachtCamera, GEAR_VIEWS, type CameraView } from "./camera";
 import { StageCameraRig, StageView } from "./stage-view";
 import { SceneBoundary } from "./SceneBoundary";
 import { FirstSceneFrame, SceneStartup } from "./SceneStartup";
@@ -130,7 +130,7 @@ export const RegattaScene = memo(function RegattaScene({
       {cameraRig ?? <StageCameraRig
         poseForAspect={cameraPose}
         revision={revision}
-        minDistance={view === "mainsheet" ? 2.5 : 9}
+        minDistance={GEAR_VIEWS.includes(view) ? 2.5 : 9}
         maxDistance={120}
       />}
       <StageView />

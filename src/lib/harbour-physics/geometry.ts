@@ -25,8 +25,6 @@ export function toBody(pose: Pose, p: Vec2): Vec2 {
   return [dx * f[0] + dy * f[1], dx * s[0] + dy * s[1]];
 }
 
-const cross = (o: Vec2, a: Vec2, b: Vec2) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-
 /** Same polygon, counter-clockwise in the east/north frame. */
 export function ccw(points: Vec2[]): Vec2[] {
   let area = 0;

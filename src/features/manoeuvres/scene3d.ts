@@ -79,8 +79,8 @@ export interface CameraPose {
   target: [number, number, number];
 }
 
-export type HarbourCameraMode = "harbour" | "stern";
-export const HARBOUR_CAMERAS: readonly HarbourCameraMode[] = ["harbour", "stern"];
+export type HarbourCameraMode = "harbour" | "chase";
+export const HARBOUR_CAMERAS: readonly HarbourCameraMode[] = ["harbour", "chase"];
 
 /**
  * The harbour view: a low drone shot that keeps the boat and what it is
@@ -94,7 +94,7 @@ export function harbourCamera(exercise: ManoeuvreExercise, run: RunState, aspect
   const focus = focusPoint(exercise, run);
   const boat: Vec2 = [run.pose.x, run.pose.y];
   const middle = toScene([(boat[0] + focus[0]) / 2, (boat[1] + focus[1]) / 2]);
-  const span = Math.max(30, Math.hypot(focus[0] - boat[0], focus[1] - boat[1]) * 1.1 + 2 * HULL_MARGIN);
+  const span = Math.max(26, Math.hypot(focus[0] - boat[0], focus[1] - boat[1]) * 1.1 + 2 * HULL_MARGIN);
   // Width `span` at the framed point; vertical field of view gives the horizontal one.
   const hfov = 2 * Math.atan(Math.tan(fovDeg * DEG / 2) * Math.max(0.5, aspect));
   // Low enough to see the shore over the harbour; the framed width sits at the middle of the view.
@@ -111,20 +111,38 @@ export function harbourCamera(exercise: ManoeuvreExercise, run: RunState, aspect
   };
 }
 
-/** Room kept round the boat and the target in the harbour view, metres. */
-const HULL_MARGIN = 9;
+/** Room kept round the boat and the target in the harbour view, metres: a hull length is enough
+ * and keeps the yachts large on a phone (audit 2026-11-28: "the boats are small"). */
+const HULL_MARGIN = 6.5;
 
 /**
- * Behind the stern and above it, looking past the bow, as from a helper on
- * the pushpit. `yaw` is the smoothed heading (degrees) the camera follows.
+ * The compass bearing from our boat to what it is heading for, or null when
+ * the two are closer than a hull length (the bearing would swing
+ * wildly) or the goal is the boat itself (a turn on the spot).
  */
-export function sternCamera(run: RunState, yaw: number, zoom = 1): CameraPose {
+export function chaseBearing(exercise: ManoeuvreExercise, run: RunState): number | null {
+  const focus = focusPoint(exercise, run);
+  const dx = focus[0] - run.pose.x, dy = focus[1] - run.pose.y;
+  if (Math.hypot(dx, dy) < MODEL_LOA) return null;
+  return (Math.atan2(dx, dy) / DEG + 360) % 360;
+}
+
+/**
+ * Behind and above our yacht on the line from its target, looking over the
+ * boat at the target: the boat and what it is heading for share the picture.
+ * A camera that followed the heading hid the person overboard and the stern-to
+ * berth behind our own hull (audit 2026-11-28, finding 4): for a berth taken
+ * astern it now looks over the bow at the quay. `bearing` is the smoothed
+ * bearing (degrees) it follows: chaseBearing, or the heading while the goal
+ * is close or is the boat itself.
+ */
+export function chaseCamera(run: RunState, bearing: number, zoom = 1, reach = 24): CameraPose {
   const p = toScene([run.pose.x, run.pose.y]);
-  const fx = Math.sin(yaw * DEG), fz = -Math.cos(yaw * DEG);
-  const back = 21 * zoom, up = 8.5 * zoom, ahead = 9;
+  const fx = Math.sin(bearing * DEG), fz = -Math.cos(bearing * DEG);
+  const back = 17 * zoom, up = 10 * zoom, ahead = Math.max(6, Math.min(18, reach / 2));
   return {
     position: [p.x - fx * back, up, p.z - fz * back],
-    target: [p.x + fx * ahead, 0.8, p.z + fz * ahead],
+    target: [p.x + fx * ahead, 0.5, p.z + fz * ahead],
   };
 }
 
@@ -202,10 +220,10 @@ export function bollards(o: SceneObstacle, from: Vec2): Vec2[] {
   return out;
 }
 
-/** The point the guidance beacon stands on: the buoy, the person, the next gate or the mark. Null for a berth, a zone or a turn, which are drawn on the water. */
+/** The point the guidance beacon stands on: the buoy, the person, the next gate, the mark or the course leg under way. Null for a berth, a zone or a turn, which are drawn on the water. */
 export function beaconPoint(exercise: ManoeuvreExercise, run: RunState): Vec2 | null {
   const goal = exercise.target;
-  if (goal.type === "pickup" || goal.type === "gates" || goal.type === "station") return focusPoint(exercise, run);
+  if (goal.type === "pickup" || goal.type === "gates" || goal.type === "station" || goal.type === "course") return focusPoint(exercise, run);
   return null;
 }
 
@@ -213,6 +231,33 @@ export function beaconPoint(exercise: ManoeuvreExercise, run: RunState): Vec2 | 
 export function harbourCentre(exercise: ManoeuvreExercise): Vec2 {
   const [minX, minY, maxX, maxY] = exercise.bounds;
   return [(minX + maxX) / 2, (minY + maxY) / 2];
+}
+
+/**
+ * Which moored yachts the view draws this frame, by index, in fleet order.
+ * A yacht out of the picture or one that hides our boat (blocksView) is left
+ * out, so the GPU skips its vertices, not only its pixels. With a `cap` (the
+ * light mode of a device without a GPU) only `cap` yachts are drawn: first the
+ * ones our hull can reach (index below `scenery`, the exercise's obstacles),
+ * then the marina scenery, nearest to our boat first. A marina of 25 yachts
+ * cost a software renderer about a second a frame (audit 2026-11-28).
+ */
+export function mooredInView(
+  boats: readonly { x: number; y: number }[],
+  ours: { x: number; z: number },
+  inPicture: (at: { x: number; z: number }) => boolean,
+  hides: (at: { x: number; z: number }) => boolean,
+  cap = Infinity,
+  scenery = boats.length,
+): number[] {
+  const shown: { i: number; d: number }[] = [];
+  boats.forEach((b, i) => {
+    const at = toScene([b.x, b.y]);
+    if (inPicture(at) && !hides(at)) shown.push({ i, d: Math.hypot(at.x - ours.x, at.z - ours.z) });
+  });
+  const rank = (s: { i: number; d: number }) => (s.i >= scenery ? 1e6 : 0) + s.d;
+  if (shown.length > cap) shown.sort((a, b) => rank(a) - rank(b)).splice(cap);
+  return shown.map((s) => s.i).sort((a, b) => a - b);
 }
 
 /**

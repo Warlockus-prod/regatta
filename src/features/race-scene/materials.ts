@@ -251,11 +251,13 @@ export function wakeMaterial(travel: { value: THREE.Vector2 }, colors: SceneColo
   const T = travel as unknown as N;
   const across: N = abs(uv().x.sub(0.5)).mul(2);
   const age: N = uv().y;
-  const edge: N = smoothstep(0.55, 0.95, across);
+  // The white edge is a soft line inside the ribbon that fades out before its border: at full
+  // strength right up to the border it read as two hard white bands (audit 2026-11-28).
+  const edge: N = smoothstep(0.5, 0.8, across).mul(float(1).sub(smoothstep(0.84, 1.0, across)));
   const core: N = float(1).sub(smoothstep(0.0, 0.45, across)).mul(float(1).sub(smoothstep(0.0, 0.35, age)));
   const race = (positionWorld as N).xz.add(T);
   const breakup: N = mx_noise_float(vec3(race.mul(0.3), 0.0)).mul(0.5).add(0.5);
-  const alpha: N = edge.mul(0.62).add(core.mul(0.85)).mul(pow(float(1).sub(age), 1.6)).mul(mix(0.3, 1.0, breakup));
+  const alpha: N = edge.mul(0.62).add(core.mul(0.85)).mul(pow(float(1).sub(age), 1.6)).mul(mix(0.2, 1.0, breakup));
   // M3-6 glow: the white wake edges and stern foam a little above white (see waterMaterial).
   m.colorNode = glow ? tone(colors.foam).mul(float(1).add((glow as unknown as N).mul(0.3))) : tone(colors.foam);
   m.opacityNode = alpha;

@@ -116,7 +116,6 @@ const src = fs.readFileSync(filePath, 'utf8');
 //
 // Pattern tolerates any ordering of ru/en/pl/es/etc and quotes them in any
 // of '"` style.
-const LOC_OBJECT = /\{\s*((?:\w+:\s*(?:'[^']*'|"[^"]*"|`[^`]*`)\s*,?\s*)+)\}/g;
 
 function parseLocObject(bodyText) {
   const out = {};

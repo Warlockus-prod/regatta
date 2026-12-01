@@ -22,7 +22,7 @@ config.watchFolders = [
   // Shared generated lesson illustrations, bundled locally on iOS.
   path.resolve(__dirname, '../public/learning'),
   path.resolve(__dirname, '../src/features/sailing-lab'),
-  // Wheel mapping of the native trainer (src/simulator/wheel-controls.ts).
+  // Trainer control settings shared with the web trainers (Settings > Trainers reads sound-copy.ts).
   path.resolve(__dirname, '../src/features/trainer-controls'),
 ];
 config.resolver.extraNodeModules = {

@@ -4,8 +4,7 @@
  * A course is a small ordered list of marks (start line center, windward
  * mark, finish line center) with par time and screen-fraction
  * coordinates. The Game screen reads these against its scene size to
- * compute pixel positions, the same way `simulator/missions.ts` handles
- * mission marks.
+ * compute pixel positions.
  *
  * v1 ships three courses (short / medium / long). The Game screen picks
  * "short" by default; the Daily banner can pass `?course=daily` to force
@@ -171,9 +170,8 @@ export function findCourse(id: string | null | undefined): CourseDef {
 }
 
 /**
- * Project a fractional course mark into pixel space. Returns the same
- * shape `simulator/missions.ts` uses for its mark overlay so the Game
- * screen can reuse the existing render code paths.
+ * Project a fractional course mark into pixel space for the Game
+ * screen's mark overlay.
  */
 export interface CourseMarkScreen {
   id: CourseMark['id'];
@@ -206,9 +204,7 @@ export function projectCourse(
 }
 
 /**
- * Score a finished course time against par. Mirrors the formula the
- * simulator missions use so the Result panel reads consistently across
- * Game and Mission modes.
+ * Score a finished course time against par for the Result panel.
  */
 export function scoreCourse(elapsedSec: number, parSec: number): number {
   if (elapsedSec <= parSec) return 100;

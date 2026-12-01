@@ -19,15 +19,15 @@ import { clearWeakSpots, weakest, type WeakArea, type WeakSpot } from './weakSpo
 // gets promoted into an identity.
 // ============================================================================
 
-const AREA: Record<WeakSpot['area'], { icon: string; href: string }> = {
-  voice: { icon: '🎙', href: '/radio/rozmowa' },
-  procedure: { icon: '📻', href: '/radio/symulator' },
-  dialogue: { icon: '🗣', href: '/radio/rozmowa' },
-  control: { icon: '🔍', href: '/radio/obsluga' },
-  position: { icon: '🧭', href: '/radio/pozycja' },
-  phonetic: { icon: '🔤', href: '/radio/alfabet' },
-  theory: { icon: '🧠', href: '/radio/test?mode=weak' },
-  oral: { icon: '🎓', href: '/sternik/ustny' },
+const AREA: Record<WeakSpot['area'], { href: string }> = {
+  voice: { href: '/radio/rozmowa' },
+  procedure: { href: '/radio/symulator' },
+  dialogue: { href: '/radio/rozmowa' },
+  control: { href: '/radio/obsluga' },
+  position: { href: '/radio/pozycja' },
+  phonetic: { href: '/radio/alfabet' },
+  theory: { href: '/radio/test?mode=weak' },
+  oral: { href: '/sternik/ustny' },
 };
 
 export default function WeakSpotsPanel({ areas }: { areas?: readonly WeakArea[] }) {
@@ -50,7 +50,7 @@ export default function WeakSpotsPanel({ areas }: { areas?: readonly WeakArea[] 
     >
       <div className="mb-2 flex flex-wrap items-center gap-2">
         <span className="text-sm font-bold" style={{ color: 'var(--hl-amber, #ffce4d)' }}>
-          🎯 {radioText(tp('Твои слабые места', 'What you keep getting wrong', 'Twoje słabe punkty'))}
+          {radioText(tp('Твои слабые места', 'What you keep getting wrong', 'Twoje słabe punkty'))}
         </span>
         <button
           type="button"
@@ -66,7 +66,6 @@ export default function WeakSpotsPanel({ areas }: { areas?: readonly WeakArea[] 
       <ul className="space-y-1.5">
         {spots.map((w) => (
           <li key={`${w.area}:${w.id}`} className="flex items-start gap-2 text-sm">
-            <span>{radioText(AREA[w.area].icon)}</span>
             <Link
               href={AREA[w.area].href}
               className="flex-1 leading-relaxed"

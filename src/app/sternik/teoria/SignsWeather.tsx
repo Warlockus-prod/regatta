@@ -571,6 +571,8 @@ export function CloudPhotos() {
             className="overflow-hidden rounded-xl"
             style={{ background: 'var(--bg-card)', border: `1px solid ${c.danger ? 'rgba(227,59,59,0.5)' : 'var(--border-subtle)'}` }}
           >
+            {/* Same-origin photo from public/; the offline bundle has no image optimizer. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={`/sternik/clouds/${c.file}.jpg`}
               alt={c.pl}

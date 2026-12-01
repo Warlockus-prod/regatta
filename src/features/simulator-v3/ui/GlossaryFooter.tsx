@@ -47,7 +47,7 @@ export function GlossaryFooter({ tp }: { tp: TpFn }) {
     },
     {
       term: 'AWS',
-      ru: 'apparent wind speed - скорость ветра, которую ЧУВСТВУЕТ движущаяся яхта',
+      ru: 'скорость вымпельного ветра (apparent wind speed): ветер, который ЧУВСТВУЕТ движущаяся яхта',
       en: 'apparent wind speed - the wind the moving boat feels',
       pl: 'apparent wind speed - prędkość wiatru pozornego, czyli wiatru, który CZUJE płynący jacht',
       es: 'velocidad del viento aparente: el viento que siente el barco en movimiento',
@@ -57,7 +57,7 @@ export function GlossaryFooter({ tp }: { tp: TpFn }) {
     },
     {
       term: 'AWA',
-      ru: 'apparent wind angle - угол ветра как его чувствует яхта. На галфвинде AWA меньше TWA (ветер приходит вперёд)',
+      ru: 'угол вымпельного ветра (apparent wind angle): угол ветра, как его чувствует яхта. На галфвинде он меньше угла истинного ветра, ветер приходит вперёд',
       en: 'apparent wind angle - wind angle the boat feels. On beam reach AWA is less than TWA (wind comes forward)',
       pl: 'apparent wind angle - kąt wiatru, który czuje jacht. Na kursie półwiatr AWA jest mniejszy niż TWA (wiatr pozorny przesuwa się do przodu)',
       es: 'ángulo del viento aparente. Al través, el AWA es menor que el TWA (el viento entra más de proa)',
@@ -67,7 +67,7 @@ export function GlossaryFooter({ tp }: { tp: TpFn }) {
     },
     {
       term: 'VMG',
-      ru: 'velocity made good - скорость в направлении ветра. На галсировании главное число',
+      ru: 'скорость к цели (velocity made good): с какой скоростью яхта продвигается навстречу ветру. На лавировке главное число',
       en: 'velocity made good - speed toward the wind. Key metric upwind',
       pl: 'velocity made good - prędkość w kierunku wiatru. Najważniejsza liczba przy halsowaniu',
       es: 'velocity made good: velocidad hacia el viento. La cifra clave en ceñida',
@@ -76,7 +76,7 @@ export function GlossaryFooter({ tp }: { tp: TpFn }) {
       it: 'velocity made good: velocità verso il vento. Il numero chiave di bolina',
     },
     {
-      term: 'Heel',
+      term: tp('Крен', 'Heel', 'Przechył', { es: 'Escora', fr: "Gîte", de: 'Krängung', it: "Sbandamento" }),
       ru: 'крен, наклон лодки. До 15° нормально, 25° уже много, 30° пора рифиться',
       en: 'heel angle. Up to 15° normal, 25° is a lot, 30° means reef now',
       pl: 'przechył, czyli pochylenie jachtu. Do 15° to norma, 25° to już dużo, przy 30° czas refować',
@@ -86,7 +86,7 @@ export function GlossaryFooter({ tp }: { tp: TpFn }) {
       it: "sbandamento, l'inclinazione della barca. Fino a 15° è normale, 25° è già tanto, a 30° è ora di terzarolare",
     },
     {
-      term: 'Leeway',
+      term: tp('Дрейф', 'Leeway', 'Dryf', { es: 'Abatimiento', fr: "Dérive", de: 'Abdrift', it: "Scarroccio" }),
       ru: 'снос лодки вбок. Киль не идеален, лодку всегда сносит под ветер на 3-8°',
       en: 'sideways drift. The keel is not perfect; boats always slip 3-8° to leeward',
       pl: 'dryf, czyli boczne znoszenie jachtu. Kil nie jest idealny, jacht zawsze dryfuje o 3-8° na zawietrzną',
@@ -96,8 +96,8 @@ export function GlossaryFooter({ tp }: { tp: TpFn }) {
       it: 'scarroccio. La chiglia non è perfetta: la barca scivola sempre 3-8° sottovento',
     },
     {
-      term: 'Slot',
-      ru: 'щель между гротом и стакселем. Хороший слот ускоряет поток на гроте и даёт больше тяги. Стаксель перетянут - слот закрыт, грот теряет',
+      term: tp('Щель (слот)', 'Slot', 'Szczelina', { es: 'Ranura', fr: "Fente", de: 'Spalt', it: "Fessura" }),
+      ru: 'щель между гротом и стакселем. Хорошая щель ускоряет поток на гроте и даёт больше тяги. Стаксель перетянут: щель закрыта, грот теряет',
       en: 'the slot between main and jib. A good slot accelerates flow on the main. Overtrimmed jib closes it and kills the main',
       pl: 'szczelina między grotem a fokiem. Dobra szczelina przyspiesza przepływ na grocie i daje więcej ciągu. Za mocno wybrany fok ją zamyka i grot traci',
       es: 'la ranura entre mayor y foque. Una buena ranura acelera el flujo sobre la mayor y da más empuje. Un foque demasiado cazado la cierra y la mayor pierde',
@@ -106,7 +106,7 @@ export function GlossaryFooter({ tp }: { tp: TpFn }) {
       it: 'la fessura tra randa e fiocco. Una buona fessura accelera il flusso sulla randa e dà più spinta. Un fiocco troppo cazzato la chiude e la randa perde',
     },
     {
-      term: 'Stall',
+      term: tp('Срыв потока', 'Stall', 'Oderwanie przepływu', { es: 'Desprendimiento', fr: "Décrochage", de: 'Strömungsabriss', it: "Stallo" }),
       ru: 'срыв потока. Угол атаки паруса слишком большой, поток отрывается, тяга падает. Признак - подветренные колдунчики на стакселе падают или крутятся',
       en: 'flow separation. Angle of attack too high, flow detaches, drive drops. Sign: the leeward telltales on the jib droop or spin',
       pl: 'oderwanie przepływu. Kąt natarcia żagla jest za duży, przepływ się odrywa, ciąg spada. Objaw: zawietrzne włóczki na foku opadają lub kręcą się',
@@ -116,12 +116,7 @@ export function GlossaryFooter({ tp }: { tp: TpFn }) {
       it: 'stallo. Angolo di attacco troppo grande, il flusso si stacca, la spinta cala. Segnale: i filetti sottovento del fiocco cadono o girano',
     },
     {
-      term: tp('Drive / Тяга', 'Drive', 'Drive / ciąg', {
-        es: 'Drive / empuje',
-        fr: 'Drive / poussée',
-        de: 'Drive / Vortrieb',
-        it: 'Drive / spinta',
-      }),
+      term: tp('Тяга', 'Drive', 'Ciąg', { es: 'Empuje', fr: "Poussée", de: 'Vortrieb', it: "Spinta" }),
       ru: 'проекция аэродинамической силы паруса в сторону носа лодки. Именно это толкает вперёд',
       en: 'forward component of sail aero force. This is what pushes you',
       pl: 'składowa siły aerodynamicznej żagla skierowana ku dziobowi. To ona pcha jacht do przodu',
@@ -131,13 +126,8 @@ export function GlossaryFooter({ tp }: { tp: TpFn }) {
       it: 'componente in avanti della forza aerodinamica della vela. È ciò che spinge la barca',
     },
     {
-      term: tp('Side / Боковая сила', 'Side', 'Side / siła boczna', {
-        es: 'Side / fuerza lateral',
-        fr: 'Side / force latérale',
-        de: 'Side / Seitenkraft',
-        it: 'Side / forza laterale',
-      }),
-      ru: 'поперечная составляющая силы паруса. Рождает крен и leeway. Полезная работа - только drive',
+      term: tp('Боковая сила', 'Side force', 'Siła boczna', { es: 'Fuerza lateral', fr: "Force latérale", de: 'Seitenkraft', it: "Forza laterale" }),
+      ru: 'поперечная составляющая силы паруса. Рождает крен и дрейф. Полезную работу делает только тяга',
       en: 'sideways component of sail force. Creates heel and leeway. The useful work is drive only',
       pl: 'poprzeczna składowa siły żagla. Wywołuje przechył i dryf. Pożyteczną pracę wykonuje tylko ciąg',
       es: 'componente lateral de la fuerza de las velas. Produce escora y abatimiento. Solo el empuje hace trabajo útil',
@@ -146,8 +136,8 @@ export function GlossaryFooter({ tp }: { tp: TpFn }) {
       it: 'componente laterale della forza delle vele. Crea sbandamento e scarroccio. Il lavoro utile lo fa solo la spinta',
     },
     {
-      term: 'AoA',
-      ru: 'angle of attack - угол атаки паруса к ветру. Оптимум ~ 12-18°. Меньше - парус полощет. Больше - stall',
+      term: tp('Угол атаки', 'Angle of attack', 'Kąt natarcia', { es: 'Ángulo de ataque', fr: "Angle d'attaque", de: 'Anstellwinkel', it: "Angolo di attacco" }),
+      ru: 'угол паруса к вымпельному ветру. Оптимум около 12-18°. Меньше: парус полощет. Больше: срыв потока',
       en: 'angle of attack - sail angle to wind. Optimal ~ 12-18°. Less: luffing. More: stall',
       pl: 'angle of attack - kąt natarcia żagla względem wiatru. Optimum ~ 12-18°. Mniej: żagiel łopocze. Więcej: oderwanie przepływu (stall)',
       es: 'ángulo de ataque de la vela respecto al viento. Óptimo ~ 12-18°. Menos: la vela flamea. Más: desprendimiento del flujo (stall)',
@@ -156,12 +146,7 @@ export function GlossaryFooter({ tp }: { tp: TpFn }) {
       it: "angolo di attacco della vela al vento. Ottimo ~ 12-18°. Meno: la vela fileggia. Più: stallo",
     },
     {
-      term: tp('Оптимум / ghost', 'Optimum / ghost', 'Optimum / duch', {
-        es: 'Óptimo / fantasma',
-        fr: 'Optimum / fantôme',
-        de: 'Optimum / Geist',
-        it: 'Ottimo / fantasma',
-      }),
+      term: tp('Оптимум (призрак)', 'Optimum (ghost)', 'Optimum (duch)', { es: 'Óptimo (fantasma)', fr: "Optimum (fantôme)", de: 'Optimum (Geist)', it: "Ottimo (fantasma)" }),
       ru: 'пунктирные зелёные силуэты - где грот и стаксель ДОЛЖНЫ стоять при текущем курсе и ветре. Сравни со своей настройкой',
       en: 'dashed green silhouettes - where main and jib SHOULD sit for the current course and wind. Compare to your trim',
       pl: 'zielone przerywane sylwetki: tu POWINNY stać grot i fok na obecnym kursie i przy tym wietrze. Porównaj je ze swoim trymem',
@@ -171,13 +156,8 @@ export function GlossaryFooter({ tp }: { tp: TpFn }) {
       it: 'sagome verdi tratteggiate: dove randa e fiocco DOVREBBERO stare con questa andatura e questo vento. Confronta con la tua regolazione',
     },
     {
-      term: tp('Трим % / trim', 'Trim %', 'Trym %', {
-        es: 'Trim %',
-        fr: 'Trim %',
-        de: 'Trimm %',
-        it: 'Trim %',
-      }),
-      ru: 'твоя скорость в % от скорости при идеальном триме для этого курса. 100% = ты ничего не теряешь на триме',
+      term: tp('Потенциал %', 'Potential %', 'Potencjał %', { es: 'Potencial %', fr: "Potentiel %", de: 'Potenzial %', it: "Potenziale %" }),
+      ru: 'твоя скорость в % от скорости при лучшей настройке парусов на этом курсе. 100% значит, что на настройке ты ничего не теряешь',
       en: 'your speed as % of the ideal-trim speed for this course. 100% means you lose nothing to trim',
       pl: 'twoja prędkość jako % prędkości przy idealnym trymie na tym kursie. 100% = nic nie tracisz na trymie',
       es: 'tu velocidad como % de la velocidad con trimado ideal para este rumbo. 100% = no pierdes nada',
@@ -213,7 +193,7 @@ export function GlossaryFooter({ tp }: { tp: TpFn }) {
         </span>
         <span className="text-xs text-[var(--text-muted)] hidden sm:inline">
           {tp(
-            'TWA, AWA, AWS, slot, stall, drive, side, heel, leeway и другие',
+            'TWA, AWA, AWS, крен, дрейф, щель, срыв, тяга и другие',
             'TWA, AWA, AWS, slot, stall, drive, side, heel, leeway and more',
             'TWA, AWA, AWS, slot, stall, drive, side, heel, leeway i inne',
             {

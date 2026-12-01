@@ -3,7 +3,7 @@ import { words } from "./catalog";
 /**
  * Package 9 (audit K1, K2): the first entry of the site and the app.
  *
- * A new visitor sees one value line, a real frame of the race scene, ONE
+ * A new visitor sees one value line, the photo of a bay with yachts, ONE
  * primary action ("Start from scratch") and a quieter "Go straight to a
  * race". The radio (SRC) and motorboat (sternik) courses are separate, quieter
  * entrances below (owner decision R-14: the core user is a beginner before the
@@ -30,9 +30,13 @@ export function hasMeaningfulStep(evidence: StepEvidence): boolean {
   return evidence.lessonsPassed > 0 || evidence.sailChecksPassed > 0;
 }
 
-/** The local still of the real race scene (Göcek, at the start), no external asset. */
-export const SCENE_STILL_WEB = "/design-v3/race-scene.webp";
-export const SCENE_STILL_SIZE = { width: 1200, height: 860 } as const;
+/**
+ * The local photo of the home (the drone shot of a bay, the app's Home has the same one: owner
+ * 2026-11-04). Audit 2026-11-28, finding 6: the site's home and its Race tab showed the same race
+ * frame; the Race tab has its own frame now (hub-scenes.ts).
+ */
+export const HOME_PHOTO_WEB = "/design-v3/home-hero.webp";
+export const HOME_PHOTO_SIZE = { width: 1200, height: 675 } as const;
 
 export const homeEntryCopy = {
   value: words(
@@ -55,15 +59,6 @@ export const homeEntryCopy = {
   ),
   startFromScratch: words("Начать с нуля", "Start from scratch", "Zacznij od zera", "Empezar desde cero", "Commencer de zéro", "Bei null anfangen", "Inizia da zero"),
   straightToRace: words("Сразу в гонку", "Go straight to a race", "Od razu do wyścigu", "Directo a una regata", "Directement en course", "Direkt ins Rennen", "Subito in regata"),
-  sceneCaption: words("Кадр из гонки в игре", "A frame from the race in the game", "Kadr z wyścigu w grze", "Imagen de la regata del juego", "Image de la course du jeu", "Szene aus dem Rennen im Spiel", "Un fotogramma della regata nel gioco"),
-  sceneAlt: words(
-    "Яхта игрока на старте рядом с судейским судном, справа соперник, вдали острова",
-    "The player's yacht at the start next to the committee boat, a rival on the right, islands in the distance",
-    "Jacht gracza na starcie obok statku komisji, rywal po prawej, w oddali wyspy",
-    "El velero del jugador en la salida junto al barco del comité, un rival a la derecha y unas islas al fondo",
-    "Le voilier du joueur au départ près du bateau comité, un adversaire à droite, des îles au loin",
-    "Die Yacht des Spielers am Start neben dem Startschiff, rechts ein Gegner, in der Ferne Inseln",
-    "La barca del giocatore alla partenza accanto alla barca giuria, un avversario a destra e isole in lontananza",
-  ),
+  photoAlt: words("Яхты на якоре в заливе, вид с дрона", "Yachts at anchor in a bay, seen from a drone", "Jachty na kotwicy w zatoce, widok z drona", "Yates fondeados en una bahía, vistos desde un dron", "Voiliers au mouillage dans une baie, vus d'un drone", "Yachten vor Anker in einer Bucht, von einer Drohne aus", "Yacht all'ancora in una baia, visti da un drone"),
   examQuestion: words("Готовишься к экзамену?", "Preparing for an exam?", "Przygotowujesz się do egzaminu?", "¿Preparas un examen?", "Tu prépares un examen ?", "Bereitest du dich auf eine Prüfung vor?", "Ti prepari a un esame?"),
 };

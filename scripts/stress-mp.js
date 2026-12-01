@@ -21,7 +21,6 @@ const WS_URL = args.url || process.env.WS_URL || 'wss://weektoregatta.com/ws';
 const HEALTH_URL = args.health || (WS_URL.startsWith('wss') ? WS_URL.replace('wss', 'https').replace('/ws', '') + '/health' : '');
 const N = Number(args.n || 8);
 const RACE_DURATION_SEC = Number(args.time || 120);
-const POLL_HEALTH = !!args.health;
 
 function now() { return Date.now(); }
 function shortId() { return 's_' + Math.random().toString(36).slice(2, 10); }
