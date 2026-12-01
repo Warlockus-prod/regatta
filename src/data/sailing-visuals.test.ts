@@ -8,6 +8,8 @@ import { trainerCatalog } from "./drills";
 import { ruleScenarios } from "./rules";
 import { glossaryTerms, maneuvers, pointsOfSail, racingRules, racingStrategies } from "./sailing-data";
 import { sailLessons } from "./sailing-lab/course";
+import { LEARN_ROW_SUBJECTS, learnRowThumb } from "../lib/product/hub-scenes";
+import { destinations } from "../lib/product/catalog";
 import {
   COURSE_SUBJECTS, DRILL_SUBJECTS, FOUNDATION_LESSON_SUBJECTS, HEEL_SHOWN_DEG, LESSON_FRAME_IDS, RACE_SUBJECTS, RULES_WITHOUT_PICTURE, SAILING_PICTURE_SIZE, SAILING_SECTIONS,
   SAILING_SUBJECT_ALIASES, SAILING_SUBJECT_IDS, SAIL_LESSON_PICTURES, TACTICS_SUBJECTS, TRIM_SUBJECTS, WIND_SUBJECTS, drillVisuals, foundationLessonThumb, foundationLessonVisuals,
@@ -131,11 +133,10 @@ describe("trainer exercises: the schematic and the picture of what each one prac
     expect(drillVisuals("toString")).toBeNull();
   });
 
-  it("is shown by the exercise cards of the site and of the app", () => {
+  it("is shown by the exercise cards of the Trainer, the one the site and the app show", () => {
     for (const file of ["src/features/simulator-v3/ui/panels/ScenarioPicker.tsx", "src/features/simulator-v3/ui/panels/DrillCard.tsx"]) expect(readFileSync(file, "utf8"), file).toMatch(/<SubjectThumbs visuals=\{drillVisuals\([sd]\.id\)\}/);
-    const native = readFileSync("mobile/app/simulator/index.tsx", "utf8");
-    expect(native).toContain("<SubjectThumbs visuals={drillVisuals(d.id)} />");
-    expect(native).toContain("<SubjectThumbs visuals={drillVisuals(m.id)} />");
+    // The old native trainer is gone (audit 2026-11-28, finding 10): its route only redirects.
+    expect(readFileSync("mobile/app/simulator/index.tsx", "utf8")).toContain("<Redirect");
   });
 });
 
@@ -183,12 +184,16 @@ describe("the race: rule cards, tactics and the first lessons show the subject t
 
 // Package 32, stage C: lists show what each row is about.
 describe("lists: a thumbnail in every row of the first lessons, the rule cards and the manoeuvres", () => {
-  it("has a picture for every lesson of From scratch: its subject's frame, or the lesson's own photo", () => {
+  it("has a frame of the 3D scene for every lesson of From scratch, each a different one", () => {
+    const seen = new Set<string>();
     for (const lesson of bootcampLessons) {
       const thumb = foundationLessonThumb(lesson.id)!;
       expect(existsSync(`public${thumb.src}`), lesson.id).toBe(true);
-      expect(thumb.subject === null, lesson.id).toBe(lesson.id === FOUNDATION_OWN_PHOTO.lesson);
+      expect(thumb.src.startsWith("/learning/subjects/"), lesson.id).toBe(true);
+      expect(seen.has(thumb.src), lesson.id).toBe(false);
+      seen.add(thumb.src);
     }
+    expect(foundationLessonThumb(FOUNDATION_OWN_PHOTO.lesson)!.subject).toBe(DRILL_SUBJECTS["hold-trim"]);
     // The own photo is the first frame of the pair that lesson shows (src/data/sail-shape.ts).
     expect(readFileSync("src/data/sail-shape.ts", "utf8")).toContain(`src: "${FOUNDATION_OWN_PHOTO.src}"`);
     expect(foundationLessonThumb("toString")).toBeNull();
@@ -201,6 +206,25 @@ describe("lists: a thumbnail in every row of the first lessons, the rule cards a
     expect(readFileSync("src/features/manoeuvres/ManoeuvresApp.tsx", "utf8")).toMatch(/<Schematic exercise=\{e\}[^\n]* compact \/>/);
     expect(readFileSync("mobile/app/bootcamp/index.tsx", "utf8")).toContain("foundationLessonThumb(lesson.id)");
     expect(readFileSync("mobile/app/rules/index.tsx", "utf8")).toContain("subjectSchematic(scenario.svg)");
+  });
+
+  // Audit 2026-11-28, finding 8: the Learn list had no pictures while the lessons inside had them.
+  it("gives every sailing course of the Learn tab a frame of its own, drawn by both hubs", () => {
+    const sailing = destinations.filter(d => d.section === "learn" && !d.certificate).map(d => d.id);
+    expect(Object.keys(LEARN_ROW_SUBJECTS).sort()).toEqual([...sailing].sort());
+    const seen = new Set<string>();
+    for (const id of sailing) {
+      const thumb = learnRowThumb(id)!;
+      // hub-scenes.ts names the frames without loading this registry: the same file and size as here.
+      expect(thumb, id).toEqual({ ...sailingVisuals(thumb.subject)!.picture, subject: thumb.subject });
+      expect(existsSync(`public${thumb.src}`), id).toBe(true);
+      expect(seen.has(thumb.subject), id).toBe(false);
+      seen.add(thumb.subject);
+    }
+    for (const exam of destinations.filter(d => d.certificate)) expect(learnRowThumb(exam.id), exam.id).toBeNull();
+    expect(learnRowThumb("toString")).toBeNull();
+    expect(readFileSync("src/components/product/ProductHub.tsx", "utf8")).toContain('<RowThumb id={section === "learn" ? entry.id : null} />');
+    expect(readFileSync("mobile/src/navigation/ProductHub.tsx", "utf8")).toContain('section === "learn" ? learnRowThumb(entry.id) : null');
   });
 });
 

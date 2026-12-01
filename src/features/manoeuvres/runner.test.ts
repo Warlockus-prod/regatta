@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { MANOEUVRES, manoeuvreById, type ManoeuvreExercise } from "@/data/manoeuvres";
-import { angleDiff, clearance, createHarbourState, hullWorld, KNOT, OUR_YACHT } from "@/lib/harbour-physics";
+import { COURSE_LIMITS, MANOEUVRES, manoeuvreById, type CourseLeg, type ManoeuvreExercise } from "@/data/manoeuvres";
+import { angleDiff, clearance, createHarbourState, hullWorld, KNOT, OUR_YACHT, type Vec2 } from "@/lib/harbour-physics";
+import { legPoint, rayCrossing, roundingRay, roundingTurn } from "./course";
 import { castOff, createRun, scoreRun, stepRun, stepSeconds, targetDistance, type RunInput, type RunState } from "./runner";
 import { isUnlocked, nextExercise, parseProgress, recordStars } from "./progress";
 
@@ -19,6 +20,7 @@ describe("manoeuvre catalogue", () => {
   it("has the requested exercises, each with complete seven-language texts", () => {
     expect(MANOEUVRES.map(e => e.id)).toEqual(expect.arrayContaining([
       "alongside-onshore", "alongside-offshore", "stern-to", "piles-bow-to", "leave-onshore", "buoy-engine", "turn-fairway", "mob-engine", "gates-sail", "station-sail",
+      "beam-run", "windward-return", "tack-twice",
     ]));
     for (const e of MANOEUVRES) for (const field of ["title", "goal", "explain", "hint"] as const) for (const lang of LANGS) {
       const text = e[field][lang];
@@ -136,6 +138,89 @@ describe("one attempt", () => {
   });
 });
 
+const bearingTo = (run: RunState, p: Vec2) => (Math.atan2(p[0] - run.pose.x, p[1] - run.pose.y) * 180 / Math.PI + 360) % 360;
+
+/**
+ * A skipper's line round a course: through the middle of each gate, round each mark
+ * `offset` metres off on the outside of the turn, and tacked on the laylines when the
+ * next point lies closer to the wind than `closeHauled` degrees. `flip` rounds every
+ * mark the wrong way, to show that does not count.
+ */
+function skipper(e: ManoeuvreExercise, { closeHauled = 50, offset = 16, flip = false } = {}) {
+  const legs = (e.target as { legs: CourseLeg[] }).legs;
+  let wp = 0, lastLeg = -1;
+  return (run: RunState): RunInput => {
+    const i = Math.min(run.progress.leg, legs.length - 1), leg = legs[i];
+    if (i !== lastLeg) { wp = 0; lastLeg = i; }
+    let target: Vec2 = legPoint(e, leg);
+    if (leg.kind === "round") {
+      const { at, dir } = roundingRay(e, legs, i);
+      const sense = (leg.side === "port") !== flip ? 1 : -1, base = Math.atan2(dir[1], dir[0]);
+      const points = [-90, 0, 90].map(a => base + sense * a * Math.PI / 180).map(a => [at[0] + Math.cos(a) * offset, at[1] + Math.sin(a) * offset] as Vec2);
+      if (wp < points.length - 1 && Math.hypot(points[wp][0] - run.pose.x, points[wp][1] - run.pose.y) < 6) wp++;
+      target = points[wp];
+    }
+    const wind = e.wind.direction, bearing = bearingTo(run, target);
+    const heading = Math.abs(angleDiff(bearing, wind)) < closeHauled
+      ? (wind + (Math.sign(angleDiff(run.pose.heading, wind)) || 1) * closeHauled + 360) % 360 : bearing;
+    return { helm: steer(run, heading, 25), throttle: 0, sheets: "trim" };
+  };
+}
+
+describe("sailed courses", () => {
+  const COURSES = ["beam-run", "windward-return", "tack-twice"] as const;
+
+  it("counts a rounding by the side the mark is left on, not by how close the boat came", () => {
+    const e = manoeuvreById("windward-return")!;
+    const legs = (e.target as { legs: CourseLeg[] }).legs;
+    const { at, dir } = roundingRay(e, legs, 1);
+    // The windward mark's ray points up the wind, away from the line the boat comes from and returns to.
+    expect(at).toEqual([0, 120]);
+    expect(dir[0]).toBeCloseTo(0);
+    expect(dir[1]).toBeCloseTo(1);
+    // Going over the top from east to west leaves the mark to port: one turn.
+    expect(roundingTurn("port", rayCrossing(at, dir, [10, 130], [-10, 130]))).toBe(1);
+    // The other way round is a turn the wrong way, and far out still counts as going round.
+    expect(roundingTurn("port", rayCrossing(at, dir, [-10, 400], [10, 400]))).toBe(-1);
+    // Passing below the mark crosses nothing.
+    expect(rayCrossing(at, dir, [10, 110], [-10, 110])).toBe(0);
+    // Tack twice: the left mark's ray points west, the right mark's east.
+    const t = manoeuvreById("tack-twice")!, tl = (t.target as { legs: CourseLeg[] }).legs;
+    expect(roundingRay(t, tl, 0).dir[0]).toBeLessThan(-0.99);
+    expect(roundingRay(t, tl, 1).dir[0]).toBeGreaterThan(0.99);
+  });
+
+  it.each(COURSES)("%s: a skipper's line sails it clean within the three-star time", (id) => {
+    const e = manoeuvreById(id)!;
+    const run = drive(e, skipper(e));
+    const score = scoreRun(e, run);
+    expect(run.sail).not.toBeNull();
+    expect(run.status).toBe("success");
+    expect(run.progress.leg).toBe((e.target as { legs: CourseLeg[] }).legs.length);
+    expect(score.touches).toBe(0);
+    expect(score.stars).toBe(3);
+    // The par stays a fair margin above the reference run, not a gift.
+    expect(run.t).toBeLessThan(COURSE_LIMITS[id].parTime);
+    expect(run.t).toBeGreaterThan(COURSE_LIMITS[id].parTime * 0.7);
+  });
+
+  it("doing nothing times out with no stars", () => {
+    const e = manoeuvreById("windward-return")!;
+    const run = drive(e, () => ({ helm: 0, throttle: 0, sheets: "trim" }));
+    expect(run.status).toBe("timeout");
+    expect(scoreRun(e, run).stars).toBe(0);
+  });
+
+  it("a mark rounded the wrong way does not count", () => {
+    const e = manoeuvreById("windward-return")!;
+    const run = drive(e, skipper(e, { flip: true }));
+    expect(run.status).toBe("timeout");
+    // The start line is crossed, the mark never counts.
+    expect(run.progress.leg).toBe(1);
+    expect(run.progress.turns).toBeLessThan(0);
+  });
+});
+
 describe("local progress", () => {
   const ids = MANOEUVRES.map(e => e.id);
   it("keeps the best stars and survives corrupt storage", () => {
@@ -157,5 +242,9 @@ describe("local progress", () => {
     expect(isUnlocked(MANOEUVRES, {}, second.id)).toBe(false);
     expect(isUnlocked(MANOEUVRES, { "alongside-onshore": 1 }, second.id)).toBe(true);
     expect(nextExercise(MANOEUVRES, "turn-fairway")).toBeUndefined();
+    // The courses come after the old sail exercises, so stars already earned open the same doors.
+    expect(nextExercise(MANOEUVRES, "station-sail")?.id).toBe("beam-run");
+    expect(isUnlocked(MANOEUVRES, { "gates-sail": 2 }, "station-sail")).toBe(true);
+    expect(isUnlocked(MANOEUVRES, { "gates-sail": 2 }, "beam-run")).toBe(false);
   });
 });

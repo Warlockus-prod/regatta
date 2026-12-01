@@ -44,7 +44,7 @@ function CatRow({ c, onAskAI }: { c: CatAnalysis; onAskAI: (catId: string) => vo
     <div className="rounded-xl p-3" style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-subtle)' }}>
       <div className="flex items-center justify-between gap-2">
         <span className="min-w-0 text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-          {c.cat.icon} {c.cat.pl}
+          {c.cat.pl}
         </span>
         <span className="shrink-0 text-sm font-semibold" style={{ color: LEVEL_COLOR[c.level] }}>
           {pct}%
@@ -58,7 +58,7 @@ function CatRow({ c, onAskAI }: { c: CatAnalysis; onAskAI: (catId: string) => vo
           className="rounded-lg px-2.5 py-1 text-xs font-medium"
           style={{ background: 'var(--accent-cyan)', color: 'var(--accent-ink, #04222e)' }}
         >
-          🎯 {tp('Тренировать', 'Train', 'Trenuj')}
+          {tp('Тренировать', 'Train', 'Trenuj')}
         </Link>
         <a
           href={`/sternik/teoria#${CAT_THEORY_ANCHOR[c.cat.id]}`}
@@ -67,7 +67,7 @@ function CatRow({ c, onAskAI }: { c: CatAnalysis; onAskAI: (catId: string) => vo
           className="rounded-lg px-2.5 py-1 text-xs"
           style={{ background: 'var(--hover-bg)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)' }}
         >
-          📖 {tp('Теория ↗', 'Theory ↗', 'Teoria ↗')}
+          {tp('Теория ↗', 'Theory ↗', 'Teoria ↗')}
         </a>
         <button
           type="button"
@@ -75,7 +75,7 @@ function CatRow({ c, onAskAI }: { c: CatAnalysis; onAskAI: (catId: string) => vo
           className="rounded-lg px-2.5 py-1 text-xs"
           style={{ background: 'var(--hover-bg)', color: 'var(--accent-cyan)', border: '1px solid var(--border-subtle)' }}
         >
-          🎓 {tp('Объяснить', 'Explain', 'Wyjaśnij')}
+          {tp('Объяснить', 'Explain', 'Wyjaśnij')}
         </button>
       </div>
     </div>
@@ -137,7 +137,7 @@ function Report({
     >
       <div className="mb-1 flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
-          🧭 {tp('Персональный разбор', 'Personal analysis', 'Analiza osobista')}
+          {tp('Персональный разбор', 'Personal analysis', 'Analiza osobista')}
         </h2>
         <span className="text-sm font-semibold" style={{ color: a.accuracy >= 0.87 ? 'var(--success)' : 'var(--warning)' }}>
           {Math.round(a.accuracy * 100)}%
@@ -177,7 +177,7 @@ function Report({
       {!compact && a.stubborn.length > 0 && (
         <div className="mt-4">
           <div className="mb-1 text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>
-            🔁 {tp('Упорные ошибки (мимо 2+ раз)', 'Stubborn mistakes (missed 2+ times)', 'Uporczywe błędy (2+ razy)')}
+            {tp('Упорные ошибки (мимо 2+ раз)', 'Stubborn mistakes (missed 2+ times)', 'Uporczywe błędy (2+ razy)')}
           </div>
           <ul className="space-y-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
             {a.stubborn.slice(0, 5).map((s) => (
@@ -198,7 +198,7 @@ function Report({
           className="rounded-xl px-4 py-2.5 text-sm font-semibold"
           style={{ background: 'linear-gradient(135deg, var(--accent-cyan), var(--accent-teal))', color: 'var(--accent-ink, #04222e)' }}
         >
-          🎓 {tp('Начать разбор с AI', 'Start AI lesson', 'Lekcja z AI')}
+          {tp('Начать разбор с AI', 'Start AI lesson', 'Lekcja z AI')}
         </button>
         {a.weakIdCount > 0 && (
           <Link
@@ -206,7 +206,7 @@ function Report({
             className="rounded-xl px-4 py-2.5 text-sm font-semibold"
             style={{ background: 'var(--warning)', color: '#221a04' }}
           >
-            🔁 {tp('Тренировать ошибки', 'Train mistakes', 'Trenuj błędy')} ({a.weakIdCount})
+            {tp('Тренировать ошибки', 'Train mistakes', 'Trenuj błędy')} ({a.weakIdCount})
           </Link>
         )}
       </div>

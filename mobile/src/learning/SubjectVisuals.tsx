@@ -55,21 +55,6 @@ export function SubjectStrip({ ids, names, labels, title }: { ids: readonly stri
   );
 }
 
-/**
- * The same pair as two small tiles without captions, for a card that already names its subject
- * (an exercise of the trainer: drillVisuals in src/data/sailing-visuals.ts). The card's own text
- * is the label, so the tiles are hidden from assistive technology.
- */
-export function SubjectThumbs({ visuals }: { visuals: SailingVisuals | null }) {
-  if (!visuals) return null;
-  return (
-    <View style={styles.thumbs} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" testID="subject-thumbs">
-      <View style={[styles.tile, styles.frame]}><SvgXml xml={subjectSchematic(visuals.id)} width="100%" height="100%" /></View>
-      <View style={styles.tile}><Image source={SUBJECT_PICTURE_ASSETS[visuals.id]} style={styles.picture} resizeMode="cover" accessibilityIgnoresInvertColors /></View>
-    </View>
-  );
-}
-
 /** The picture of a sail lesson (sailLessonPicture), beside the lesson's own drawing. */
 export function LessonPicture({ lessonId, name, labels }: { lessonId: string; name: string; labels: { boat: string; water: string } }) {
   const picture = sailLessonPicture(lessonId);
@@ -91,7 +76,6 @@ const styles = StyleSheet.create({
   frame: { width: "100%", aspectRatio: 4 / 3 },
   picture: { width: "100%", height: undefined, aspectRatio: 4 / 3 },
   caption: { textAlign: "center", paddingVertical: 4, fontSize: 12, lineHeight: 16 },
-  thumbs: { flexDirection: "row", gap: 6 },
   strip: { marginTop: spacing.sm },
   stripTitle: { fontSize: 12, lineHeight: 16, letterSpacing: 0.6, marginBottom: spacing.xs },
   stripRow: { gap: spacing.sm, paddingRight: spacing.sm },

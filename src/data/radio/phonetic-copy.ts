@@ -83,8 +83,8 @@ export const PHONETIC_COPY = {
     de: "Tippe die Codewörter mit Leerzeichen (OSCAR ROMEO...) oder halte die Taste und sprich sie. Ein Leerzeichen im Namen wird nicht übermittelt.",
     it: "Scrivi le parole in codice separate da spazi (OSCAR ROMEO...) oppure tieni premuto il pulsante e pronunciale. Lo spazio nel nome non si trasmette.",
   },
-  holdToSpeak: { ru: "🎙 Держи и говори", en: "🎙 Hold and speak", pl: "🎙 Trzymaj i mów", es: "🎙 Mantén y habla", fr: "🎙 Maintiens et parle", de: "🎙 Halten und sprechen", it: "🎙 Tieni premuto e parla" },
-  speaking: { ru: "🔴 Говори...", en: "🔴 Speak...", pl: "🔴 Mów...", es: "🔴 Habla...", fr: "🔴 Parle...", de: "🔴 Sprich...", it: "🔴 Parla..." },
+  holdToSpeak: { ru: "Держи и говори", en: "Hold and speak", pl: "Trzymaj i mów", es: "Mantén y habla", fr: "Maintiens et parle", de: "Halten und sprechen", it: "Tieni premuto e parla" },
+  speaking: { ru: "Говори...", en: "Speak...", pl: "Mów...", es: "Habla...", fr: "Parle...", de: "Sprich...", it: "Parla..." },
   transcribing: { ru: "Слушаю...", en: "Listening...", pl: "Słucham...", es: "Escuchando...", fr: "J'écoute...", de: "Ich höre zu...", it: "Ascolto..." },
   pttLabel: {
     ru: "Держать и говорить: зажми, произнеси кодовые слова, отпусти. Работает с клавиши пробел или Enter.",

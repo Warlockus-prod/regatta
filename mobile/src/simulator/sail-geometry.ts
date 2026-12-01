@@ -10,8 +10,8 @@
  *
  * Tuning constants below were picked to match the legacy inline boat
  * (sheet 1.0 -> boom near 8 deg, sheet 0 -> boom out near AWA - 30) so
- * the visual jump is small. Tweak with care; the simulator commentary
- * and the sail-feedback thresholds were tuned together with these.
+ * the visual jump is small. Tweak with care: the Basics screen and the
+ * yacht drawing were tuned together with these.
  */
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -36,8 +36,7 @@ function clamp(value: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, value));
 }
 
-/** Pick the optimal sheet for a given AWA. Mirrors `optimalSheetFor` in
- *  sail-feedback but keyed off AWA so the geometry stays decoupled from
+/** Pick the optimal sheet for a given AWA, keyed off AWA so the geometry stays decoupled from
  *  TWA (we are picking what the sail SHOULD look like for the wind it
  *  actually sees). */
 export function optimalSheetForAwa(awaDeg: number): number {

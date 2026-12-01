@@ -77,7 +77,7 @@ describe("one VMG solver", () => {
     expect(analyseRaceLocallyWithFocus(log, "en").coaching.mistakes.map((m) => m.kind)).toContain("close-hauled");
   });
 
-  it("trainer: the cruiser's best upwind VMG in 6 and 12 kn lies in the native close-hauled drill windows", () => {
+  it("trainer: the cruiser's best upwind VMG in 6 and 12 kn lies in the close-hauled steering drill windows", () => {
     // The solver on the boat the trainer sails (CRUISER_BOAT, ADR-0021): whole
     // degrees 36..55 (outside them the cruiser's VMG is lower, cruiser.test.ts).
     const speedAt = (tws: number) => (a: number) => (a < 36 || a > 55 ? 0 : solvePolarPoint(a, tws, 0, CRUISER_BOAT).speed);
@@ -90,6 +90,7 @@ describe("one VMG solver", () => {
         expect(best, `${id} at ${tws} kn`).toBeLessThanOrEqual(p.twaMaxDeg);
       }
     }
-    expect(trainerCatalog.find((e) => e.id === "noGo")!.params!.minTwaDeg).toBe(NO_GO_HALF_DEG);
+    // The no-go drill holds the boat just outside the zone: its window starts at the zone's edge.
+    expect(trainerCatalog.find((e) => e.id === "noGo")!.params!.twaMinDeg).toBe(NO_GO_HALF_DEG);
   }, 30_000);
 });

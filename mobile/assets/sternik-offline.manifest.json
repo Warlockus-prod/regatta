@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "entry": "sternik-offline.html",
-  "version": "789d1f925678",
+  "version": "e5c24abfafa7",
   "lang": "pl",
-  "sha256": "52f84a29db199bbae72ad0a537ca1a6c9a0ebabe49b8d0f83f4ccb05ab15e9e2",
-  "bytes": 2592476,
+  "sha256": "bb5c12712d53d1b0785fbbe0c93df664ee6b8550742c98a0e6de643d58c1abf2",
+  "bytes": 2593009,
   "routes": [
     "/sternik",
     "/sternik/teoria",
@@ -185,8 +185,8 @@
     },
     {
       "path": "src/app/globals.css",
-      "bytes": 16639,
-      "sha256": "58a53e7eca8663739c25540e7148277d3adcc8c1340f0cc6ce078b351a119eb1"
+      "bytes": 16874,
+      "sha256": "63ae16359c175a64b488948bbf947ece232c136d5a49313a57738c18910017bc"
     },
     {
       "path": "src/app/radio/rozmowa/dialogueGrading.ts",
@@ -200,13 +200,13 @@
     },
     {
       "path": "src/app/sternik/PersonalReport.tsx",
-      "bytes": 9703,
-      "sha256": "79b443983bc233b6045363d2215de410a15c06918e23c9063c4a525767a80133"
+      "bytes": 9655,
+      "sha256": "a06bdcf256ae58c693996a961626b0a88d86e0ab82d1ac008c590b781f27e8dd"
     },
     {
       "path": "src/app/sternik/QuestionFigure.tsx",
-      "bytes": 6542,
-      "sha256": "0259530e03fcaecf75dd9407d9a36212f54fb17d3f0b4294b2aa61a1fe825bd6"
+      "bytes": 6650,
+      "sha256": "6585cb93efc04982d060f86de307080533317b1d77ebec849d1f488858fb0c76"
     },
     {
       "path": "src/app/sternik/SternikBankGate.tsx",
@@ -215,13 +215,13 @@
     },
     {
       "path": "src/app/sternik/SternikHub.tsx",
-      "bytes": 20394,
-      "sha256": "e80df261129fca7757c88680f0c6502aaba9110f8b5dfd51bfe2eaf0d9707d17"
+      "bytes": 20549,
+      "sha256": "baa3b514d27b94c5972b91a27bff52ecba0f7d4302814640b51f375f214ea44a"
     },
     {
       "path": "src/app/sternik/SternikSubnav.tsx",
-      "bytes": 2076,
-      "sha256": "9a7e45e44fa5368fc2fde8162af0ad49280fb089de025fe3ff21bd361d697c22"
+      "bytes": 2765,
+      "sha256": "d88a0b6937d6c9a5ba04cae4140ba73c7d7c2b56bcc98fee0c7318410dae6441"
     },
     {
       "path": "src/app/sternik/analysis.ts",
@@ -240,8 +240,8 @@
     },
     {
       "path": "src/app/sternik/egzamin/page.tsx",
-      "bytes": 28742,
-      "sha256": "6e15109508b5768e8980d509ce9db36b5abcabab3b40803f48273af964b041d6"
+      "bytes": 28640,
+      "sha256": "b17f083466bc202a1665929ded7e6be0da6e4ef14a2b869665d726e036729f56"
     },
     {
       "path": "src/app/sternik/page.tsx",
@@ -265,13 +265,13 @@
     },
     {
       "path": "src/app/sternik/teoria/SignsWeather.tsx",
-      "bytes": 33749,
-      "sha256": "be50a6ef6cf682f47ce1f908d45080623ef769cf0195086e90f670ba272009ea"
+      "bytes": 33915,
+      "sha256": "24c40ca7b120b15051607679d9f563a328fcba33b54fdbb5fd2418387780e4a3"
     },
     {
       "path": "src/app/sternik/teoria/TheorySearch.tsx",
-      "bytes": 5723,
-      "sha256": "29f8e93f05ee9882c9ecd5bb23be5a03842779e41c6879602cbaca18a3ddfb90"
+      "bytes": 5921,
+      "sha256": "0fbb78a7724dc7a558e6ef544d1e1c27b58393dc6a31bb11c37ac04ff9ec5f21"
     },
     {
       "path": "src/app/sternik/teoria/diagrams.tsx",
@@ -280,13 +280,13 @@
     },
     {
       "path": "src/app/sternik/teoria/page.tsx",
-      "bytes": 68900,
-      "sha256": "6f13b6536d2f6cdfcb4c0a995ab8f01dffd2e341f8fb9c2d452b13a2f08f768b"
+      "bytes": 69159,
+      "sha256": "2d0ee96675c64dbe29a93dc203163429e0a8fa57bd0ec78cf58800bb29e04fa5"
     },
     {
       "path": "src/app/sternik/test/page.tsx",
-      "bytes": 33308,
-      "sha256": "9514b513d2a62974cd1219dbb5659127d25a379d9ee79980364a6c4d98382e1e"
+      "bytes": 33202,
+      "sha256": "74d34caf62cd5385832cab2876ac6ef0e2aa95b5de548d5fcc2b1e000e376bb9"
     },
     {
       "path": "src/app/sternik/useFocusTrap.ts",
@@ -310,8 +310,8 @@
     },
     {
       "path": "src/data/sternik-core.ts",
-      "bytes": 9873,
-      "sha256": "06021c31d63f0fde2f78203cdb7e55868212ef11103fa6772e3ee506ca837377"
+      "bytes": 9655,
+      "sha256": "6f9028a7a4942bbae03705c6796f6111c0a4028ba1295dcd7ea88af1471241fe"
     },
     {
       "path": "src/lib/ads-preview.ts",
@@ -330,8 +330,8 @@
     },
     {
       "path": "src/lib/diagnostics.ts",
-      "bytes": 34804,
-      "sha256": "a81686a74e9b31c9a1ce9e18c94adc384b8d904d2569684e45887dbdce9c7e3f"
+      "bytes": 35028,
+      "sha256": "19f55c585ca4a81bb521452720494ce8a0238f6a7a900bb20fd378397d92381f"
     },
     {
       "path": "src/lib/product/ui-terms.ts",

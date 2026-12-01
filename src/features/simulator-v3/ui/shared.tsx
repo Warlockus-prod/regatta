@@ -86,6 +86,15 @@ export interface SimulationModel {
   targetHeading: number;
 }
 
+/** Colour of the "% of best speed" figure (the trim tile). It is a speed
+ * ratio, not a verdict on the sails, so it never reads green while a sail is
+ * stalled or luffing or the coach is warning (audit 2026-11-28, finding 5). */
+export function paceColor(sim: SimulationModel, mid: string): string {
+  const flowBad = sim.absTwa <= 135 && (sim.result.diag.mainStalled || sim.result.diag.jibStalled);
+  if (flowBad || sim.primaryFeedbackTone === 'warn' || sim.primaryFeedbackTone === 'danger') return 'var(--warning)';
+  return sim.trimScore > 80 ? 'var(--success)' : sim.trimScore > 55 ? mid : 'var(--warning)';
+}
+
 // ---------------------------------------------------------------------------
 // Defaults and lookup tables
 // ---------------------------------------------------------------------------

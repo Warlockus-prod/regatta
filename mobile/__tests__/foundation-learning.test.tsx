@@ -67,7 +67,7 @@ it("rapid navigation merges positions and preserves checks", async () => {
 
 it("practice return parameters preserve a destination query and fragment", () => {
   expect(foundationPracticeRoute("/courses#wind", "wind-direction")).toBe("/courses?fromLesson=wind-direction#wind");
-  expect(foundationPracticeRoute("/simulator?drill=twa45", "vmg-beating")).toBe("/simulator?drill=twa45&fromLesson=vmg-beating");
+  expect(foundationPracticeRoute("/simulator-v3?drill=twa45", "vmg-beating")).toBe("/simulator-v3?drill=twa45&fromLesson=vmg-beating");
   expect(foundationPracticeRoute("/rules", "unknown")).toBe("/rules");
 });
 

@@ -339,9 +339,10 @@ const styles = StyleSheet.create({
     flex: 1,
     lineHeight: 22,
   },
+  // A done item keeps its words readable: the filled circle says it is done (audit 2026-11-28,
+  // finding 19: struck-through text was hard to read back before the next race).
   itemTextDone: {
     color: colors.textSecondary,
-    textDecorationLine: 'line-through',
   },
   warning: {
     marginTop: spacing.md,

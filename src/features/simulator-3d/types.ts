@@ -1,6 +1,7 @@
 // Shared types for the standalone V2 (3D) simulator module.
 import { SAIL_PLAN } from "@/lib/sailing-physics/sail-plan";
 import type { BoomPose } from "../sailing-lab/rig/layout";
+import type { HighlightId } from "./highlight";
 
 /** Visual rig state the 3D yacht renders from (drives morphs + rig nodes). */
 export interface YachtState {
@@ -24,6 +25,8 @@ export interface YachtState {
   twist: number;
   /** Luffing / flogging, 0 .. 1. */
   luff: number;
+  /** Stalled flow on the mainsail (sheeted too hard), 0 .. 1: lifts its leeward telltales. */
+  stall?: number;
   /** Reef, 0 .. 1. */
   reef: number;
   /** Rudder angle, deg (-35 .. 35). */
@@ -36,8 +39,10 @@ export interface YachtState {
   heading?: number;
   /** World travel in metres, X east and Z south. */
   travel?: { x: number; z: number };
+  /** Lesson frames only: details to point at with a ring (deck-gear.ts). */
+  highlight?: readonly HighlightId[];
   /** Independent jib shape. Reef always belongs to the mainsail. */
-  jibShape?: { camber: number; twist: number; luff: number; furl: number; fill?: number; airSpeed?: number };
+  jibShape?: { camber: number; twist: number; luff: number; furl: number; fill?: number; airSpeed?: number; stall?: number };
 }
 
 export const NEUTRAL_YACHT: YachtState = {

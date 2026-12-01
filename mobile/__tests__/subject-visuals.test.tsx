@@ -10,12 +10,11 @@ import { join } from "node:path";
 import { render } from "@testing-library/react-native";
 import { StyleSheet } from "react-native";
 import { glossaryTerms, maneuvers, pointsOfSail, quickRefreshLessons, racingRules, racingStrategies, ruleScenarios } from "../src/data";
-import { COURSE_SUBJECTS, DRILL_SUBJECTS, LESSON_FRAME_IDS, SAILING_SECTIONS, SAILING_SUBJECT_IDS, SAIL_LESSON_PICTURES, drillVisuals, foundationLessonVisuals, ruleVisuals, sailingSubject, sailingVisuals, tacticsVisuals } from "../../src/data/sailing-visuals";
-import { LessonPicture, SubjectPicture, SubjectStrip, SubjectThumbs, SubjectVisuals } from "../src/learning/SubjectVisuals";
+import { COURSE_SUBJECTS, LESSON_FRAME_IDS, SAILING_SECTIONS, SAILING_SUBJECT_IDS, SAIL_LESSON_PICTURES, foundationLessonVisuals, ruleVisuals, sailingSubject, sailingVisuals, tacticsVisuals } from "../../src/data/sailing-visuals";
+import { LessonPicture, SubjectPicture, SubjectStrip, SubjectVisuals } from "../src/learning/SubjectVisuals";
 import { subjectSchematic } from "../../src/data/sailing-schematics";
 import { SUBJECT_PICTURE_ASSETS } from "../src/learning/subject-pictures.generated";
 import { PART_PICTURE_ASSETS } from "../src/anatomy/part-visuals.generated";
-import { DRILLS, MISSIONS } from "../src/simulator/missions";
 
 const labels = { diagram: "Diagram", picture: "On the water" };
 const root = join(__dirname, "../..");
@@ -60,14 +59,6 @@ it("shows a picture for every sail lesson, from the subject, the yacht part or t
   expect(render(<LessonPicture lessonId="nope" name="x" labels={captions} />).toJSON()).toBeNull();
 });
 
-it("gives every native exercise and mission the pair of the subject it practises", () => {
-  for (const item of [...DRILLS, ...MISSIONS]) {
-    expect(DRILL_SUBJECTS[item.id]).toBeDefined();
-    expect(render(<SubjectThumbs visuals={drillVisuals(item.id)} />).getByTestId("subject-thumbs", { includeHiddenElements: true })).toBeTruthy();
-  }
-  expect(render(<SubjectThumbs visuals={drillVisuals("nope")} />).toJSON()).toBeNull();
-});
-
 it("shows every subject a card teaches, and no strip for a card that teaches none", () => {
   const names = (id: string) => (pointsOfSail.find(point => point.id === id) ?? maneuvers.find(turn => turn.id === id))!.nameEn;
   const strip = render(<SubjectStrip ids={SAILING_SECTIONS.quick["q-courses"]} names={names} labels={labels} title="What it looks like" />);
@@ -84,7 +75,8 @@ it("wires the same registry into every native screen that teaches these subjects
   // The app's own data has the terms and cards the registry names.
   expect(glossaryTerms.map(term => term.id).filter(id => sailingSubject(id) !== null)).toHaveLength(31);
   expect(source("src/sailing/SailingCourseScreen.tsx")).toContain("<LessonPicture lessonId={lesson.id}");
-  expect(source("app/simulator/index.tsx")).toContain("<SubjectThumbs visuals={drillVisuals(d.id)} />");
+  // Trainer exercises show their pair on the Trainer's own cards (the web page the app shows).
+  expect(source("app/simulator-v3/index.tsx")).toContain('path="/simulator-v3"');
   for (const card of Object.keys(SAILING_SECTIONS.quick)) expect(quickRefreshLessons.some(lesson => lesson.id === card)).toBe(true);
   for (const id of SAILING_SUBJECT_IDS) expect(subjectSchematic(id)).toContain('viewBox="0 0 800 600"');
 });

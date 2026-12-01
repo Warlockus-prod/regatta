@@ -16,19 +16,15 @@ import { UI_TERMS } from '@/lib/product/ui-terms';
 const YachtViewer3D = dynamic(() => import('@/components/YachtViewer3D'), {
   ssr: false,
   loading: () => (
-    <div
-      className="w-full flex items-center justify-center text-xs"
-      style={{ aspectRatio: '16 / 10', background: 'linear-gradient(180deg, rgba(13, 40, 71, 0.4), rgba(6, 20, 40, 0.7))', color: 'var(--text-muted)' }}
-    >
-      Loading 3D model...
-    </div>
+    // The place of the model, in the page's colours; the viewer names what it is loading.
+    <div className="w-full rounded-lg" style={{ height: 'clamp(360px, 58svh, 620px)', background: 'linear-gradient(180deg, var(--bg-secondary), var(--bg-card))' }} />
   ),
 });
 
 const noSubscribe = () => () => {};
 
 export default function AnatomyPage() {
-  const { lang, tp } = useI18n();
+  const { lang, tp, tl } = useI18n();
   const [activeId, setActiveId] = useState<string | null>('mast');
   // Package 32: the app's header already says "Yacht anatomy"; the badge repeated it right under.
   const inApp = useSyncExternalStore(noSubscribe, isAppShell, () => false);
@@ -40,19 +36,19 @@ export default function AnatomyPage() {
       <div className="mb-6">
         {!inApp && <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-3 text-xs font-medium"
              style={{ background: 'rgba(68, 255, 136, 0.1)', border: '1px solid rgba(68, 255, 136, 0.25)', color: 'var(--success)' }}>
-          ⚓ {tp('Устройство яхты', 'Yacht anatomy', 'Budowa jachtu',
+          {tp('Устройство яхты', 'Yacht anatomy', 'Budowa jachtu',
             { es: 'Anatomía del velero', fr: 'Anatomie du voilier', de: 'Aufbau der Yacht', it: 'Anatomia della barca' })}
         </div>}
         <p className="text-[var(--text-secondary)] leading-relaxed max-w-2xl">
           {tp(
             'Нажми на точку на яхте - узнай название и зачем это нужно на борту.',
-            'Click a point on the yacht to learn the name and why it matters on board.',
-            'Kliknij punkt na jachcie - poznasz jego nazwę i dowiesz się, do czego służy na pokładzie.',
+            'Choose a point on the yacht to learn its name and why it matters on board.',
+            'Wybierz punkt na jachcie - poznasz jego nazwę i dowiesz się, do czego służy na pokładzie.',
             {
-              es: 'Haz clic en un punto del velero para ver su nombre y para qué sirve a bordo.',
-              fr: 'Clique sur un point du voilier pour voir son nom et son rôle à bord.',
-              de: 'Klicke auf einen Punkt der Yacht, um den Namen und seine Funktion an Bord zu sehen.',
-              it: 'Clicca su un punto della barca per vedere il nome e a cosa serve a bordo.',
+              es: 'Elige un punto del velero para ver su nombre y para qué sirve a bordo.',
+              fr: 'Choisis un point du voilier pour voir son nom et son rôle à bord.',
+              de: 'Wähle einen Punkt der Yacht, um den Namen und seine Funktion an Bord zu sehen.',
+              it: 'Scegli un punto della barca per vedere il nome e a cosa serve a bordo.',
             },
           )}
         </p>
@@ -66,7 +62,6 @@ export default function AnatomyPage() {
             activeId={activeId}
             onSelect={setActiveId}
             pickName={(p) => legacyPick(p, 'name', lang)}
-            pickAltName={(p) => p.nameEn}
             viewLabels={{
               threeQuarter: tp('3/4', '3/4', '3/4', { es: '3/4', fr: '3/4', de: '3/4', it: '3/4' }),
               top: tp('Сверху', 'Top', 'Z góry',
@@ -84,20 +79,27 @@ export default function AnatomyPage() {
             }}
             loadingLabel={tp('Загружаю 3D...', 'Loading 3D...', 'Ładowanie 3D...',
               { es: 'Cargando 3D...', fr: 'Chargement 3D...', de: '3D wird geladen...', it: 'Caricamento 3D...' })}
-            hintLabel={tp(
-              'Тяни для вращения · клик по точке - название и описание · кнопки сверху - проекции',
-              'Drag to rotate · click a hotspot for name + details · top buttons - projections',
-              'Przeciągnij, aby obrócić · kliknij punkt - nazwa i opis · przyciski u góry - widoki',
-              {
-                es: 'Arrastra para girar · clic en un punto: nombre y detalles · botones de arriba: vistas',
-                fr: 'Fais glisser pour pivoter · clique sur un point pour son nom et sa description · boutons en haut : vues',
-                de: 'Ziehen zum Drehen · Klick auf einen Punkt für Name und Beschreibung · Buttons oben: Ansichten',
-                it: 'Trascina per ruotare · clicca su un punto per nome e descrizione · pulsanti in alto: viste',
-              },
-            )}
+            // Words for a finger and a mouse alike (audit 2026-11-28, finding 15: "click" on a phone).
+            hintLabel={tl({
+              ru: 'Тяни, чтобы повернуть · нажми на точку · кнопки сверху меняют вид',
+              en: 'Drag to turn · choose a point · the top buttons change the view',
+              pl: 'Przeciągnij, aby obrócić · wybierz punkt · przyciski u góry zmieniają widok',
+              es: 'Arrastra para girar · elige un punto · los botones de arriba cambian la vista',
+              fr: 'Fais glisser pour tourner · choisis un point · les boutons du haut changent la vue',
+              de: 'Ziehen zum Drehen · Punkt wählen · die Tasten oben wechseln die Ansicht',
+              it: 'Trascina per ruotare · scegli un punto · i pulsanti in alto cambiano la vista',
+            })}
           />
           <div className="mt-3 text-xs text-[var(--text-muted)] text-center">
-            LOA 13.86 m · Beam 4.21 m · Draft 2.18 m · Mast ~19.9 m
+            {tl({
+              ru: 'Длина 13,86\u00a0м · ширина 4,21\u00a0м · осадка 2,18\u00a0м · мачта около 19,9\u00a0м',
+              en: 'Length 13.86\u00a0m · beam 4.21\u00a0m · draft 2.18\u00a0m · mast about 19.9\u00a0m',
+              pl: 'Długość 13,86\u00a0m · szerokość 4,21\u00a0m · zanurzenie 2,18\u00a0m · maszt około 19,9\u00a0m',
+              es: 'Eslora 13,86\u00a0m · manga 4,21\u00a0m · calado 2,18\u00a0m · mástil de unos 19,9\u00a0m',
+              fr: 'Longueur 13,86\u00a0m · largeur 4,21\u00a0m · tirant d\'eau 2,18\u00a0m · mât d\'environ 19,9\u00a0m',
+              de: 'Länge 13,86\u00a0m · Breite 4,21\u00a0m · Tiefgang 2,18\u00a0m · Mast etwa 19,9\u00a0m',
+              it: 'Lunghezza 13,86\u00a0m · larghezza 4,21\u00a0m · pescaggio 2,18\u00a0m · albero di circa 19,9\u00a0m',
+            })}
           </div>
         </div>
 
@@ -109,12 +111,9 @@ export default function AnatomyPage() {
                 {tp('Деталь', 'Part', 'Element',
                   { es: 'Parte', fr: 'Pièce', de: 'Teil', it: 'Parte' })}
               </div>
-              <h2 className="text-2xl font-bold mb-1" style={{ color: 'var(--accent-cyan)' }}>
+              <h2 className="text-2xl font-bold mb-4 text-[var(--text-primary)]">
                 {legacyPick(active, 'name', lang)}
               </h2>
-              <div className="text-sm text-[var(--text-muted)] mb-4">
-                {active.nameEn}
-              </div>
 
               {/* Package 32: every part has both visuals, the same ones in every section that shows it. */}
               <PartVisuals id={active.id} name={legacyPick(active, 'name', lang)} className="mb-4"
@@ -122,7 +121,7 @@ export default function AnatomyPage() {
 
               <div className="space-y-3 text-sm">
                 <div>
-                  <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] mb-1">
+                  <div className="text-xs uppercase tracking-wider text-[var(--text-muted)] mb-1">
                     {tp('Что это', 'What it is', 'Co to jest',
                       { es: 'Qué es', fr: 'Qu\'est-ce que c\'est', de: 'Was ist das', it: "Cos'è" })}
                   </div>
@@ -131,8 +130,8 @@ export default function AnatomyPage() {
                   </p>
                 </div>
 
-                <div className="p-3 rounded-lg" style={{ background: 'rgba(0, 212, 255, 0.05)', border: '1px solid rgba(0, 212, 255, 0.15)' }}>
-                  <div className="text-[10px] uppercase tracking-wider mb-1" style={{ color: 'var(--accent-cyan)' }}>
+                <div className="p-3 rounded-lg bg-[var(--bg-secondary)] border border-[var(--border-subtle)]">
+                  <div className="text-xs uppercase tracking-wider mb-1 text-[var(--text-secondary)]">
                     {tp('На борту', 'On board', 'Na pokładzie',
                       { es: 'A bordo', fr: 'À bord', de: 'An Bord', it: 'A bordo' })}
                   </div>
@@ -144,14 +143,14 @@ export default function AnatomyPage() {
             </div>
           ) : (
             <div className="card p-5 text-sm text-[var(--text-muted)]">
-              {tp('Нажми на точку на модели', 'Click a hotspot on the model', 'Kliknij punkt na modelu',
-                { es: 'Haz clic en un punto del modelo', fr: 'Clique sur un point du modèle', de: 'Klicke auf einen Punkt am Modell', it: 'Clicca un punto sul modello' })}
+              {tp('Нажми на точку на модели', 'Choose a point on the model', 'Wybierz punkt na modelu',
+                { es: 'Elige un punto del modelo', fr: 'Choisis un point du modèle', de: 'Wähle einen Punkt am Modell', it: 'Scegli un punto sul modello' })}
             </div>
           )}
 
           {/* Quick jump list */}
           <div className="card p-3 mt-3">
-            <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)] mb-2">
+            <div className="text-xs uppercase tracking-wider text-[var(--text-muted)] mb-2">
               {tp('Все детали', 'All parts', 'Wszystkie elementy',
                 { es: 'Todas las partes', fr: 'Toutes les pièces', de: 'Alle Teile', it: 'Tutte le parti' })}
             </div>

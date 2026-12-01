@@ -15,7 +15,7 @@
 // Usage: node scripts/check-project-map.mjs [--quiet]
 // Exit 1 on any failure. CI runs this; so does the release gate.
 
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 const QUIET = process.argv.includes('--quiet');

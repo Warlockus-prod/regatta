@@ -1,7 +1,7 @@
-'use client';
-
-import { useI18n } from '@/lib/i18n';
+import type { TpExtras } from '@/lib/i18n';
+import { ENABLED_LANGUAGES, type Lang } from '@/lib/languages';
 import ContentFooterNav from '@/components/ContentFooterNavLoader';
+import styles from './privacy.module.css';
 
 // Privacy policy at /privacy. Linked from mobile app + web nav footer, and it
 // is the Privacy Policy URL of the App Store listing. Required for App Store
@@ -12,11 +12,44 @@ import ContentFooterNav from '@/components/ContentFooterNavLoader';
 // and the mobile analytics provider), bump the date and add a line under
 // "Changes". The app-side twin is mobile/asc-metadata/PRIVACY_POLICY.md.
 
-export default function PrivacyPage() {
-  const { tp } = useI18n();
+// A server page (2026-11-28): the policy is about 100 KB of text in seven languages, and as a
+// client page all of it shipped in the site's JS. The server renders it once per language and
+// privacy.module.css shows the one of <html lang>, which the server sets for the request and the
+// language switcher keeps current, so switching stays instant and the text costs no JS.
 
+type Tp = (ru: string, en: string, pl: string, extras?: TpExtras) => string;
+
+/** The same choice as tp() of src/lib/i18n.tsx, for one language. */
+function tpFor(lang: Lang): Tp {
+  return (ru, en, pl, extras) => {
+    switch (lang) {
+      case 'ru': return ru;
+      case 'pl': return pl;
+      case 'es': return extras?.es ?? en;
+      case 'fr': return extras?.fr ?? en;
+      case 'de': return extras?.de ?? en;
+      case 'it': return extras?.it ?? en;
+      default: return en;
+    }
+  };
+}
+
+export default function PrivacyPage() {
   return (
     <div className="page-enter max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
+      {ENABLED_LANGUAGES.map(({ id }) => (
+        <div key={id} lang={id} className={styles[id]} data-privacy-lang={id}>
+          <PrivacyText tp={tpFor(id)} />
+        </div>
+      ))}
+      <ContentFooterNav page="/privacy" />
+    </div>
+  );
+}
+
+function PrivacyText({ tp }: { tp: Tp }) {
+  return (
+    <>
       <div className="mb-6">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-3 text-xs font-medium"
              style={{ background: 'rgba(0, 212, 255, 0.08)', border: '1px solid rgba(0, 212, 255, 0.2)', color: 'var(--accent-cyan)' }}>
@@ -605,8 +638,7 @@ export default function PrivacyPage() {
         </Section>
       </div>
 
-      <ContentFooterNav page="/privacy" />
-    </div>
+    </>
   );
 }
 

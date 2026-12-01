@@ -420,11 +420,14 @@ html {
 }
 
 /* Keyboard focus ring - shows only on keyboard navigation, not mouse clicks.
-   Scoped to interactive elements so static text never gets an outline. */
+   Scoped to interactive elements so static text never gets an outline: a
+   heading with tabindex="-1" takes focus only from code (a screen reader
+   lands on it when a screen opens), and Chrome counted that as keyboard
+   focus, so the race lobby opened with its title boxed in cyan. */
 a:focus-visible,
 button:focus-visible,
 [role="button"]:focus-visible,
-[tabindex]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {

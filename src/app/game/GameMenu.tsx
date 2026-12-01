@@ -23,6 +23,7 @@ import { easyPresetText } from "@/data/race-start-copy";
 import { localStore } from "./race-model";
 import { dailyRaceDay } from "@/lib/race-next-step";
 import { raceReturnFor } from "@/lib/race-return";
+import { HUB_SCENES } from "@/lib/product/hub-scenes";
 
 // ============================================================================
 // GameMenu - the race lobby (M1-1, M1-6). One setup screen: a race frame, three
@@ -46,8 +47,8 @@ export function linkedMenuTab(query: URLSearchParams): MenuTab {
 }
 
 /** The race frame: a still of the real race scene (package 9, audit B10), the
- * same local file as the home and the Race hub (src/lib/product/home-entry.ts). */
-export const LOBBY_HERO_SRC = "/design-v3/race-scene.webp";
+ * same local file as the Race hub (src/lib/product/hub-scenes.ts). */
+export const LOBBY_HERO_SRC = HUB_SCENES.race.web;
 
 export function GameMenu({
   difficulty, setDifficulty,
@@ -147,8 +148,8 @@ export function GameMenu({
       <FoundationReturn />
       {!native && (
         <div className="mb-4 h-32 sm:h-48 overflow-hidden rounded-2xl bg-[var(--bg-secondary)]" data-testid="race-lobby-hero">
-          {/* eslint-disable-next-line @next/next/no-img-element -- one local still of the race scene, the same file the home page uses */}
-          <img src={LOBBY_HERO_SRC} alt="" decoding="async" className="h-full w-full object-cover" style={{ objectPosition: '60% 62%' }} />
+          {/* eslint-disable-next-line @next/next/no-img-element -- one local still of the race scene, the same file the Race hub uses */}
+          <img src={LOBBY_HERO_SRC} alt="" decoding="async" className="h-full w-full object-cover" style={{ objectPosition: '50% 55%' }} />
         </div>
       )}
       <div className="mb-5">

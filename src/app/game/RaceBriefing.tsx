@@ -128,9 +128,9 @@ export function RaceBriefing({
                 it: "Dritto controvento c'è l'angolo morto: le vele non portano. Di bolina segui la rotta consigliata e, se ti fermi, poggia finché le vele si riempiono.",
               }), link: true },
               { icon: 'tack', text: tl({
-                ru: 'Длинные галсы: каждый поворот стоит скорости, HUD покажет сколько.',
+                ru: 'Длинные галсы: каждый поворот стоит скорости, приборы покажут сколько.',
                 en: 'Long tacks: every turn costs speed, and the HUD shows how much.',
-                pl: 'Długie halsy: każdy zwrot kosztuje prędkość, a HUD pokaże ile.',
+                pl: 'Długie halsy: każdy zwrot kosztuje prędkość, a przyrządy pokażą ile.',
                 es: 'Bordos largos: cada virada cuesta velocidad y el HUD te dice cuánta.',
                 fr: 'De longs bords : chaque virement coûte de la vitesse, et le HUD te dit combien.',
                 de: 'Lange Schläge: Jede Wende kostet Fahrt, das HUD zeigt dir, wie viel.',

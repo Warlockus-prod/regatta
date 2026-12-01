@@ -26,6 +26,9 @@
 .row { display: flex; gap: 20px; align-items: center; padding: 20px 4px; border-bottom: 1px solid var(--border-subtle); min-height: 64px; }
 .row strong { font-size: 18px; font-weight: 550; display: block; }
 .row p { margin-top: 6px; }
+.rowText { flex: 1; min-width: 0; }
+/* Audit 2026-11-28, finding 8: the picture of a sailing course row, the tile the lessons of "From scratch" show. */
+.rowThumb { flex: none; width: 56px; height: 56px; object-fit: cover; border-radius: 14px; background: var(--bg-secondary); }
 .search { display: flex; gap: 8px; margin: 28px 0; }
 .search input { border: 1px solid var(--border-subtle); background: var(--bg-secondary); border-radius: 8px; min-height: 48px; width: 100%; padding: 12px 16px; font-size: 16px; color: var(--text-primary); }
 .search input::placeholder { color: var(--text-muted); }
@@ -54,10 +57,10 @@
 .menuRow strong { font-size: 16px; }
 .menuAppearance { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--border-subtle); margin-top: 40px; padding-top: 20px; max-width: 460px; color: var(--text-secondary); font-size: 15px; }
 @media (max-width: 760px) { .groupsGrid { grid-template-columns: 1fr; gap: 32px; } }
-/* Package 9: the Race hub's one Play, its last settings and the real race frame. */
+/* Package 9: the Race hub's one Play, its last settings and the real race frame (2:1, like the other tabs). */
 .play { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 32px; align-items: end; margin-bottom: 12px; }
 .playScene { margin: 0; }
-.playScene img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 860; object-fit: cover; border-radius: 16px; background: var(--bg-secondary); }
+.playScene img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 16px; background: var(--bg-secondary); }
 /* Package 32, stage C: the frame of the 3D scene at the top of Learn, Practice and the Menu. */
 .hubScene { margin: 0 0 28px; }
 /* The wide crop keeps the lower part of the frame, where the hulls are. */
@@ -67,7 +70,7 @@
 .playActions .primary { justify-content: space-between; min-height: 52px; font-size: 16px; }
 @media (max-width: 640px) {
   .play { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .playScene img { aspect-ratio: 16 / 9; border-radius: 14px; }
+  .playScene img { border-radius: 14px; }
   .hubScene { margin-bottom: 20px; }
   .hubScene img { aspect-ratio: 2 / 1; border-radius: 14px; }
 }
