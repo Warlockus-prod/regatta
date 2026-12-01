@@ -1,4 +1,5 @@
-// Harbour mode: low-speed manoeuvring model of our yacht under engine.
+// Harbour mode: low-speed manoeuvring model of our yacht under engine and,
+// since ADR-0024, under sail too (sails are one more force on the same hull).
 //
 // Conventions (kept close to src/lib/sailing-physics/types.ts):
 // - World frame: x = metres east, y = metres north.
@@ -7,6 +8,9 @@
 // - Yaw rate r: rad/s, positive = clockwise seen from above (bow to starboard).
 // - Wind: speed in knots, direction it blows FROM in compass degrees.
 // - Helm and rudder: positive = turn to starboard when making headway.
+
+import type { Controls } from "../sailing-physics/types";
+import type { RigMotion } from "../../features/sailing-lab/rig/transfer";
 
 export type Vec2 = readonly [number, number];
 
@@ -24,24 +28,34 @@ export interface HarbourYacht {
   massSway: number;
   /** Yaw inertia including added inertia, kg m^2. */
   inertiaYaw: number;
-  /** Surge drag: linear N/(m/s) and quadratic N/(m/s)^2 ahead. */
+  /** Waterline length, m: sets the Froude number of the wave-making wall. */
+  lwl: number;
+  /** Surge drag: linear N/(m/s) and skin friction N/(m/s)^2 ahead. */
   surgeLinear: number;
   surgeQuadratic: number;
+  /** Wave-making resistance Rr / (m g) by Froude number (same table shape as the cruiser profile). */
+  residuary: readonly (readonly [number, number])[];
   /** Quadratic drag multiplier when going astern (transom first). */
   asternDragFactor: number;
+  /** Drag of the fixed propeller when it is not driving (neutral), N/(m/s)^2. */
+  propDrag: number;
   /** Sway drag: linear, keel lift per m/s of headway, quadratic. */
   swayLinear: number;
   swayKeelLift: number;
   swayQuadratic: number;
   /** Lateral hydrodynamic centre, m from midships (+ forward). */
   lateralCentre: number;
+  /** Share of the ideal-fluid Munk moment (m_v - m_u) u v that the keel does not cancel. */
+  munkShare: number;
   /** Yaw damping: linear, speed-dependent and quadratic terms. */
   yawLinear: number;
   yawSpeed: number;
   yawQuadratic: number;
-  /** Engine thrust at full ahead and full astern, N (bollard). */
+  /** Engine thrust at full ahead and full astern, N (bollard, boat held still). */
   thrustAhead: number;
   thrustAstern: number;
+  /** Water speed through the propeller at which full-power thrust would fall to zero, m/s. */
+  thrustZeroSpeed: number;
   /** First-order engine response, s. */
   engineLag: number;
   /** Gearbox: time spent in neutral when changing direction, s. */
@@ -60,6 +74,13 @@ export interface HarbourYacht {
   rudderX: number;
   /** Rudder side force per rad per (m/s)^2 of flow. */
   rudderGain: number;
+  /** Angle of attack where the blade stalls, rad: past it lift falls and drag climbs. */
+  rudderStall: number;
+  /** Share of the hull's sideways drift the keel's downwash takes out of the
+   * flow before it reaches the rudder, going ahead (0 = the blade sees all of it). */
+  rudderDownwash: number;
+  /** Rudder drag per (m/s)^2 of flow per unit drag coefficient, N. */
+  rudderDragGain: number;
   /** Maximum rudder angle, rad, and how fast the rudder follows the wheel, rad/s. */
   rudderMax: number;
   rudderRate: number;
@@ -73,6 +94,9 @@ export interface HarbourYacht {
   windageCentreSlope: number;
   /** Hull outline in body coordinates [forward, starboard], convex, clockwise. */
   hull: Vec2[];
+  /** Rig: where the sails' side force acts along the hull, m from midships (+ forward). */
+  mainCentreX: number;
+  jibCentreX: number;
 }
 
 export type Shape =
@@ -133,13 +157,45 @@ export interface HarbourState {
   /** Every contact since the start (append only). */
   contacts: ContactEvent[];
   lines: MooringLine[];
+  /** Heel, degrees, positive to starboard. Only sails heel the boat. */
+  heel: number;
+  /** Sails set (sail exercises), or null under bare poles (engine exercises). */
+  sails: HarbourSails | null;
 }
+
+/** The rig of a boat under sail: the crew's live sheet positions, where the
+ * sails hang (src/features/sailing-lab/rig/transfer.ts) and what they did on
+ * the last step (for the 3D cloth and the HUD). */
+export interface HarbourSails {
+  live: Controls;
+  rig: RigMotion;
+  look: SailLook;
+}
+
+export interface SailLook {
+  /** The true wind these sails were set in, knots and compass degrees it blows from. */
+  trueWindSpeed: number;
+  trueWindDir: number;
+  /** Apparent wind, knots, and its angle from the bow, degrees (positive starboard). */
+  aws: number;
+  awa: number;
+  mainAoA: number;
+  jibAoA: number;
+  mainStalled: boolean;
+  jibStalled: boolean;
+  main: SailCloth;
+  jib: SailCloth;
+}
+
+export interface SailCloth { fill: number; luff: number; airSpeed: number }
 
 export interface HarbourInput {
   /** Wheel position in [-1, 1]; the rudder follows at rudderRate. */
   helm: number;
   /** Throttle lever in [-1, 1]: negative astern, 0 neutral, positive ahead. */
   throttle: number;
+  /** Sheets, reef and furl the crew is asked for. Ignored without sails set. */
+  sails?: Controls;
 }
 
 export interface HarbourWorld {
@@ -156,4 +212,8 @@ export interface HarbourDiagnostics {
   windForce: Vec2;
   windMoment: number;
   contactForce: number;
+  /** Sail drive (forward) and side force, N, and their yaw moment, N m. Zero without sails. */
+  sailDrive: number;
+  sailSide: number;
+  sailMoment: number;
 }

@@ -1,16 +1,14 @@
 // One attempt at a manoeuvre: physics step, goal check and score. Pure, no React.
-// Engine exercises use the harbour model; sail exercises reuse the shared
-// sailing session (src/features/sailing-lab/runtime/session.ts) unchanged.
+// Every exercise runs on the harbour model (src/lib/harbour-physics). Under
+// sail the hull carries the trainer's sails (ADR-0024) and a crew keeps them
+// trimmed for drive, the way the sailing trainer's crew does.
 
 import {
   angleDiff, ccw, clearance, createHarbourState, HARBOUR_STEP_SECONDS, hullWorld, insideConvex, KNOT, OUR_YACHT, releaseLine,
-  speedKnots, stepHarbour, toWorld, type ContactEvent, type HarbourState, type HarbourWorld, type Pose, type Vec2,
+  sailBoatState, sailParams, speedKnots, stepHarbour, toWorld, type ContactEvent, type HarbourState, type HarbourWorld, type Pose, type Vec2,
 } from "@/lib/harbour-physics";
-import { createInitialState, getBoatParams, trimForDrive, type Controls } from "@/lib/sailing-physics";
-import { createSailingSession, stepSailingSession, type SailingSession, type SessionInput } from "@/features/sailing-lab/runtime/session";
+import { trimForDrive, type Controls } from "@/lib/sailing-physics";
 import { engineTrimFromEase } from "@/features/sailing-lab/runtime/trim-controls";
-import { SAILING_STEP_SECONDS } from "@/features/sailing-lab/runtime/fixed-clock";
-import { CONTACT_MERGE_SECONDS } from "@/lib/harbour-physics/step";
 import type { ManoeuvreExercise, SceneObstacle } from "@/data/manoeuvres";
 
 export interface RunInput {
@@ -22,12 +20,10 @@ export interface RunInput {
   sheets: "trim" | "ease";
 }
 
-interface SailPart {
-  session: SailingSession;
+/** The crew under sail: the sheets they hold and when they next retrim. */
+interface SailCrew {
   trim: Controls;
   nextTrim: number;
-  touching: Record<string, number>;
-  contacts: ContactEvent[];
 }
 
 export interface RunState {
@@ -37,18 +33,22 @@ export interface RunState {
   pose: Pose;
   /** Signed speed through the water, knots (negative = sternway). */
   speedKn: number;
-  harbour: HarbourState | null;
-  sail: SailPart | null;
+  harbour: HarbourState;
+  /** Under sail only: the crew's sheets. */
+  sail: SailCrew | null;
   progress: { hold: number; gate: number; station: number; bestStation: number };
   /** Precision at the moment of success: metres off the berth, or knots at pickup. */
   finishError: number | null;
 }
 
-const SAIL_PARAMS = getBoatParams();
+const SAIL_PARAMS = sailParams(OUR_YACHT);
 const EASED = engineTrimFromEase({ mainEase: 1, jibEase: 1, reef: 0 });
 const START_TRIM = engineTrimFromEase({ mainEase: 0.45, jibEase: 0.5, reef: 0 });
+/** The crew retrims this often, s. */
+const RETRIM_SECONDS = 0.5;
 
-export const stepSeconds = (exercise: ManoeuvreExercise) => exercise.track === "sail" ? SAILING_STEP_SECONDS : HARBOUR_STEP_SECONDS;
+/** Every exercise steps the harbour model at its fixed step. */
+export const stepSeconds = (_exercise?: ManoeuvreExercise) => HARBOUR_STEP_SECONDS;
 
 /** Wind the boat feels at time t: steady base plus a deterministic gust pattern. */
 export function windAt(exercise: ManoeuvreExercise, t: number) {
@@ -63,11 +63,11 @@ export function createRun(exercise: ManoeuvreExercise): RunState {
   const base = { exerciseId: exercise.id, t: 0, status: "running" as const, pose, speedKn: start.speedKn,
     progress: { hold: 0, gate: 0, station: 0, bestStation: 0 }, finishError: null };
   if (exercise.track === "sail") {
-    const wind = windAt(exercise, 0);
-    const boat = createInitialState({ tws: wind.speed, trueWindDir: wind.direction, heading: start.heading, boatSpeed: start.speedKn });
-    const trim = trimForDrive(boat, START_TRIM);
-    const session = createSailingSession(boat, sailInput(exercise, 0, trim, 0), SAIL_PARAMS, 7);
-    return { ...base, harbour: null, sail: { session, trim, nextTrim: 0.5, touching: {}, contacts: [] } };
+    const wind = windAt(exercise, 0), u = start.speedKn * KNOT;
+    // The crew has trimmed for the course she starts on.
+    const trim = trimForDrive(sailBoatState({ u, v: 0, heading: start.heading, heel: 0 }, wind), START_TRIM, SAIL_PARAMS);
+    const harbour = createHarbourState(pose, { u, sails: { controls: trim, wind } });
+    return { ...base, harbour, sail: { trim, nextTrim: RETRIM_SECONDS } };
   }
   const harbour = createHarbourState(pose, {
     u: start.speedKn * KNOT, gear: start.speedKn > 0 ? 1 : 0, engine: 0, lines: exercise.lines ? [...exercise.lines] : [],
@@ -75,18 +75,12 @@ export function createRun(exercise: ManoeuvreExercise): RunState {
   return { ...base, harbour, sail: null };
 }
 
-function sailInput(exercise: ManoeuvreExercise, t: number, controls: Controls, helm: number): SessionInput {
-  const wind = windAt(exercise, t);
-  return { controls, steering: { mode: "helm", rudder: Math.max(-1, Math.min(1, helm)), lowSpeedAssist: true },
-    wind: { speed: wind.speed, direction: wind.direction, mode: "steady" } };
-}
-
 export function contactsOf(run: RunState): ContactEvent[] {
-  return run.harbour?.contacts ?? run.sail?.contacts ?? [];
+  return run.harbour.contacts;
 }
 
 export function castOff(run: RunState, lineId: string): RunState {
-  return run.harbour ? { ...run, harbour: releaseLine(run.harbour, lineId) } : run;
+  return { ...run, harbour: releaseLine(run.harbour, lineId) };
 }
 
 const obstacleById = (exercise: ManoeuvreExercise, id: string) => exercise.obstacles.find(o => o.id === id);
@@ -139,40 +133,24 @@ const segmentsCross = (p1: Vec2, p2: Vec2, q1: Vec2, q2: Vec2) => {
   return d(p1, p2, q1) * d(p1, p2, q2) < 0 && d(q1, q2, p1) * d(q1, q2, p2) < 0;
 };
 
-function stepSail(exercise: ManoeuvreExercise, sail: SailPart, input: RunInput, t: number): { sail: SailPart; pose: Pose; speedKn: number } {
-  let { trim, nextTrim } = sail;
-  if (input.sheets === "ease") trim = EASED;
-  else if (t >= nextTrim || trim === EASED) { trim = trimForDrive(sail.session.boat, trim === EASED ? START_TRIM : trim); nextTrim = t + 0.5; }
-  const session = stepSailingSession(sail.session, sailInput(exercise, t, trim, input.helm), SAIL_PARAMS);
-  const pose = { x: exercise.start.x + session.position.east, y: exercise.start.y + session.position.north, heading: session.boat.heading };
-  // The sailing session has no contact forces: a touched buoy is only scored.
-  const hull = hullWorld(pose), touching = { ...sail.touching };
-  let contacts = sail.contacts;
-  const now = session.simTime;
-  for (const o of exercise.obstacles) {
-    if (clearance(hull, o.shape) > 0) continue;
-    const last = touching[o.id];
-    touching[o.id] = now;
-    if (last !== undefined && now - last <= CONTACT_MERGE_SECONDS) continue;
-    const speed = session.boat.boatSpeed * KNOT;
-    contacts = [...contacts, { obstacleId: o.id, kind: o.kind, t: now, speed, energy: 0.5 * OUR_YACHT.massSurge * speed ** 2 }];
-  }
-  return { sail: { session, trim, nextTrim, touching, contacts }, pose, speedKn: session.boat.boatSpeed };
+/** The crew's sheets for this step: eased right out on the button, otherwise
+ * retrimmed for drive every RETRIM_SECONDS from the boat as she is now. */
+function crewTrim(crew: SailCrew, harbour: HarbourState, input: RunInput, wind: { speed: number; direction: number }, t: number): SailCrew {
+  if (input.sheets === "ease") return { trim: EASED, nextTrim: crew.nextTrim };
+  if (t < crew.nextTrim && crew.trim !== EASED) return crew;
+  return { trim: trimForDrive(sailBoatState(harbour, wind), crew.trim === EASED ? START_TRIM : crew.trim, SAIL_PARAMS), nextTrim: t + RETRIM_SECONDS };
 }
 
 /** Advance one fixed step (stepSeconds) and check the goal. */
 export function stepRun(exercise: ManoeuvreExercise, run: RunState, input: RunInput): RunState {
   if (run.status !== "running") return run;
   const dt = stepSeconds(exercise), t = run.t + dt, prevPose = run.pose;
-  let next: RunState;
-  if (run.sail) {
-    const s = stepSail(exercise, run.sail, input, run.t);
-    next = { ...run, t, sail: s.sail, pose: s.pose, speedKn: s.speedKn };
-  } else {
-    const world: HarbourWorld = { obstacles: exercise.obstacles, wind: windAt(exercise, run.t) };
-    const harbour = stepHarbour(run.harbour!, { helm: input.helm, throttle: input.throttle }, world).state;
-    next = { ...run, t, harbour, pose: { x: harbour.x, y: harbour.y, heading: harbour.heading }, speedKn: speedKnots(harbour) };
-  }
+  const world: HarbourWorld = { obstacles: exercise.obstacles, wind: windAt(exercise, run.t) };
+  const sail = run.sail ? crewTrim(run.sail, run.harbour, input, world.wind, run.t) : null;
+  const harbour = stepHarbour(run.harbour, sail
+    ? { helm: input.helm, throttle: 0, sails: sail.trim }
+    : { helm: input.helm, throttle: input.throttle }, world).state;
+  const next: RunState = { ...run, t, harbour, sail, pose: { x: harbour.x, y: harbour.y, heading: harbour.heading }, speedKn: speedKnots(harbour) };
   const goal = exercise.target, slow = (max: number) => Math.abs(next.speedKn) <= max;
   const progress = { ...next.progress };
   let done = false, finishError: number | null = null;
@@ -185,7 +163,7 @@ export function stepRun(exercise: ManoeuvreExercise, run: RunState, input: RunIn
       break;
     }
     case "pickup": {
-      const neutralOk = !goal.neutral || (next.harbour ? next.harbour.gear === 0 : true);
+      const neutralOk = !goal.neutral || next.harbour.gear === 0;
       if (reachDistance(exercise, next.pose, goal.targetId, goal.at) <= goal.reach && slow(goal.maxSpeedKn) && neutralOk) {
         done = true; finishError = Math.abs(next.speedKn);
       }

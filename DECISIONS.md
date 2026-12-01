@@ -1590,3 +1590,79 @@ scan is >= `NO_GO_HALF_DEG` and within 5 deg of it in 6 / 12 / 20 kn),
 helm-angles' angle, never inside the zone, 45 / 40 / 40),
 `src/lib/race-rules.test.ts` (the judge stays 42), the classic and legacy
 golden tests unchanged, `src/data/no-go-copy.test.ts`.
+
+## ADR-0024 - The harbour model recalibrated to a 46 ft twin-rudder cruiser, with the trainer's sails as one more force
+
+Date: 2026-12-01. Status: accepted (owner, 2026-12-01: calibrate to "Bavaria
+46, the big one"; the 2014-2019 Cruiser 46 with two rudders; "sails, yes, let's
+do it"). Amends ADR-0020 (text in `docs/design/harbour-manoeuvres-backlog.md`
+section 7; numbers and sources in section 9). The brand is a source of numbers
+only and never appears in the interface (`AGENTS.md`, "Границы продукта").
+
+### Context
+ADR-0020 built the harbour model on the abstract 8 t boat of the sailing
+engine, with one rudder in the propeller stream. An outside review on
+2026-11-30 found: the pivot point sat too far forward ahead and did not move
+aft astern, the boat was light for the school's 46 footer, there was no
+rudder stall and no thrust loss with way on, and the sail exercises ran on the
+trainer's session, which cannot stop head to wind, go astern or touch a buoy
+with a force (section 7, "Под парусом"). The school sails a 46 ft cruiser with
+twin rudders and a saildrive.
+
+### Decision
+1. Mass and hull: 12.3 t (`REFERENCE_DISPLACEMENT`), waterline 12.7 m; the hull
+   length stays the drawn yacht's (`CLASSIC_BOAT.loa`). Resistance is the
+   cruiser profile of ADR-0021: skin friction `CRUISER_BOAT.hullDragK` scaled
+   by displacement to the 2/3, plus its residuary (wave-making) table on this
+   waterline, so the top speed under engine is the wave wall, about 8 kn.
+2. Engine: thrust falls with advance (`T0 (n^2 - n u / U0)`), a locked
+   propeller drags in neutral, the saildrive walks the stern less than a shaft
+   drive.
+3. Twin rudders: almost no prop wash on the blades (`propWash` 0.3 m/s), so
+   she does not steer from a standstill. The blade sees its angle plus the
+   stern's slip, less the keel's downwash ahead (`rudderDownwash` 0.7); lift
+   rises to a stall at 22 deg and falls to 60% of its peak; a blade across the
+   flow brakes.
+4. Hull yaw: a Munk moment share of 0.35 (the pivot point about a third from
+   the bow ahead, aft of midships astern); the effective centre of the keel's
+   side force 0.04 L forward of midships (a fin keel lifts near its quarter
+   chord), chosen so that under sail she carries a little weather helm.
+5. Sails: the hull carries the trainer's sails through `stepWithRig` (cruiser
+   profile, rig transfer, crew sheet rate), on this hull's righting moment
+   (`getBoatParams({ displacement })`). New in the harbour: the apparent wind of
+   a hull that drifts and goes astern, the yaw moment of the sails (side force
+   at each sail's centre of effort, drive at the heeled centre) and the keel's
+   cos^2 heel grip. The sail plan stays the drawn rig's (45 + 30 m^2), smaller
+   than the real boat's: she sails at about 0.9 of the trainer's 8 t polar.
+6. All Manoeuvres exercises run on this one model; under sail the crew retrims
+   for drive every 0.5 s (`trimForDrive`), "ease" lets the sheets right out,
+   the lever is ignored. Contacts under sail are real forces, as under engine.
+7. Nothing in `src/lib/sailing-physics/*` changes; the race, the Trainer,
+   Basics, Boat 3D and the multiplayer server never import the harbour model.
+
+### Numbers (measured, `src/lib/harbour-physics/step.test.ts`)
+Full ahead 7.7 kn, slow ahead 3.5 kn, full astern -5.7 kn, 1.4 kn after 3 s of
+full ahead. From 3 kn: coasting 129 m, slow astern 30 m, full astern 8.3 m.
+Turning circle at slow ahead 1.9 L, drift 10 deg, pivot 0.33 L from the bow
+(0.6 L astern). Prop walk in 8 s: 2 deg slow astern, 7.9 deg full astern.
+Twin rudders from rest, 3 s, full right minus full left: 0.05 deg slow ahead,
+0.7 deg full ahead (16.6 deg with one rudder in the wash). Under sail, 12 kn:
+beam reach 6.9 kn (trainer 7.8), close-hauled 45 deg 5.3 kn with 13 deg heel
+and 5 deg leeway; head to wind from 5 kn she carries about 42 m (3 L) and then
+makes sternway; helm left free on a reach she rounds up 10 deg in 20 s, main
+alone 14 deg, jib alone bears away 11 deg.
+
+### Consequences
+- The engine exercises changed feel: the spring off an onshore pontoon needs
+  full ahead (no wash on the rudders), the fairway turn is back and fill with
+  full ahead and full astern; their texts in 7 languages say so.
+- New exercise "Picking up a mooring buoy under sail" (stop head to wind).
+  Man overboard under sail stays in the backlog.
+- The numbers are first-order, chosen so the behaviour a skipper relies on
+  comes out right; not a certified model of the boat.
+
+### Verification
+`src/lib/harbour-physics/step.test.ts` (21 behaviour tests, engine and sail),
+`src/features/manoeuvres/runner.test.ts` (scripted runs: alongside, spring off
+with full but not slow ahead, the fairway turn in bursts, gates and the buoy
+under sail), `src/features/manoeuvres/scene3d.test.ts`.
