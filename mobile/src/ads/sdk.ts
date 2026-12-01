@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { VoxPrebid } from '../../modules/vox-prebid';
+import { VoxAdView } from '../../modules/vox-ads';
+import { VoxPrebid, VoxPrebidBannerView } from '../../modules/vox-prebid';
 import type { VoxPlacement } from './vox-placements';
 
 /**
@@ -19,6 +20,11 @@ export function availableAdSdks(dev: boolean): readonly AdSdk[] {
 }
 
 export const AD_SDKS = availableAdSdks(__DEV__);
+
+/** True when the selected SDK's native bridge is in this build. */
+export function sdkAvailable(sdk: AdSdk): boolean {
+  return sdk === 'vox1' ? VoxAdView !== null : VoxPrebidBannerView !== null;
+}
 
 let current: AdSdk = 'vox1';
 const listeners = new Set<() => void>();
