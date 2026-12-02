@@ -114,12 +114,14 @@ export default function HarbourLab({ mode, tech }: { mode: HarbourMode; tech: bo
       <RegattaScene stateRef={yacht} venue={OPEN_WATER} maxDpr={1.5} showFlow={false}
         loadingLabel={adsCopy.loading[lang]} sceneLabel={sponsored ? harbourCopy.sponsoredLabel[lang] : harbourCopy.sceneLabel[lang]} errorLabel={adsCopy.error[lang]} retryLabel={adsCopy.retry[lang]}
         cameraRig={<HarbourCamera pose={pose} worldRef={world} />}>
-        <group ref={world}>
-          <HarbourMeter lang={lang} billboard={sponsored ? null : billboard} onReadings={onReadings} onCounted={onCounted} onImageReady={onImageReady}>
+        {/* The sponsor's course stands outside the moving harbour (metres from the yacht) but
+            inside the meter's context, so its flags are painted in the page's language. */}
+        <HarbourMeter lang={lang} billboard={sponsored ? null : billboard} onReadings={onReadings} onCounted={onCounted} onImageReady={onImageReady}>
+          <group ref={world}>
             <HarbourFront sponsored={sponsored} />
-          </HarbourMeter>
-        </group>
-        {sponsored ? <SponsorCourse /> : null}
+          </group>
+          {sponsored ? <SponsorCourse /> : null}
+        </HarbourMeter>
       </RegattaScene>
     </section>
     {sponsored ? <SponsorHud lang={lang} tech={tech} /> : <>

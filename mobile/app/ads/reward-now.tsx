@@ -151,7 +151,10 @@ function RewardIntro({ onWatch, onSkip, state }: { onWatch: () => void; onSkip: 
 
   return (
     <DarkSurface>
-      <SafeAreaView style={styles.intro} edges={['top', 'bottom']}>
+      {/* The status bar keeps the app's dark icons (a modal cannot switch them), so the
+          strip under it stays paper and the dark announcement starts below it. */}
+      <SafeAreaView testID="reward-intro-status" style={styles.introStatus} edges={['top']} />
+      <SafeAreaView style={styles.intro} edges={['bottom']}>
         <View style={styles.introTop}>
           <AdMark tone="photo" onLongPress={() => setSheet(true)} />
         </View>
@@ -224,6 +227,9 @@ const styles = StyleSheet.create({
   eyebrow: {
     color: colors.eyebrow,
     letterSpacing: 1,
+  },
+  introStatus: {
+    backgroundColor: colors.bgPrimary,
   },
   intro: {
     flex: 1,

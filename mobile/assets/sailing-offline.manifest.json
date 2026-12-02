@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "entry": "sailing-offline.html",
-  "version": "f4171ea7c187",
-  "sha256": "3f55a8d4c324a63848013a5f34f25c2ba730ecd4c2d810538d3ce6b4eaf2c17e",
+  "version": "a73026254fb3",
+  "sha256": "0f8a8be016664292a8e63fe0163b7bfe0130771e53f16ea48a6d8185aa3675ea",
   "bytes": 7791689,
   "routes": [
     "/simulator",
@@ -1631,8 +1631,8 @@
     },
     {
       "path": "src/features/ads-lab/harbour/HarbourLab.tsx",
-      "bytes": 8156,
-      "sha256": "fcdd9322ea2b2571b6a336dd0eb8a24b0ee64d4491f091b8958e4c365623ff4c"
+      "bytes": 8346,
+      "sha256": "8acf39ac35590f1632df1f2cbcdb1ac00596a49049be034f57093ad5445c328a"
     },
     {
       "path": "src/features/ads-lab/harbour/HarbourMeter.tsx",
