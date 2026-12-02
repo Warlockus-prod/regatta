@@ -83,3 +83,11 @@ export function parseBoardMessage(raw: string): AdsBoardMessage | null {
 export function boardFeedScript(feed: AdsBoardFeed): string {
   return `window.dispatchEvent(new CustomEvent(${JSON.stringify(ADS_BOARD_EVENT)},{detail:${JSON.stringify(feed)}}));true;`;
 }
+
+/** The page tells the app about the board; false outside the app (no native bridge). */
+export function postBoardMessage(action: AdsBoardAction, id?: string): boolean {
+  if (typeof window === "undefined") return false;
+  const host = (window as Window & { ReactNativeWebView?: { postMessage(message: string): void } }).ReactNativeWebView;
+  host?.postMessage(JSON.stringify({ type: "ads.board", action, ...(id ? { id } : {}) } satisfies AdsBoardMessage));
+  return Boolean(host);
+}

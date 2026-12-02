@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "entry": "sailing-offline.html",
-  "version": "92b2194dd847",
-  "sha256": "d6ed57dc3d1facd61b92bf05d62f9e7171230a398b3b0e33b79bbce75d39ff90",
-  "bytes": 7644956,
+  "version": "992d9591a17e",
+  "sha256": "79b03a13753667116eb91cf52612c7d2ae6ad9c04277847daebd47dca48427b2",
+  "bytes": 7695062,
   "routes": [
     "/simulator",
     "/simulator-v3",
@@ -705,6 +705,15 @@
     "src/features/ads-lab/TestPlacements.tsx",
     "src/features/ads-lab/board-viewability.ts",
     "src/features/ads-lab/camera.ts",
+    "src/features/ads-lab/harbour/HarbourCamera.tsx",
+    "src/features/ads-lab/harbour/HarbourFront.tsx",
+    "src/features/ads-lab/harbour/HarbourLab.module.css",
+    "src/features/ads-lab/harbour/HarbourLab.tsx",
+    "src/features/ads-lab/harbour/HarbourMeter.tsx",
+    "src/features/ads-lab/harbour/copy.ts",
+    "src/features/ads-lab/harbour/creatives.ts",
+    "src/features/ads-lab/harbour/harbour-plan.ts",
+    "src/features/ads-lab/surface-probe.ts",
     "src/features/manoeuvres/Manoeuvres.module.css",
     "src/features/manoeuvres/ManoeuvresApp.tsx",
     "src/features/manoeuvres/Schematic.tsx",
@@ -1014,8 +1023,8 @@
     },
     {
       "path": "mobile/scripts/offline-sailing/entry.tsx",
-      "bytes": 2970,
-      "sha256": "3727e522bf4bef22efd7f956c15fe926f0fbc302d6ada5eb4d0f8f14743751ad"
+      "bytes": 3219,
+      "sha256": "4eadb5ba82a1f939ebb611ecb5718c508e1cd1586849219f2c76fd07c8b0ed39"
     },
     {
       "path": "mobile/scripts/offline-sailing/i18n.tsx",
@@ -1564,8 +1573,8 @@
     },
     {
       "path": "src/features/ads-lab/AdsLab.tsx",
-      "bytes": 9641,
-      "sha256": "cc083503979db724930df2082278831024de6bc8049eccbbc5981822661bcff8"
+      "bytes": 9375,
+      "sha256": "c9ad817ad44b2062871e4b6843c1dd67b8ba70b448f404f4b2504a5b1dd0c741"
     },
     {
       "path": "src/features/ads-lab/BoardMeter.tsx",
@@ -1574,8 +1583,8 @@
     },
     {
       "path": "src/features/ads-lab/FloatingBoard.tsx",
-      "bytes": 9067,
-      "sha256": "d75031ff816190eefc2f6646d1455fca27bc26c66d5b16c58848e6f8a0f4ec6d"
+      "bytes": 4990,
+      "sha256": "a87330349e4b4162ec0baf4efa7ce355d8776cf9efb29dd9c10795cd6f90e865"
     },
     {
       "path": "src/features/ads-lab/TestPlacements.tsx",
@@ -1591,6 +1600,51 @@
       "path": "src/features/ads-lab/camera.ts",
       "bytes": 2140,
       "sha256": "c8cf4653e31fb6d4cbdada11706287c7c1b9fe6d6f6018e99cd8dcc1ba794f14"
+    },
+    {
+      "path": "src/features/ads-lab/harbour/HarbourCamera.tsx",
+      "bytes": 1708,
+      "sha256": "72f6a4f9efda652e38ca213430af771c7b516f081799f0eb9b11e02a9d7afd06"
+    },
+    {
+      "path": "src/features/ads-lab/harbour/HarbourFront.tsx",
+      "bytes": 26782,
+      "sha256": "47f49ba36237c5f18cb8d702e719b97bce99e9d46621f2cf69326eef58da3e46"
+    },
+    {
+      "path": "src/features/ads-lab/harbour/HarbourLab.module.css",
+      "bytes": 2820,
+      "sha256": "9ddc9a4dd3b724c24bac299ff0ef51a44f9f87ccd9f542d701c0a242f4203257"
+    },
+    {
+      "path": "src/features/ads-lab/harbour/HarbourLab.tsx",
+      "bytes": 8156,
+      "sha256": "fcdd9322ea2b2571b6a336dd0eb8a24b0ee64d4491f091b8958e4c365623ff4c"
+    },
+    {
+      "path": "src/features/ads-lab/harbour/HarbourMeter.tsx",
+      "bytes": 3863,
+      "sha256": "7ef1050096bd6e7a244d25034768897a48317eedb077f59a172592baaa58fecb"
+    },
+    {
+      "path": "src/features/ads-lab/harbour/copy.ts",
+      "bytes": 15483,
+      "sha256": "35763084c7b25d046a0c6cf805c3fc6f45569e71b0015b3320d88fef94ff4f37"
+    },
+    {
+      "path": "src/features/ads-lab/harbour/creatives.ts",
+      "bytes": 8954,
+      "sha256": "e13e91d26075d58d372626003f0de71ec4f6f2e5bc5edfec86d0fa7750cbc6e4"
+    },
+    {
+      "path": "src/features/ads-lab/harbour/harbour-plan.ts",
+      "bytes": 5166,
+      "sha256": "72c475a69555ea289fb2e28cb69aded4933d3a416430e719e8b85c4eff34450e"
+    },
+    {
+      "path": "src/features/ads-lab/surface-probe.ts",
+      "bytes": 5697,
+      "sha256": "0f12236448459a5f18880a4187135959602035a627d399b0ac3e49761596963d"
     },
     {
       "path": "src/features/manoeuvres/Manoeuvres.module.css",
@@ -2544,8 +2598,8 @@
     },
     {
       "path": "src/lib/ads-board.ts",
-      "bytes": 4879,
-      "sha256": "7cf9991ddf2010421a3a3054da69d15c9ba42e8a6f8a06ae8157a3fbdd9ff544"
+      "bytes": 5364,
+      "sha256": "19968230378d1b75b1a9c59a65158362798f7cb6e372f26cabce1c950f4bef6b"
     },
     {
       "path": "src/lib/ads-copy.ts",
