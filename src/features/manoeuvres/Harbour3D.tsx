@@ -11,6 +11,8 @@ import { Backdrop } from "@/features/simulator-3d/ocean/Backdrop";
 import { sampleWave } from "@/features/simulator-3d/ocean/waves";
 import { SceneBoundary, reportScene } from "@/features/simulator-3d/SceneBoundary";
 import { YACHT_MODEL_URL } from "@/features/simulator-3d/config";
+import { StageView, useStageWindow } from "@/features/simulator-3d/stage-view";
+import { stageAspect } from "@/features/trainer-controls/stage";
 import { geometryLayout, mergeStaticGeometries } from "@/features/race-3d/rival-lod";
 import { Buoy, GUIDANCE_COLOR, Loading, MARK_COLOR, NameTag, SKY, SUN, SkyDome } from "@/features/race-3d/Race3DView";
 import { NEUTRAL_YACHT, type YachtState } from "@/features/simulator-3d/types";
@@ -528,10 +530,14 @@ function HarbourCameraRig({ exercise, runRef, mode, orbitRef, draggingRef }: {
   const yaw = useRef<number | null>(null);
   const smooth = useRef<{ p: THREE.Vector3; t: THREE.Vector3 } | null>(null);
   const goalP = useMemo(() => new THREE.Vector3(), []), goalT = useMemo(() => new THREE.Vector3(), []);
+  // On the game screen the canvas covers the whole workspace and the boat is framed in the free
+  // window between the bar and the controls (trainer-controls/SceneStage, the trainers' rule).
+  const free = useStageWindow();
   useFrame(({ camera, size }, rawDt) => {
     const dt = Math.min(0.1, rawDt);
     const cam = camera as THREE.PerspectiveCamera;
-    const fov = size.width < size.height ? 60 : 45;
+    const box = free ?? size;
+    const fov = box.width < box.height ? 60 : 45;
     if (cam.fov !== fov) { cam.fov = fov; cam.updateProjectionMatrix(); }
     const run = runRef.current;
     // The chase view follows the bearing to the target; close to it, it keeps its last bearing. On a turn
@@ -542,7 +548,7 @@ function HarbourCameraRig({ exercise, runRef, mode, orbitRef, draggingRef }: {
     const orbit = orbitRef.current;
     const pose = mode === "chase"
       ? chaseCamera(run, yaw.current, orbit.zoom, Math.hypot(focus[0] - run.pose.x, focus[1] - run.pose.y), orbit.azimuth, orbit.elevation ?? CHASE_ELEVATION)
-      : harbourCamera(exercise, run, size.width / Math.max(1, size.height), fov, orbit.azimuth, orbit.zoom, orbit.elevation ?? HARBOUR_ELEVATION);
+      : harbourCamera(exercise, run, stageAspect(size, free), fov, orbit.azimuth, orbit.zoom, orbit.elevation ?? HARBOUR_ELEVATION);
     goalP.set(...pose.position);
     goalT.set(...pose.target);
     if (!smooth.current) smooth.current = { p: goalP.clone(), t: goalT.clone() };
@@ -745,10 +751,13 @@ export default memo(function Harbour3D({ exercise, runRef, inputRef, plan, mode,
             <Ready />
           </Suspense>
           <HarbourCameraRig exercise={exercise} runRef={runRef} mode={mode} orbitRef={orbitRef} draggingRef={draggingRef} />
+          <StageView />
           <WindCompass exercise={exercise} runRef={runRef} elRef={compassRef} format={windText} />
         </Canvas>
-        <div ref={compassRef} aria-hidden="true" className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-full px-3 py-1.5"
-          style={{ background: "rgba(10, 22, 40, 0.78)", color: "#ffffff", fontSize: 14, fontWeight: 600 }}>
+        {/* In the free window's top left corner on the game screen (--window-* from SceneStage), the canvas corner elsewhere. */}
+        <div ref={compassRef} aria-hidden="true" className="pointer-events-none absolute flex items-center gap-2 rounded-full px-3 py-1.5"
+          style={{ top: "calc(var(--window-top, 0px) + 10px)", left: "calc(var(--window-left, 0px) + max(12px, env(safe-area-inset-left, 0px)))",
+            background: "rgba(10, 22, 40, 0.78)", color: "#ffffff", fontSize: 14, fontWeight: 600 }}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ transition: "none" }}>
             <path d="M12 20V4M5 11l7-7 7 7" />
           </svg>

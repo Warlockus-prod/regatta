@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "entry": "sailing-offline.html",
-  "version": "1243fb798bdf",
-  "sha256": "92bc605abb78f653f1cb1c27a6a30a51a352c4e67de3360f552f5db22fd348e5",
-  "bytes": 7749076,
+  "version": "643eecd21444",
+  "sha256": "bec858a8a4ad01d112c0e75bc286eccb293874301d98a829548228dc742ec611",
+  "bytes": 7760032,
   "routes": [
     "/simulator",
     "/simulator-v3",
@@ -894,10 +894,12 @@
     "src/features/trainer-controls/ReservedPanel.tsx",
     "src/features/trainer-controls/SceneChrome.tsx",
     "src/features/trainer-controls/SceneStage.tsx",
+    "src/features/trainer-controls/ThrottleLever.tsx",
     "src/features/trainer-controls/TrainerControls.module.css",
     "src/features/trainer-controls/TrainerWorkspace.tsx",
     "src/features/trainer-controls/Wheel.tsx",
     "src/features/trainer-controls/WheelDeck.tsx",
+    "src/features/trainer-controls/game-screen.ts",
     "src/features/trainer-controls/index.ts",
     "src/features/trainer-controls/labels.ts",
     "src/features/trainer-controls/mapping.ts",
@@ -923,6 +925,7 @@
     "src/lib/diagnostics.ts",
     "src/lib/fallback-coach.ts",
     "src/lib/funnel.ts",
+    "src/lib/game-screen-message.ts",
     "src/lib/harbour-physics/geometry.ts",
     "src/lib/harbour-physics/index.ts",
     "src/lib/harbour-physics/step.ts",
@@ -1232,8 +1235,8 @@
     },
     {
       "path": "src/app/globals.css",
-      "bytes": 16874,
-      "sha256": "63ae16359c175a64b488948bbf947ece232c136d5a49313a57738c18910017bc"
+      "bytes": 17164,
+      "sha256": "cba57c5223bb08f4bf6f66b85c6b9474950bbf3ebbf496a212dfe451adb31236"
     },
     {
       "path": "src/app/simulator/page.tsx",
@@ -1607,18 +1610,18 @@
     },
     {
       "path": "src/features/manoeuvres/Harbour3D.tsx",
-      "bytes": 39863,
-      "sha256": "072f6df6b3f3d0860f1aa1a1611b17888e5e8359c0b03bc577ce3cf3cce08f5e"
+      "bytes": 40529,
+      "sha256": "b9d884381870f7b8a65e8c81b0d5276be2f99d48cd7f2843a563342c2051a034"
     },
     {
       "path": "src/features/manoeuvres/Manoeuvres.module.css",
-      "bytes": 10235,
-      "sha256": "2448f02da2515b69fad337bf3f38fcfdc28388a9da29affff4483eaced11c071"
+      "bytes": 12183,
+      "sha256": "67c45913fb6661dde1f0341c3d3bc24a7bdb9505de12d6ad7878f0ad00268b00"
     },
     {
       "path": "src/features/manoeuvres/ManoeuvresApp.tsx",
-      "bytes": 34431,
-      "sha256": "7b31186eaea7ce139ca45808701c6a4e98faa7f1c69be5e9befa66f84c279941"
+      "bytes": 41088,
+      "sha256": "dbcaf4086bbeb34455a90ebc6920b17c1ff6978138650218ef581802e544145b"
     },
     {
       "path": "src/features/manoeuvres/Schematic.tsx",
@@ -2502,8 +2505,8 @@
     },
     {
       "path": "src/features/trainer-controls/ControlDock.tsx",
-      "bytes": 7471,
-      "sha256": "88925daef0a02876b107401ca9779b39f8f0a08f2ea1b08150336a9e9fd79e00"
+      "bytes": 8180,
+      "sha256": "3d65caf1d30f57eeb4362da4c910ab0e1217e19dd18c4fc0411a4889133e9cc4"
     },
     {
       "path": "src/features/trainer-controls/ControlSettingsSheet.tsx",
@@ -2522,18 +2525,23 @@
     },
     {
       "path": "src/features/trainer-controls/SceneChrome.tsx",
-      "bytes": 4767,
-      "sha256": "7589c7bd4f1c4bf0426c3eb0c3e3ba80270e575bc85119bbaedd269074f31c43"
+      "bytes": 4909,
+      "sha256": "390d4d383e2592ea3f75ca8739d16251be582912460739e6ffe6abc7a43376bd"
     },
     {
       "path": "src/features/trainer-controls/SceneStage.tsx",
-      "bytes": 3052,
-      "sha256": "910b117169c023c23dbd8bc60da42efd822fd925c53571adbd058de0a80c7932"
+      "bytes": 3662,
+      "sha256": "60ec0e5999aaf53aa006de5a17a4165b0b7a88179429a2b2282a59b191579813"
+    },
+    {
+      "path": "src/features/trainer-controls/ThrottleLever.tsx",
+      "bytes": 4598,
+      "sha256": "616084bc89f4d42aafb412d1d9fafced033a7638aee7ca0977077b61abf37b3b"
     },
     {
       "path": "src/features/trainer-controls/TrainerControls.module.css",
-      "bytes": 27838,
-      "sha256": "8c1af0eb0272c53c445000000198b9ac9ba2f6f51ed80e7ae66954b071fdae20"
+      "bytes": 31039,
+      "sha256": "46250fdf607b3aed2e913b7a3dd86043454fdb4c5b571a591f5588d98e5b54d9"
     },
     {
       "path": "src/features/trainer-controls/TrainerWorkspace.tsx",
@@ -2547,13 +2555,18 @@
     },
     {
       "path": "src/features/trainer-controls/WheelDeck.tsx",
-      "bytes": 15073,
-      "sha256": "43f2c5c83740106d0dd4f58bc435ca324e3ee4dde3fe6c688c1a668b5e62eafd"
+      "bytes": 15928,
+      "sha256": "0aa61bb37ea7934463e2c66c92eacbfc11fa7ff4dd2a627c730564edbc5b41f9"
+    },
+    {
+      "path": "src/features/trainer-controls/game-screen.ts",
+      "bytes": 1582,
+      "sha256": "9c11bf5963ebda8d94f58f43c557a7370f987a8e7f4841c304a704f304d6c5ea"
     },
     {
       "path": "src/features/trainer-controls/index.ts",
-      "bytes": 670,
-      "sha256": "d748cc44da36a2b9940151536f50ccca7de8de5fabaea897b3d71f56dcbfff08"
+      "bytes": 895,
+      "sha256": "e0761e5a90fb356cbcefc1f6856cfa5caaf8b1c15358d2272df366c1f714f848"
     },
     {
       "path": "src/features/trainer-controls/labels.ts",
@@ -2674,6 +2687,11 @@
       "path": "src/lib/funnel.ts",
       "bytes": 10723,
       "sha256": "b1be836dc682ab69da575bb1929b2ddb0f5b77535663b5bc80c47fba060ba8d7"
+    },
+    {
+      "path": "src/lib/game-screen-message.ts",
+      "bytes": 1257,
+      "sha256": "58861cbfc51e4422480c6b75c96d25d312e56b641caf302f0c3d81a1ec31563c"
     },
     {
       "path": "src/lib/harbour-physics/geometry.ts",

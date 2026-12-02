@@ -82,8 +82,11 @@ export function raceWaterMessage(message: string): boolean | null {
  * pads its dock for the home indicator itself, upright as well. The flat
  * steering trainer has no such scene and keeps the old frame.
  */
-export function trainerStage(tier: string | undefined, landscape: boolean): { full: boolean; bottomEdge: boolean } {
-  const staged = tier === "trainer" || tier === "boat3d";
+export function trainerStage(tier: string | undefined, landscape: boolean, gameScreen = false): { full: boolean; bottomEdge: boolean } {
+  // `gameScreen`: any other page said its game screen is up ({"type":"game-screen","on":true},
+  // src/lib/game-screen-message.ts, posted by the shared SceneStage): Manoeuvres and every later
+  // module get the trainers' frame without a list of routes here.
+  const staged = tier === "trainer" || tier === "boat3d" || gameScreen;
   return { full: staged && landscape, bottomEdge: staged };
 }
 

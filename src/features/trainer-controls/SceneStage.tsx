@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import styles from "./TrainerControls.module.css";
 import { STAGE_EVENT, formatStageWindow } from "./stage";
+import { gameScreenMessage } from "./game-screen";
 
 /**
  * Package 32 stage B: what a trainer paints (the 3D canvas, or the water
@@ -12,6 +13,11 @@ import { STAGE_EVENT, formatStageWindow } from "./stage";
  * window is (data-window, STAGE_EVENT) so the boat stays in the middle of it.
  * Outside a workspace (desktop layouts) it is a plain box that fills its
  * parent.
+ *
+ * Inside the app a staged workspace also tells the native frame that a game
+ * screen is up (src/lib/game-screen-message.ts): any module built on this stage
+ * turns with the phone and goes edge to edge like the trainers, with no
+ * per-module list in the app.
  */
 export function SceneStage(props: { children?: ReactNode; className?: string; style?: CSSProperties }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -21,6 +27,9 @@ export function SceneStage(props: { children?: ReactNode; className?: string; st
     const free = stage?.closest<HTMLElement>("[data-trainer-window]");
     if (!stage || !workspace || !free) return;
     workspace.dataset.stage = "true";
+    gameScreenMessage(true);
+    // The site's own chrome below the screen (the footer) steps aside while a game screen is up.
+    document.documentElement.setAttribute("data-game-screen", "");
     const place = () => {
       const all = workspace.getBoundingClientRect(), win = free.getBoundingClientRect();
       const origin = (stage.offsetParent ?? free).getBoundingClientRect();
@@ -49,6 +58,8 @@ export function SceneStage(props: { children?: ReactNode; className?: string; st
       observer.disconnect();
       window.removeEventListener("resize", place);
       delete workspace.dataset.stage;
+      gameScreenMessage(false);
+      document.documentElement.removeAttribute("data-game-screen");
       delete stage.dataset.window;
       for (const key of ["left", "top", "width", "height"] as const) stage.style[key] = "";
       for (const edge of ["top", "right", "bottom", "left"]) workspace.style.removeProperty(`--window-${edge}`);

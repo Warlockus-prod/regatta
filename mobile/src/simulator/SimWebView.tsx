@@ -31,6 +31,7 @@ import { ReturnToLesson } from '../bootcamp/ReturnToLesson';
 import { sailingNativeDestination } from '../navigation/sailing-entry';
 import { handleNativeDiagnosticMessage, recordNativeDiagnostic } from '../diagnostics/journal';
 import { nativeRaceHaptics } from './race-haptics';
+import { parseGameScreenMessage } from '../../../src/lib/game-screen-message';
 
 // ============================================================================
 // SimWebView - embed a web simulator route inside the app via WebView.
@@ -180,8 +181,11 @@ export function SimWebView({
   // The WebView does not wait for the stored record: a later read reaches the
   // page through the injection effect below, without a reload.
   const { prefs: controlPrefs, replace: replaceControls, ready: controlsReady } = useControlPrefs();
-  // Only the trainers turn with the phone; content pages (anatomy) stay portrait.
-  useLandscapeWhileFocused(Boolean(tier) || path === "/game");
+  // Rule R-46, point 6: a page that shows a game screen says so (the shared SceneStage posts
+  // {"type":"game-screen"}); from then on it is framed like the trainers, whatever its route.
+  const [gameScreen, setGameScreen] = useState(false);
+  // Only the trainers and game screens turn with the phone; content pages (anatomy) stay portrait.
+  useLandscapeWhileFocused(Boolean(tier) || path === "/game" || gameScreen);
   // A race keeps the display on and stays out of the landscape side insets.
   useKeepAwakeWhileFocused(isRaceShell(path));
   // The context, not useSafeAreaInsets: a host without a provider renders unpadded.
@@ -196,14 +200,14 @@ export function SimWebView({
   // screen (src/features/trainer-controls/SceneStage.tsx). Turned, they lose the native header
   // and the frame's insets: the scene reaches every edge, the page keeps its own controls clear
   // of the cutout (env(safe-area-inset-*)), and Back floats over the scene's top left corner.
-  const stage = trainerStage(tier, landscape);
+  const stage = trainerStage(tier, landscape, gameScreen);
   const ownHeader = fullScreen || (isRaceShell(path) && webHeader) || stage.full;
   // Package 31, R-45 prototype: while the race's water layout is on screen the frame steps aside.
   const [waterEdges, setWaterEdges] = useState(false);
   const edgeToEdge = waterEdges || stage.full;
   // Package 32: a turned trainer keeps out of the side insets too. Its scene went under the
   // screen cutout (the wind box of the trim trainer was hidden by it); only the race was padded.
-  const sideSafe = ownHeader || Boolean(tier);
+  const sideSafe = ownHeader || Boolean(tier) || gameScreen;
   const frameInsets = edgeToEdge ? null : raceFrameInsets(safeArea, sideSafe);
   const [backWidth, setBackWidth] = useState(0);
   const controlsJson = JSON.stringify(controlPrefs);
@@ -389,6 +393,8 @@ export function SimWebView({
           if (ownRaceHeader !== null) { setWebHeader(ownRaceHeader); return; }
           const raceWater = path === "/game" ? raceWaterMessage(status) : null;
           if (raceWater !== null) { setWaterEdges(raceWater); return; }
+          const game = parseGameScreenMessage(status);
+          if (game !== null) { setGameScreen(game); return; }
           if (offlineSource && status.startsWith("{")) {
             const owner = webRef.current;
             onOfflineMessage?.(status, script => { if (owner && webRef.current === owner) owner.injectJavaScript(script); });
@@ -429,7 +435,7 @@ export function SimWebView({
           }
           if (status === 'scene-error' && tier === 'trainer') recordNativeDiagnostic({ type: "embedded.lifecycle", surface: diagnosticSurface, action: "error", outcome: "failed", reason: "scene-load", attempt: reloadKey });
         }}
-        onLoadStart={() => { setWaterEdges(false); recordNativeDiagnostic({ type: "embedded.lifecycle", surface: diagnosticSurface, action: "begin", outcome: "accepted", attempt: reloadKey }); }}
+        onLoadStart={() => { setWaterEdges(false); setGameScreen(false); recordNativeDiagnostic({ type: "embedded.lifecycle", surface: diagnosticSurface, action: "begin", outcome: "accepted", attempt: reloadKey }); }}
         onLoadEnd={() => { if (!offlineSource && tier !== 'boat3d') setLoading(false); }}
         onHttpError={() => { recordNativeDiagnostic({ type: "embedded.lifecycle", surface: diagnosticSurface, action: "error", outcome: "failed", reason: "connection", attempt: reloadKey }); setLoading(false); setFailed(true); }}
         onContentProcessDidTerminate={processGone}

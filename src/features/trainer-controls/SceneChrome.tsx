@@ -46,9 +46,10 @@ export function ViewButton(props: { label: string; current?: string; open: boole
 }
 
 /** Small round button in the scene bar (the "?" tour). */
-export function BarIconButton(props: { label: string; onClick: () => void; children: ReactNode }) {
+export function BarIconButton(props: { label: string; onClick: () => void; children: ReactNode; pressed?: boolean; testId?: string }) {
   return (
-    <button type="button" className={`${styles.barButton} ${styles.barIcon}`} aria-label={props.label} title={props.label} onClick={props.onClick}>
+    <button type="button" className={`${styles.barButton} ${styles.barIcon}`} aria-label={props.label} title={props.label} onClick={props.onClick}
+      aria-pressed={props.pressed} data-testid={props.testId}>
       {props.children}
     </button>
   );
@@ -109,9 +110,9 @@ export function DrawerGroup(props: { children: ReactNode }) {
 }
 
 /** One choice in the drawer (a view, a camera, a toggle). */
-export function DrawerItem(props: { pressed?: boolean; onClick: () => void; children: ReactNode; label?: string }) {
+export function DrawerItem(props: { pressed?: boolean; onClick: () => void; children: ReactNode; label?: string; testId?: string }) {
   return (
-    <button type="button" className={styles.drawerItem} aria-pressed={props.pressed} aria-label={props.label} onClick={props.onClick}>
+    <button type="button" className={styles.drawerItem} aria-pressed={props.pressed} aria-label={props.label} onClick={props.onClick} data-testid={props.testId}>
       {props.children}
     </button>
   );

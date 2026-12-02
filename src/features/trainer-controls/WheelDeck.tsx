@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import styles from "./TrainerControls.module.css";
 import { Wheel } from "./Wheel";
 import type { ControlLabels } from "./labels";
@@ -64,6 +64,8 @@ const CORNER_SHEET_GAP = 118;
 export function cornerDeck(layout: "bottom" | "column", width: number, height: number, sheets: boolean): boolean {
   return layout === "bottom" && sheets && width >= CORNER_DECK_MIN_W && height <= CORNER_DECK_MAX_H;
 }
+/** Width kept for the `aside` control (the engine lever) at the deck's right edge. */
+export const DECK_ASIDE_W = 156;
 
 export function WheelDeck(props: {
   helm: HelmTarget;
@@ -78,9 +80,17 @@ export function WheelDeck(props: {
   sheetKeysEnabled?: boolean;
   note?: string;
   hideHint?: boolean;
+  /**
+   * A second control of a helm-only deck, at its right edge: the engine lever
+   * (ThrottleLever). Under engine the helm moves left to make room; on a turned
+   * phone the helm takes the left corner and this control the right one, as the
+   * sheets do under sail. Not drawn when the deck has sheet wheels.
+   */
+  aside?: ReactNode;
 }) {
   const { helm, main, jib, prefs, labels, layout, arrowKeysSteer, sheetKeysEnabled = true, note, hideHint } = props;
   const sheets = Boolean(main && jib);
+  const aside = sheets ? null : props.aside ?? null;
   const boxRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 340, h: 260 });
   const [expanded, setExpanded] = useState<"main" | "jib" | null>(null);
@@ -253,14 +263,16 @@ export function WheelDeck(props: {
   const sheetRow = small + CAPTION_H + 10;
   // Package 32, game screen: a deck laid across a turned phone puts the helm under the left thumb
   // and both sheets under the right one, and leaves the middle to the boat.
-  const corners = cornerDeck(layout, w, h, sheets);
+  const corners = cornerDeck(layout, w, h, sheets || Boolean(aside));
+  // The width the helm may use: all of it, or what the aside control leaves.
+  const helmW = aside ? Math.max(120, w - DECK_ASIDE_W - 12) : w;
   const big = corners ? Math.max(96, Math.min(CORNER_HELM, h - CAPTION_H - 8))
     : layout === "bottom"
-    ? Math.max(96, Math.min(176, h - CAPTION_H - 8, w - 2 * small - 40))
-    : Math.max(110, Math.min(184, h - (sheets ? sheetRow : 0) - CAPTION_H - 8, w - 40));
+    ? Math.max(96, Math.min(176, h - CAPTION_H - 8, (aside ? helmW - 24 : w - 2 * small - 40)))
+    : Math.max(110, Math.min(184, h - (sheets ? sheetRow : 0) - CAPTION_H - 8, helmW - 40));
   const center: Box = corners ? [big / 2 + 20, h - CAPTION_H - big / 2 - 2, big]
     : layout === "bottom" || !sheets
-    ? [w / 2, (h - CAPTION_H) / 2 + 2, big]
+    ? [helmW / 2, (h - CAPTION_H) / 2 + 2, big]
     : [w / 2, sheetRow + big / 2, big];
   // Keep a sheet caption (about 104 px wide) inside the box.
   const capHalf = 54;
@@ -331,6 +343,7 @@ export function WheelDeck(props: {
           onStep={stepHelm}
         />
         {sheets && sheetWheel(rightK)}
+        {aside && <div className={styles.deckAside} style={{ width: DECK_ASIDE_W }} data-testid="wheel-deck-aside">{aside}</div>}
       </div>
     </div>
     {layout === "bottom" && hint}

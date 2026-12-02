@@ -206,13 +206,16 @@
 }
 .workspace[data-stage="true"] .readouts > * { margin: 0 !important; border: 0 !important; border-radius: 0 !important; background: transparent !important; }
 .workspace[data-stage="true"] .caption {
-  position: absolute; z-index: 1; display: flex; justify-content: center; pointer-events: none;
+  position: absolute; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
   left: calc(var(--window-left, 0px) + 12px); right: calc(var(--window-right, 0px) + 12px); bottom: calc(var(--window-bottom, 0px) + 8px);
 }
 .workspace[data-stage="true"] .caption > * {
   max-width: 420px; min-height: 0; margin: 0 !important; padding: 6px 14px; border: 1px solid var(--border-subtle) !important; border-radius: 16px;
   background: color-mix(in srgb, var(--bg-secondary) 92%, transparent) !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
+/* An action that belongs to the moment (Manoeuvres: cast off the spring) stands on the water with the subtitle and takes taps. */
+.workspace[data-stage="true"] .caption > button { pointer-events: auto; min-height: 44px; font: inherit; font-size: 15px; font-weight: 650; color: var(--text-primary); cursor: pointer; }
+.workspace[data-stage="true"] .caption > button:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
 .workspace[data-stage="true"] .dock { position: relative; }
 .workspace[data-stage="true"] .dock[data-mode="wheels"][data-menu="closed"] .dockHead { display: none; }
 .workspace[data-stage="true"] .dock[data-mode="wheels"][data-menu="closed"] .menuButton {
@@ -400,6 +403,30 @@
 .wheelCaption small { display: block; font-size: 12px; color: var(--text-muted); }
 .wheelSmall .wheelCaption { width: 104px; }
 .wheelSmall .wheelCaption small { display: none; }
+
+/* The engine lever beside the helm (ThrottleLever, WheelDeck `aside`): one tall control, a finger
+   anywhere on it picks the nearest detent. Ahead up, astern down, neutral marked in the middle. */
+.deckAside { position: absolute; top: 2px; bottom: 2px; right: 8px; display: flex; justify-content: center; }
+.lever { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 2px; height: 100%; min-width: 96px; padding: 4px 6px 0;
+  border-radius: 14px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; cursor: ns-resize; }
+.lever:focus-visible { outline: 2px solid var(--accent-cyan); outline-offset: 2px; }
+.leverBody { flex: 1 1 auto; min-height: 0; display: flex; gap: 8px; }
+.leverTrack { position: relative; flex: 0 0 44px; border-radius: 22px; background: color-mix(in srgb, var(--bg-card) 86%, transparent); border: 1px solid var(--border-subtle); }
+.leverNotch { position: absolute; left: 12px; right: 12px; height: 2px; margin-top: -1px; border-radius: 1px; background: var(--text-muted); }
+.leverNotch[data-neutral] { left: 6px; right: 6px; height: 3px; background: var(--text-secondary); }
+.leverHandle { position: absolute; left: 3px; right: 3px; height: 30px; margin-top: -15px; border-radius: 15px; background: var(--accent-cyan); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28); transition: top 0.12s ease-out; }
+.leverScale { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: space-around; margin: 0; padding: 0; list-style: none; }
+.leverScale li { font-size: 12px; line-height: 14px; color: var(--text-secondary); white-space: nowrap; }
+.leverScale li[data-neutral] { color: var(--text-primary); }
+.leverScale li[data-active] { color: var(--accent-cyan); font-weight: 700; }
+.leverCaption { flex: 0 0 auto; text-align: center; font-size: 13px; line-height: 16px; padding-bottom: 2px; color: var(--text-primary); }
+.workspace[data-stage="true"] .lever { background: color-mix(in srgb, var(--bg-card) 62%, transparent); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16); }
+.workspace[data-stage="true"] .dock[data-mode="wheels"][data-menu="closed"] .lever { pointer-events: auto; }
+/* Upright, the menu button holds the dock's top right corner: the lever starts under it. */
+.workspace[data-stage="true"] .dock[data-mode="wheels"][data-menu="closed"] .deck:not([data-corners]) .deckAside { top: 54px; }
+/* Turned, it stands left of the menu button and keeps the whole height for its detents. */
+.workspace[data-stage="true"] .dock[data-mode="wheels"][data-menu="closed"] .deck[data-corners] .deckAside { right: 64px; }
+@media (prefers-reduced-motion: reduce) { .leverHandle { transition: none; } }
 
 /* Settings panel, inside the reserved bottom dock or desktop side column. */
 .sheet {

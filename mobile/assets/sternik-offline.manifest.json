@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "entry": "sternik-offline.html",
-  "version": "e5c24abfafa7",
+  "version": "c60f96c900a2",
   "lang": "pl",
-  "sha256": "bb5c12712d53d1b0785fbbe0c93df664ee6b8550742c98a0e6de643d58c1abf2",
-  "bytes": 2593009,
+  "sha256": "da3335da2864afd10783c1a43af501fb289f73089809ab96fa782b0366535751",
+  "bytes": 2593067,
   "routes": [
     "/sternik",
     "/sternik/teoria",
@@ -185,8 +185,8 @@
     },
     {
       "path": "src/app/globals.css",
-      "bytes": 16874,
-      "sha256": "63ae16359c175a64b488948bbf947ece232c136d5a49313a57738c18910017bc"
+      "bytes": 17164,
+      "sha256": "cba57c5223bb08f4bf6f66b85c6b9474950bbf3ebbf496a212dfe451adb31236"
     },
     {
       "path": "src/app/radio/rozmowa/dialogueGrading.ts",

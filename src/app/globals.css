@@ -539,3 +539,8 @@ html:has(body[data-game-layer]),
 body[data-game-layer],
 html:has(body[data-race-scroll-lock]),
 body[data-race-scroll-lock] { overflow: hidden; overscroll-behavior: none; }
+
+/* Any game screen (trainer-controls/SceneStage marks the root while it is up,
+   docs/design/UNIFIED-STANDARD.md): the site footer steps aside, so the screen
+   is the whole page, as on the routes SiteFooter already hides it on. */
+:root[data-game-screen] .site-footer { display: none; }
