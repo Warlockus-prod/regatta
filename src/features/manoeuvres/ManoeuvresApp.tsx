@@ -1,12 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import { useI18n } from "@/lib/i18n";
 import { isAppShell } from "@/lib/theme";
 import { MANOEUVRES, MANOEUVRE_TRACKS, manoeuvreById, type ManoeuvreExercise } from "@/data/manoeuvres";
 import { castOff, contactsOf, createRun, scoreRun, sheetEases, stepRun, stepSeconds, targetDistance, windAt, type RunInput, type RunResult, type RunState } from "./runner";
-import { ControlSettingsSheet, GearButton, WheelDeck, useControlLabels, useControlPrefs, type HelmTarget, type SheetTarget } from "@/features/trainer-controls";
+import {
+  BarIconButton, ControlDock, ControlSettingsSheet, DrawerGroup, DrawerItem, GearButton, SceneBar, SceneDrawer, SceneStage, ThrottleLever, TrainerWorkspace, ViewButton, WheelDeck,
+  trainerScreenClass, useControlLabels, useControlPrefs, useGameScreen, useReservedPanel, type DockTab, type HelmTarget, type SheetTarget,
+} from "@/features/trainer-controls";
 import { isUnlocked, nextExercise, readProgress, recordStars, type Stars } from "./progress";
 import { drawScene, frameCamera, type Camera, type Palette } from "./scene";
 import Schematic from "./Schematic";
@@ -44,6 +48,8 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 type View = { kind: "list" } | { kind: "brief"; id: string } | { kind: "play"; id: string };
 const LIST: View = { kind: "list" };
 const INITIAL_INPUT: RunInput = { helm: 0, throttle: 0, sheets: "trim" };
+/** The marina's water behind the scene while it loads (and behind the plan), the 3D sea's deep colour. */
+const HARBOUR_WATER = "#0e4256";
 
 // False on the server and while hydrating, true on the client afterwards: the
 // local progress and the ?ex= deep link are read only then, so the server HTML
@@ -87,7 +93,7 @@ export default function ManoeuvresApp({ initialSearch }: { initialSearch?: strin
   if (view.kind === "list") return <ExerciseList stars={stars} loaded={loaded} inApp={inApp} onOpen={id => open("brief", id)} />;
   const exercise = manoeuvreById(view.id)!;
   if (view.kind === "brief") return <Briefing exercise={exercise} stars={stars[exercise.id] ?? 0} onBack={() => open("list")} onStart={() => open("play", exercise.id)} />;
-  return <Play key={exercise.id} exercise={exercise} stars={stars}
+  return <Play key={exercise.id} exercise={exercise} stars={stars} embed={inApp}
     onStars={setStars} onBack={() => open("list")} onNext={id => open("brief", id)} tl={tl} />;
 }
 
@@ -190,11 +196,15 @@ const hudOf = (exercise: ManoeuvreExercise, run: RunState, input: RunInput): Hud
   rudder: input.helm, status: run.status, x: run.pose.x, y: run.pose.y, heading: run.pose.heading,
 });
 
-function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
-  exercise: ManoeuvreExercise; stars: Stars; onStars: (s: Stars) => void; onBack: () => void; onNext: (id: string) => void; tl: (t: typeof copy.title) => string;
+function Play({ exercise, stars, embed, onStars, onBack, onNext, tl }: {
+  exercise: ManoeuvreExercise; stars: Stars; embed: boolean; onStars: (s: Stars) => void; onBack: () => void; onNext: (id: string) => void; tl: (t: typeof copy.title) => string;
 }) {
   const { lang } = useI18n();
   const sail = exercise.track === "sail";
+  // Phone and tablet: the game screen of the trainers; a wide screen keeps the scene with the side column.
+  const gameScreen = useGameScreen();
+  const [viewsOpen, setViewsOpen] = useState(false);
+  const leverDetents = useMemo(() => copy.throttle.map(d => ({ value: d.value, label: tl(d.label) })), [tl]);
   // The draw loop reads the language through a ref so a language switch does not restart the attempt.
   const langRef = useRef(lang);
   useEffect(() => { langRef.current = lang; }, [lang]);
@@ -345,40 +355,151 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
   const throttleName = tl(copy.throttle.find(d => d.value === throttle)?.label ?? copy.throttle[2].label);
   const distance = hud.distance.unit === "deg" ? `${Math.round(hud.distance.value)}°` : `${fmt1(hud.distance.value)} ${RACE_UNITS.metres[lang]}`;
 
+  // One description of the scene for both layouts: the e2e and the app read its data attributes.
+  const sceneData = { "data-testid": "scene", "data-status": hud.status, "data-speed": hud.speedKn.toFixed(3), "data-target": hud.distance.value.toFixed(3),
+    "data-x": hud.x.toFixed(2), "data-y": hud.y.toFixed(2), "data-heading": hud.heading.toFixed(1), "data-helm": hud.rudder.toFixed(2) };
+  const harbour = <Harbour3D exercise={exercise} runRef={runRef} inputRef={inputRef} plan={hint && !result} mode={cameraMode} lite={gl.software}
+    windText={windText} labels={labels3d} onFail={fallBack} viewKey={viewKey} onViewChange={onViewChange} />;
+  const planCanvas = <canvas ref={canvasRef} className={styles.canvas} role="img" aria-label={tl(copy.sceneLabel)} />;
+  const targetText = exercise.target.type === "gates" ? `${Math.min(hud.gate + 1, exercise.target.gates.length)}/${exercise.target.gates.length}, ${distance}`
+    : exercise.target.type === "course" ? `${Math.min(hud.leg + 1, exercise.target.legs.length)}/${exercise.target.legs.length}, ${distance}`
+      : exercise.target.type === "station" ? `${Math.floor(hud.station)}/${exercise.target.seconds} s` : distance;
+  const sheetsText = tl(sheets === "trim" ? copy.controls.autoTrim : sheets === "ease" ? copy.sheets.ease : copy.controls.manual);
+  const hudCells = <>
+    <div><dt>{tl(copy.hud.speed)}</dt><dd data-testid="hud-speed">{knotsText(lang, Math.abs(hud.speedKn))}{hud.astern ? ` ${tl(copy.hud.astern)}` : ""}</dd></div>
+    <div><dt>{sail ? tl(copy.hud.sheets) : tl(copy.hud.throttle)}</dt><dd>{sail ? sheetsText : throttleName}</dd></div>
+    <div><dt>{targetLabel(exercise, hud, tl)}</dt><dd data-testid="hud-target">{targetText}</dd></div>
+    <div><dt>{tl(copy.hud.time)}</dt><dd>{clock(hud.t)} / {clock(exercise.criteria.timeLimit)}</dd></div>
+    <div><dt>{tl(copy.hud.touches)}</dt><dd>{hud.touches}</dd></div>
+  </>;
+  // The engine's lever beside the helm wheel: the shared control (trainer-controls/ThrottleLever).
+  const throttleLever = <ThrottleLever detents={leverDetents} value={throttle} onChange={setLever} label={tl(copy.hud.throttle)} />;
+  const wheelDeck = <WheelDeck layout="bottom" helm={helmTarget} main={sail ? sheetTarget("main") : null} jib={sail ? sheetTarget("jib") : null}
+    aside={sail ? undefined : throttleLever} prefs={controlPrefs} labels={controlLabels} hideHint sheetKeysEnabled={false} />;
+  // Slider mode: one helm (hold an arrow to turn the wheel; the rudder angle sits under them and a tap
+  // on it puts the rudder amidships, audit 2026-11-28, finding 11) and the rudder slider.
+  const helmSliders = <div className={styles.steer}>
+    <div className={styles.steerRow}>
+      <button type="button" className={`${styles.control} ${styles.port}`} aria-label={tl(copy.steer.port)} data-testid="helm-port" {...holdSteer(-1)}>◀</button>
+      <button type="button" className={`${styles.control} ${styles.helm}`} onClick={() => setHelm(0)} data-testid="helm-centre"
+        aria-label={`${tl(copy.steer.rudder)} ${Math.abs(rudderDeg)}°${rudderSide}. ${tl(copy.steer.centre)}`}>
+        <span className={styles.helmAngle}>{Math.abs(rudderDeg)}°{rudderSide}</span>
+        <span className={styles.rudderBar} aria-hidden="true"><span style={{ left: `${50 + hud.rudder * 50}%` }} /></span>
+        <span className={styles.helmTap}>{tl(copy.steer.centre)}</span>
+      </button>
+      <button type="button" className={`${styles.control} ${styles.starboard}`} aria-label={tl(copy.steer.starboard)} data-testid="helm-starboard" {...holdSteer(1)}>▶</button>
+    </div>
+    <Range label={controlLabels.rudder} value={rudderDeg} min={-35} max={35} text={`${Math.abs(rudderDeg)}°${rudderSide}`} onChange={v => setHelm(v / 35)} testId="rudder-slider" />
+  </div>;
+  const sheetSliders = sail && eases ? <>
+    <Range label={controlLabels.mainsheet} value={Math.round(eases.main * 100)} min={0} max={100} text={`${Math.round(eases.main * 100)}%`} onChange={v => setSheetEase("main", v / 100)} testId="main-slider" />
+    <Range label={controlLabels.jibsheet} value={Math.round(eases.jib * 100)} min={0} max={100} text={`${Math.round(eases.jib * 100)}%`} onChange={v => setSheetEase("jib", v / 100)} testId="jib-slider" />
+  </> : null;
+  // The detents as buttons: the slider mode's throttle, each a 44 px target.
+  const detentButtons = <div className={styles.detents} role="radiogroup" aria-label={tl(copy.hud.throttle)} onPointerDown={leverPick} onPointerMove={leverPick}>
+    {copy.throttle.map(d => <button key={d.value} type="button" role="radio" aria-checked={throttle === d.value} data-testid={`throttle-${d.value}`}
+      className={`${styles.detent} ${throttle === d.value ? styles.active : ""} ${d.value === 0 ? styles.neutral : ""}`} onClick={() => setLever(d.value)}>{tl(d.label)}</button>)}
+  </div>;
+  const trimRow = sail ? <>
+    <div className={styles.trimRow} role="radiogroup" aria-label={tl(copy.hud.sheets)}>
+      {(["trim", "ease"] as const).map(v => <button key={v} type="button" role="radio" aria-checked={sheets === v} data-testid={`sheets-${v}`}
+        className={`${styles.detent} ${sheets === v ? styles.active : ""}`} onClick={() => setSheet(v)}>{tl(v === "trim" ? copy.controls.autoTrim : copy.controls.easeAll)}</button>)}
+    </div>
+    <p className={styles.readout}>{tl(copy.controls.autoTrimNote)}</p>
+  </> : null;
+  const castOffButton = hud.hasLine ? <button type="button" className={gameScreen ? undefined : styles.control} data-testid="cast-off"
+    onClick={() => { runRef.current = castOff(runRef.current, exercise.lines![0].id); }}>{tl(copy.castOff)}</button> : null;
+  const toggleCamera = () => { setCameraMode(m => m === "harbour" ? "chase" : "harbour"); setViewTurned(false); };
+  const resetView = () => { setViewKey(k => k + 1); setViewTurned(false); };
+  const resultPanel = result ? <ResultPanel exercise={exercise} result={result.score} saved={result.saved} tl={tl}
+    onRetry={restart} onNext={nextOpen ? () => onNext(next!.id) : undefined} onBack={onBack} /> : null;
+
+  if (gameScreen) {
+    // Phone and tablet: the trainers' game screen (rule R-46, point 6; docs/design/UNIFIED-STANDARD.md):
+    // the harbour on the whole screen, the bar on top, the instruments in the window's corner, the
+    // wheels on the water and every other control behind the dock's menu, as in the Trainer.
+    const tabs: DockTab[] = [
+      { id: "helm", label: controlLabels.tabs.helm, cards: [{ id: "rudder", title: controlLabels.rudder, node: helmSliders }] },
+      sail
+        ? { id: "sails", label: controlLabels.tabs.sails, cards: [
+          ...(sheetSliders ? [{ id: "main", title: controlLabels.mainsheet, node: sheetSliders }] : []),
+          { id: "trim", title: tl(copy.hud.sheets), node: trimRow },
+        ] }
+        : { id: "engine", label: tl(copy.hud.throttle), cards: [{ id: "throttle", title: tl(copy.hud.throttle), node: detentButtons }] },
+      { id: "more", label: controlLabels.tabs.more, cards: [{ id: "attempt", title: tl(copy.restart), node: <div className={styles.toolRow}>
+        <button type="button" className={styles.secondary} aria-pressed={hint} onClick={() => setHint(h => !h)}>{tl(hint ? copy.hintHide : copy.hintShow)}</button>
+        <button type="button" className={styles.secondary} onClick={restart}>{tl(copy.restart)}</button>
+        <button type="button" className={styles.secondary} onClick={onBack}>{tl(copy.back)}</button>
+      </div> }] },
+    ];
+    return <div className={`${trainerScreenClass(embed)} ${styles.gameRoot}`}>
+      <h1 className="sr-only">{tl(exercise.title)}</h1>
+      <TrainerWorkspace
+        embed={embed}
+        sceneBar={<SceneBar
+          status={<span className={styles.gameStatus}>
+            <button type="button" className={styles.gameBack} onClick={onBack} aria-label={tl(copy.back)} title={tl(copy.back)} data-testid="back-to-list">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            </button>
+            <strong>{tl(exercise.title)}</strong>
+          </span>}
+          actions={<>
+            <ViewButton iconOnly label={controlLabels.view} current={tl(cameraMode === "harbour" ? copy.camera.toHarbour : copy.camera.toChase)}
+              open={viewsOpen} controls="manoeuvres-views" onToggle={() => setViewsOpen(v => !v)} />
+            <BarIconButton label={tl(copy.restart)} onClick={restart} testId="restart">↻</BarIconButton>
+            <BarIconButton label={tl(hint ? copy.hintHide : copy.hintShow)} pressed={hint} onClick={() => setHint(h => !h)} testId="hint">?</BarIconButton>
+          </>}
+        />}
+        scene={<div className="absolute inset-0" {...sceneData}>
+          <SceneStage style={{ background: HARBOUR_WATER }}>
+            {!plan2d && <div className={styles.canvas} role="img" aria-label={tl(copy.scene3dLabel)} data-testid="scene-3d" data-lite={gl.software ? "1" : "0"}>{harbour}</div>}
+          </SceneStage>
+          {/* The plan without WebGL: in the free window, between the instruments and the subtitle (--trainer-flat-*). */}
+          {plan2d && <div className="absolute inset-x-0" style={{ top: "var(--trainer-flat-top, 0px)", bottom: "var(--trainer-flat-bottom, 0px)" }}>{planCanvas}</div>}
+          <SceneDrawer id="manoeuvres-views" open={viewsOpen} title={controlLabels.views} closeLabel={controlLabels.close} onClose={() => setViewsOpen(false)}>
+            {!plan2d && <DrawerGroup>
+              {(["harbour", "chase"] as const).map(m => <DrawerItem key={m} pressed={cameraMode === m} testId={`camera-${m}`}
+                onClick={() => { if (cameraMode !== m) toggleCamera(); setViewsOpen(false); }}>{tl(m === "harbour" ? copy.camera.toHarbour : copy.camera.toChase)}</DrawerItem>)}
+            </DrawerGroup>}
+            <DrawerGroup>
+              <DrawerItem pressed={hint} onClick={() => setHint(h => !h)}>{tl(hint ? copy.hintHide : copy.hintShow)}</DrawerItem>
+              {!plan2d && viewTurned && <DrawerItem testId="view-reset" onClick={() => { resetView(); setViewsOpen(false); }}>↺ {tl(copy.camera.reset)}</DrawerItem>}
+            </DrawerGroup>
+            {!plan2d && <p className={styles.meta}>{tl(copy.camera.hint)}</p>}
+          </SceneDrawer>
+          {result && <ReservedSheet id="manoeuvres-result">{resultPanel}</ReservedSheet>}
+        </div>}
+        readouts={<dl className={styles.instruments} data-testid="hud">{hudCells}</dl>}
+        caption={castOffButton || (hint && !result) ? <>
+          {castOffButton}
+          {hint && !result && <p className={styles.subtitle}>{tl(exercise.hint)}</p>}
+        </> : undefined}
+        dock={<ControlDock surface="boat" layout="bottom" prefs={controlPrefs} update={updateControls} hasSheets={sail} rudderAvailable={false} rudderOnly
+          defaultFavorites={sail ? ["rudder", "main", "trim"] : ["rudder", "throttle"]} tabs={tabs} wheelDeck={wheelDeck} />}
+      />
+    </div>;
+  }
+
   return <div className={styles.playPage}>
     <div className={styles.playHeader}>
       <button type="button" className={styles.back} onClick={onBack}>{"← "}{tl(copy.back)}</button>
       <h1 className={styles.playTitle}>{tl(exercise.title)}</h1>
     </div>
     <div className={styles.playGrid}>
-      <div className={styles.sceneWrap} data-testid="scene" data-status={hud.status} data-speed={hud.speedKn.toFixed(3)} data-target={hud.distance.value.toFixed(3)}
-        data-x={hud.x.toFixed(2)} data-y={hud.y.toFixed(2)} data-heading={hud.heading.toFixed(1)} data-helm={hud.rudder.toFixed(2)}>
-        {plan2d
-          ? <canvas ref={canvasRef} className={styles.canvas} role="img" aria-label={tl(copy.sceneLabel)} />
-          : <div className={styles.canvas} role="img" aria-label={tl(copy.scene3dLabel)} data-testid="scene-3d" data-lite={gl.software ? "1" : "0"}>
-            <Harbour3D exercise={exercise} runRef={runRef} inputRef={inputRef} plan={hint && !result} mode={cameraMode} lite={gl.software}
-              windText={windText} labels={labels3d} onFail={fallBack} viewKey={viewKey} onViewChange={onViewChange} />
-          </div>}
+      <div className={styles.sceneWrap} {...sceneData}>
+        {plan2d ? planCanvas
+          : <div className={styles.canvas} role="img" aria-label={tl(copy.scene3dLabel)} data-testid="scene-3d" data-lite={gl.software ? "1" : "0"}>{harbour}</div>}
       </div>
       <div className={styles.side}>
         <dl className={styles.hud}>
-          <div><dt>{tl(copy.hud.speed)}</dt><dd data-testid="hud-speed">{knotsText(lang, Math.abs(hud.speedKn))}{hud.astern ? ` ${tl(copy.hud.astern)}` : ""}</dd></div>
-          <div><dt>{sail ? tl(copy.hud.sheets) : tl(copy.hud.throttle)}</dt><dd>{sail ? tl(sheets === "trim" ? copy.controls.autoTrim : sheets === "ease" ? copy.sheets.ease : copy.controls.manual) : throttleName}</dd></div>
+          {hudCells}
           <div><dt>{tl(copy.hud.wind)}</dt><dd>{knotsText(lang, hud.wind)}</dd></div>
-          <div><dt>{targetLabel(exercise, hud, tl)}</dt>
-            <dd data-testid="hud-target">{exercise.target.type === "gates" ? `${Math.min(hud.gate + 1, exercise.target.gates.length)}/${exercise.target.gates.length}, ${distance}`
-              : exercise.target.type === "course" ? `${Math.min(hud.leg + 1, exercise.target.legs.length)}/${exercise.target.legs.length}, ${distance}`
-                : exercise.target.type === "station" ? `${Math.floor(hud.station)}/${exercise.target.seconds} s` : distance}</dd></div>
-          <div><dt>{tl(copy.hud.time)}</dt><dd>{clock(hud.t)} / {clock(exercise.criteria.timeLimit)}</dd></div>
-          <div><dt>{tl(copy.hud.touches)}</dt><dd>{hud.touches}</dd></div>
         </dl>
 
-        {result ? <ResultPanel exercise={exercise} result={result.score} saved={result.saved} tl={tl}
-          onRetry={restart} onNext={nextOpen ? () => onNext(next!.id) : undefined} onBack={onBack} />
-          : <div className={styles.controls} data-testid="controls" data-mode={controlPrefs.mode}>
+        {resultPanel ?? <div className={styles.controls} data-testid="controls" data-mode={controlPrefs.mode}>
             {/* The trainer's controls (owner, 2026-12-02: "the rudder settings and the whole control
-                machine of the regular trainer, not only arrows"): the helm wheel, under sail the two
-                sheet wheels, or sliders; the gear opens the same control settings. */}
+                machine of the regular trainer, not only arrows"): the helm wheel with the engine lever
+                or, under sail, the two sheet wheels, or sliders; the gear opens the same control settings. */}
             <div className={styles.controlsHead}>
               <div className={styles.modeSwitch} role="radiogroup" aria-label={controlLabels.mode}>
                 {(["wheels", "sliders"] as const).map(m => <button key={m} type="button" role="radio" aria-checked={controlPrefs.mode === m} data-testid={`mode-${m}`}
@@ -390,51 +511,23 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
               ? <ControlSettingsSheet surface="boat" prefs={controlPrefs} update={updateControls} labels={controlLabels} hasSheets={sail} rudderAvailable={false} rudderOnly
                 favorites={[]} defaultFavorites={[]} onClose={() => setSettingsOpen(false)} />
               : <>
-                <div className={`${styles.dock} ${sail ? styles.dockSail : ""}`}>
-                  {controlPrefs.mode === "wheels"
-                    ? <div className={sail ? styles.deckSail : styles.deckEngine}>
-                      <WheelDeck layout={sail ? "bottom" : "column"} helm={helmTarget} main={sail ? sheetTarget("main") : null} jib={sail ? sheetTarget("jib") : null}
-                        prefs={controlPrefs} labels={controlLabels} hideHint sheetKeysEnabled={false} />
-                    </div>
-                    : <div className={styles.steer}>
-                      {/* One helm: hold an arrow to turn the wheel; the rudder angle sits under them and a tap
-                          on it puts the rudder amidships (audit 2026-11-28, finding 11). */}
-                      <div className={styles.steerRow}>
-                        <button type="button" className={`${styles.control} ${styles.port}`} aria-label={tl(copy.steer.port)} data-testid="helm-port" {...holdSteer(-1)}>◀</button>
-                        <button type="button" className={`${styles.control} ${styles.helm}`} onClick={() => setHelm(0)} data-testid="helm-centre"
-                          aria-label={`${tl(copy.steer.rudder)} ${Math.abs(rudderDeg)}°${rudderSide}. ${tl(copy.steer.centre)}`}>
-                          <span className={styles.helmAngle}>{Math.abs(rudderDeg)}°{rudderSide}</span>
-                          <span className={styles.rudderBar} aria-hidden="true"><span style={{ left: `${50 + hud.rudder * 50}%` }} /></span>
-                          <span className={styles.helmTap}>{tl(copy.steer.centre)}</span>
-                        </button>
-                        <button type="button" className={`${styles.control} ${styles.starboard}`} aria-label={tl(copy.steer.starboard)} data-testid="helm-starboard" {...holdSteer(1)}>▶</button>
-                      </div>
-                      <Range label={controlLabels.rudder} value={rudderDeg} min={-35} max={35} text={`${Math.abs(rudderDeg)}°${rudderSide}`} onChange={v => setHelm(v / 35)} testId="rudder-slider" />
-                      {sail && eases && <>
-                        <Range label={controlLabels.mainsheet} value={Math.round(eases.main * 100)} min={0} max={100} text={`${Math.round(eases.main * 100)}%`} onChange={v => setSheetEase("main", v / 100)} testId="main-slider" />
-                        <Range label={controlLabels.jibsheet} value={Math.round(eases.jib * 100)} min={0} max={100} text={`${Math.round(eases.jib * 100)}%`} onChange={v => setSheetEase("jib", v / 100)} testId="jib-slider" />
-                      </>}
-                    </div>}
-                  {!sail && <div className={styles.lever} role="radiogroup" aria-label={tl(copy.hud.throttle)} onPointerDown={leverPick} onPointerMove={leverPick}>
-                    {copy.throttle.map(d => <button key={d.value} type="button" role="radio" aria-checked={throttle === d.value} data-testid={`throttle-${d.value}`}
-                      className={`${styles.detent} ${throttle === d.value ? styles.active : ""} ${d.value === 0 ? styles.neutral : ""}`} onClick={() => setLever(d.value)}>{tl(d.label)}</button>)}
+                {controlPrefs.mode === "wheels"
+                  ? <div className={sail ? styles.deckSail : styles.deckEngine}>{wheelDeck}</div>
+                  : <div className={`${styles.dock} ${sail ? styles.dockSail : ""}`}>
+                    <div className={styles.steer}>{helmSliders}{sheetSliders}</div>
+                    {!sail && detentButtons}
                   </div>}
-                </div>
-                {sail && <div className={styles.trimRow} role="radiogroup" aria-label={tl(copy.hud.sheets)}>
-                  {(["trim", "ease"] as const).map(v => <button key={v} type="button" role="radio" aria-checked={sheets === v} data-testid={`sheets-${v}`}
-                    className={`${styles.detent} ${sheets === v ? styles.active : ""}`} onClick={() => setSheet(v)}>{tl(v === "trim" ? copy.controls.autoTrim : copy.controls.easeAll)}</button>)}
-                </div>}
-                {sail && <p className={styles.readout}>{tl(copy.controls.autoTrimNote)}</p>}
-                {hud.hasLine && <button type="button" className={styles.control} data-testid="cast-off" onClick={() => { runRef.current = castOff(runRef.current, exercise.lines![0].id); }}>{tl(copy.castOff)}</button>}
+                {trimRow}
+                {castOffButton}
               </>}
           </div>}
 
         {!result && <div className={styles.toolRow}>
           <button type="button" className={styles.secondary} aria-expanded={hint} onClick={() => setHint(h => !h)}>{tl(hint ? copy.hintHide : copy.hintShow)}</button>
           <button type="button" className={styles.secondary} onClick={restart}>{tl(copy.restart)}</button>
-          {!plan2d && <button type="button" className={styles.secondary} data-testid="camera" onClick={() => { setCameraMode(m => m === "harbour" ? "chase" : "harbour"); setViewTurned(false); }}>
+          {!plan2d && <button type="button" className={styles.secondary} data-testid="camera" onClick={toggleCamera}>
             {tl(cameraMode === "harbour" ? copy.camera.toChase : copy.camera.toHarbour)}</button>}
-          {!plan2d && viewTurned && <button type="button" className={styles.secondary} data-testid="view-reset" onClick={() => { setViewKey(k => k + 1); setViewTurned(false); }}>
+          {!plan2d && viewTurned && <button type="button" className={styles.secondary} data-testid="view-reset" onClick={resetView}>
             {tl(copy.camera.reset)}</button>}
         </div>}
         {!result && !plan2d && <p className={styles.meta}>{tl(copy.camera.hint)}</p>}
@@ -442,6 +535,13 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
       </div>
     </div>
   </div>;
+}
+
+/** A panel that takes the controls' place on the game screen (the result of an attempt), like the trainer's drawers. */
+function ReservedSheet({ id, children }: { id: string; children: ReactNode }) {
+  const host = useReservedPanel(id, true);
+  const panel = <div className={styles.reservedSheet} data-trainer-panel role="region">{children}</div>;
+  return host ? createPortal(panel, host) : panel;
 }
 
 function ResultPanel({ exercise, result, saved, tl, onRetry, onNext, onBack }: {

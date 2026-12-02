@@ -9,7 +9,9 @@
 // horizontal nav). Tagline is i18n'd in 7 languages.
 //
 // Hidden on immersive surfaces (game, multiplayer, all three trainers) where the
-// canvas owns the screen and any persistent UI competes with controls.
+// canvas owns the screen and any persistent UI competes with controls, and under
+// any other game screen while it is up (Manoeuvres in play): the shared SceneStage
+// marks the root with data-game-screen and globals.css hides `.site-footer`.
 // ============================================================================
 
 import Link from 'next/link';
@@ -40,7 +42,7 @@ export default function SiteFooter() {
 
   return (
     <footer
-      className="text-center text-[11px] py-6 px-4"
+      className="site-footer text-center text-[11px] py-6 px-4"
       style={{ color: 'var(--text-muted)' }}
       aria-label="Site brand"
     >

@@ -2,7 +2,7 @@
 <html lang="pl" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; media-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="regatta-sternik-offline-version" content="e5c24abfafa7"><title>Sternik motorowodny offline</title>
+<meta name="regatta-sternik-offline-version" content="c60f96c900a2"><title>Sternik motorowodny offline</title>
 <style>/*! tailwindcss v4.2.2 | MIT License | https://tailwindcss.com */
 @layer properties;
 @layer theme, base, components, utilities;
@@ -1429,6 +1429,9 @@ html:has(body[data-race-scroll-lock]),
 body[data-race-scroll-lock] {
   overflow: hidden;
   overscroll-behavior: none;
+}
+:root[data-game-screen] .site-footer {
+  display: none;
 }
 * {
   box-sizing: border-box;

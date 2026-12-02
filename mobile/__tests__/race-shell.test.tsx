@@ -127,6 +127,9 @@ it("turns a 3D trainer into a full-screen scene with a floating Back, and leaves
   expect(trainerStage("boat3d", false)).toEqual({ full: false, bottomEdge: true });
   expect(trainerStage("basics", true)).toEqual({ full: false, bottomEdge: false });
   expect(trainerStage(undefined, true)).toEqual({ full: false, bottomEdge: false });
+  // A page that posted {"type":"game-screen","on":true} (Manoeuvres in play) is framed like a 3D trainer.
+  expect(trainerStage(undefined, true, true)).toEqual({ full: true, bottomEdge: true });
+  expect(trainerStage(undefined, false, true)).toEqual({ full: false, bottomEdge: true });
 });
 
 it("keeps the live multiplayer room swipe-proof and awake", async () => {

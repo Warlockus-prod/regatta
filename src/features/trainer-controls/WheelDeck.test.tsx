@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mainTrimWheelTarget } from "../simulator-v3/ui/pods/MainTrimPod";
 import { DEFAULT_CONTROL_PREFS } from "./prefs";
 import { useControlLabels } from "./labels";
-import { CORNER_DECK_MAX_H, CORNER_DECK_MIN_W, WheelDeck, cornerDeck } from "./WheelDeck";
+import { CORNER_DECK_MAX_H, CORNER_DECK_MIN_W, DECK_ASIDE_W, WheelDeck, cornerDeck } from "./WheelDeck";
 import type { WheelProps } from "./Wheel";
 
 const captured = vi.hoisted(() => new Map<string, WheelProps>());
@@ -72,3 +72,33 @@ describe("wheels in the corners of a turned phone", () => {
   });
 });
 
+
+// Owner 2026-12-02, one control everywhere: under engine the deck carries the helm and the
+// engine lever side by side. Contract: the lever sits at the right edge, the helm takes the
+// width that is left (centred in it, never under the lever), and a deck with sheet wheels
+// never draws the lever.
+describe("helm and engine lever on one deck", () => {
+  const lever = <div data-testid="lever-stub" />;
+  function EngineDeck({ sheets }: { sheets: boolean }) {
+    return <WheelDeck helm={helm} main={sheets ? { ease: .2, setEase: vi.fn() } : null} jib={sheets ? { ease: .3, setEase: vi.fn() } : null}
+      labels={useControlLabels()} prefs={DEFAULT_CONTROL_PREFS} layout="bottom" hideHint aside={lever} />;
+  }
+  const render = (sheets: boolean) => renderToStaticMarkup(<EngineDeck sheets={sheets} />);
+
+  it("keeps the helm clear of the lever at the right edge", () => {
+    const html = render(false);
+    expect(html).toContain(`data-testid="wheel-deck-aside"`);
+    expect(html).toContain(`width:${DECK_ASIDE_W}px`);
+    const { left, width } = captured.get("wheel-helm")!.style as { left: number; width: number };
+    // The deck renders 340 px wide before it is measured: the helm stays left of the lever.
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(left + width).toBeLessThanOrEqual(340 - DECK_ASIDE_W);
+    expect(left + width / 2).toBeCloseTo((340 - DECK_ASIDE_W - 12) / 2);
+  });
+
+  it("draws no lever on a deck with sheet wheels", () => {
+    const html = render(true);
+    expect(html).not.toContain("wheel-deck-aside");
+    expect(html).not.toContain("lever-stub");
+  });
+});

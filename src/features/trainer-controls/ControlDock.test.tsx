@@ -71,3 +71,23 @@ describe("game screen: one menu button instead of the tab strip", () => {
   });
 });
 
+
+// Manoeuvres and the 3D boat share the "boat" surface's saved record. Contract: favourites
+// saved by one module that do not exist in another never leave that module's tab empty.
+describe("favourites saved by another module on the same surface", () => {
+  const tabs = [{ id: "helm", label: "Helm", cards: [{ id: "rudder", title: "Rudder", node: <p>Rudder card</p> }, { id: "throttle", title: "Throttle", node: <p>Throttle card</p> }] }];
+  const render = (favorites: string[]) => renderToStaticMarkup(<ControlDock surface="boat" tabs={tabs} defaultFavorites={["throttle"]}
+    prefs={{ ...DEFAULT_CONTROL_PREFS, mode: "sliders", dock: { boat: { favorites } } }} update={() => {}} hasSheets={false} rudderAvailable layout="bottom" />);
+
+  it("shows this module's defaults when none of the saved cards exists here", () => {
+    const html = render(["main-trim", "jib-trim"]);
+    expect(html).toContain("Throttle card");
+    expect(html).not.toContain("Rudder card");
+  });
+
+  it("keeps a saved choice that does exist here", () => {
+    const html = render(["rudder"]);
+    expect(html).toContain("Rudder card");
+    expect(html).not.toContain("Throttle card");
+  });
+});

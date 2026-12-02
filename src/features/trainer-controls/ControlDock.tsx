@@ -38,10 +38,12 @@ export function ControlDock(props: {
   leadTab?: DockTab;
   hasSheets: boolean;
   rudderAvailable: boolean;
+  /** A surface that always steers by the rudder (Manoeuvres): its settings offer no course choice. */
+  rudderOnly?: boolean;
   layout: "bottom" | "column";
   className?: string;
 }) {
-  const { surface, tabs, defaultFavorites, prefs, update, wheelDeck, leadTab, hasSheets, rudderAvailable, layout, className } = props;
+  const { surface, tabs, defaultFavorites, prefs, update, wheelDeck, leadTab, hasSheets, rudderAvailable, rudderOnly, layout, className } = props;
   const labels = useControlLabels();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const wheels = prefs.mode === "wheels" && Boolean(wheelDeck);
@@ -60,7 +62,11 @@ export function ControlDock(props: {
 
   const allCards = useMemo(() => tabs.flatMap((t) => t.cards), [tabs]);
   const favoriteIds = prefs.dock[surface]?.favorites ?? defaultFavorites;
-  const favoriteCards = favoriteIds.map((id) => allCards.find((c) => c.id === id)).filter((c): c is DockCard => Boolean(c));
+  const cardsOf = (ids: string[]) => ids.map((id) => allCards.find((c) => c.id === id)).filter((c): c is DockCard => Boolean(c));
+  // Two modules can share a surface's record (Manoeuvres and the 3D boat both steer "boat"):
+  // when none of the saved favourites exists here, this module's own defaults show instead of nothing.
+  const saved = cardsOf(favoriteIds);
+  const favoriteCards = saved.length ? saved : cardsOf(defaultFavorites);
 
   const tabList: { id: string; label: string }[] = [
     ...(leadTab ? [{ id: leadTab.id, label: leadTab.label }] : []),
@@ -71,8 +77,10 @@ export function ControlDock(props: {
   const foldable = layout === "bottom" && current !== "wheels";
   const folded = foldable && collapsed;
 
-  // The menu over the wheels is dismissed like any sheet: by a touch outside it.
-  const dismissable = menu && current === "wheels";
+  // The menu over the wheels is dismissed like any sheet: by a touch outside it. Not while the
+  // settings it opened are up: closing the menu under a finger moved the sheet between the press
+  // and the release, so a tap on "Sliders" landed on the sheet itself and changed nothing.
+  const dismissable = menu && current === "wheels" && !settingsOpen;
   useEffect(() => {
     if (!dismissable) return;
     const outside = (event: PointerEvent) => { if (!dockRef.current?.contains(event.target as Node)) setMenu(false); };
@@ -129,6 +137,7 @@ export function ControlDock(props: {
           labels={labels}
           hasSheets={hasSheets}
           rudderAvailable={rudderAvailable}
+          rudderOnly={rudderOnly}
           favorites={allCards.map((c) => ({ id: c.id, title: c.title }))}
           defaultFavorites={defaultFavorites}
           onClose={() => setSettingsOpen(false)}
