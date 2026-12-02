@@ -10,14 +10,29 @@ import {
 import { trimForDrive, type Controls } from "@/lib/sailing-physics";
 import { engineTrimFromEase } from "@/features/sailing-lab/runtime/trim-controls";
 import type { ManoeuvreExercise, SceneObstacle } from "@/data/manoeuvres";
+import { gateEnds, legPoint, rayCrossing, roundingRay, roundingTurn, segmentsCross } from "./course";
 
 export interface RunInput {
   /** Wheel in [-1, 1], positive to starboard. */
   helm: number;
   /** Lever in [-1, 1]; ignored under sail. */
   throttle: number;
-  /** Under sail: sheets trimmed for drive or eased right out to lose speed. */
-  sheets: "trim" | "ease";
+  /**
+   * Under sail: "trim" keeps both sheets trimmed for drive (auto trim), "ease"
+   * lets them right out to lose speed, "manual" holds the learner's own sheet
+   * settings from the wheels or sliders (`mainEase`, `jibEase`).
+   */
+  sheets: "trim" | "ease" | "manual";
+  /** Manual sheets: 0 = sheeted in, 1 = fully eased, as on the trainer's sheet wheels. */
+  mainEase?: number;
+  jibEase?: number;
+}
+
+/** The sheet settings the sails hold now, as the trainer's wheels show them (0 = in, 1 = eased). */
+export function sheetEases(run: RunState): { main: number; jib: number } | null {
+  if (!run.sail) return null;
+  const { trim } = run.sail;
+  return { main: Math.min(1, Math.max(0, 1 - trim.mainSheet)), jib: Math.min(1, Math.max(0, 1 - trim.jibSheet)) };
 }
 
 /** The crew under sail: the sheets they hold and when they next retrim. */
@@ -36,7 +51,8 @@ export interface RunState {
   harbour: HarbourState;
   /** Under sail only: the crew's sheets. */
   sail: SailCrew | null;
-  progress: { hold: number; gate: number; station: number; bestStation: number };
+  /** `leg` and `turns`: the course leg under way and the turns made round its mark so far. */
+  progress: { hold: number; gate: number; station: number; bestStation: number; leg: number; turns: number };
   /** Precision at the moment of success: metres off the berth, or knots at pickup. */
   finishError: number | null;
 }
@@ -61,7 +77,7 @@ export function createRun(exercise: ManoeuvreExercise): RunState {
   const { start } = exercise;
   const pose = { x: start.x, y: start.y, heading: start.heading };
   const base = { exerciseId: exercise.id, t: 0, status: "running" as const, pose, speedKn: start.speedKn,
-    progress: { hold: 0, gate: 0, station: 0, bestStation: 0 }, finishError: null };
+    progress: { hold: 0, gate: 0, station: 0, bestStation: 0, leg: 0, turns: 0 }, finishError: null };
   if (exercise.track === "sail") {
     const wind = windAt(exercise, 0), u = start.speedKn * KNOT;
     // The crew has trimmed for the course she starts on.
@@ -107,6 +123,10 @@ export function targetDistance(exercise: ManoeuvreExercise, run: RunState): { va
       const mark = centre(obstacleById(exercise, goal.markId)!);
       return { value: Math.hypot(p.x - mark[0], p.y - mark[1]), unit: "m" };
     }
+    case "course": {
+      const at = legPoint(exercise, goal.legs[Math.min(run.progress.leg, goal.legs.length - 1)]);
+      return { value: Math.hypot(p.x - at[0], p.y - at[1]), unit: "m" };
+    }
   }
 }
 
@@ -128,15 +148,12 @@ function reachDistance(exercise: ManoeuvreExercise, pose: Pose, targetId: string
   return Math.max(0, Math.hypot(bow[0] - target.shape.x, bow[1] - target.shape.y) - target.shape.r);
 }
 
-const segmentsCross = (p1: Vec2, p2: Vec2, q1: Vec2, q2: Vec2) => {
-  const d = (a: Vec2, b: Vec2, c: Vec2) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-  return d(p1, p2, q1) * d(p1, p2, q2) < 0 && d(q1, q2, p1) * d(q1, q2, p2) < 0;
-};
-
-/** The crew's sheets for this step: eased right out on the button, otherwise
- * retrimmed for drive every RETRIM_SECONDS from the boat as she is now. */
+/** The crew's sheets for this step: eased right out on the button, the
+ * learner's own settings in manual, otherwise retrimmed for drive every
+ * RETRIM_SECONDS from the boat as she is now. */
 function crewTrim(crew: SailCrew, harbour: HarbourState, input: RunInput, wind: { speed: number; direction: number }, t: number): SailCrew {
   if (input.sheets === "ease") return { trim: EASED, nextTrim: crew.nextTrim };
+  if (input.sheets === "manual") return { trim: engineTrimFromEase({ mainEase: input.mainEase ?? 0.45, jibEase: input.jibEase ?? 0.5, reef: 0 }), nextTrim: crew.nextTrim };
   if (t < crew.nextTrim && crew.trim !== EASED) return crew;
   return { trim: trimForDrive(sailBoatState(harbour, wind), crew.trim === EASED ? START_TRIM : crew.trim, SAIL_PARAMS), nextTrim: t + RETRIM_SECONDS };
 }
@@ -199,6 +216,19 @@ export function stepRun(exercise: ManoeuvreExercise, run: RunState, input: RunIn
       progress.station = Math.hypot(next.pose.x - mark[0], next.pose.y - mark[1]) <= goal.radius ? progress.station + dt : 0;
       progress.bestStation = Math.max(progress.bestStation, progress.station);
       if (progress.station >= goal.seconds) done = true;
+      break;
+    }
+    case "course": {
+      const leg = goal.legs[progress.leg], p0: Vec2 = [prevPose.x, prevPose.y], p1: Vec2 = [next.pose.x, next.pose.y];
+      if (leg?.kind === "gate") {
+        const [a, b] = gateEnds(exercise, leg);
+        if (segmentsCross(p0, p1, a, b)) { progress.leg++; progress.turns = 0; }
+      } else if (leg?.kind === "round") {
+        const ray = roundingRay(exercise, goal.legs, progress.leg);
+        progress.turns += roundingTurn(leg.side, rayCrossing(ray.at, ray.dir, p0, p1));
+        if (progress.turns >= 1) { progress.leg++; progress.turns = 0; }
+      }
+      if (progress.leg >= goal.legs.length) done = true;
       break;
     }
   }

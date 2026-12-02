@@ -83,7 +83,7 @@ describe("visual coverage of the whole product", () => {
       "learn/radio theory chapters": { items: 18, schematic: 18, picture: 9, both: 9 },
       "learn/motorboat questions": { items: 879, schematic: 9, picture: 8, both: 0 },
       "practice/trainer drills": { items: 13, schematic: 13, picture: 13, both: 13 },
-      "practice/manoeuvres": { items: 11, schematic: 11, picture: 0, both: 0 },
+      "practice/manoeuvres": { items: 14, schematic: 14, picture: 0, both: 0 },
       "practice/radio scenarios": { items: 19, schematic: 19, picture: 19, both: 19 },
       "race/missions": { items: 4, schematic: 0, picture: 0, both: 0 },
       "library/yacht parts": { items: 17, schematic: 17, picture: 17, both: 17 },

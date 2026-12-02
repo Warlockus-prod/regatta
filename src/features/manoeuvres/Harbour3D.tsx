@@ -21,9 +21,10 @@ import type { RunInput, RunState } from "./runner";
 import { windAt } from "./runner";
 import type { Prediction } from "./predict";
 import { focusPoint } from "./scene";
+import { gateEnds, roundingArc } from "./course";
 import {
-  HEIGHTS, MODEL_LOA, beaconPoint, berthOutline, blocksView, bollards, chaseBearing, chaseCamera, circlePoints, dashesAlong, easeAngle, harbourCamera,
-  harbourCentre, mooredInView, swellOf, toScene, yachtFromRun, type HarbourCameraMode,
+  CHASE_ELEVATION, FREE_ORBIT, HARBOUR_ELEVATION, HEIGHTS, MODEL_LOA, beaconPoint, berthOutline, blocksView, bollards, chaseBearing, chaseCamera, circlePoints, clampZoom, dashesAlong, dragOrbit, easeAngle, harbourCamera,
+  harbourCentre, mooredInView, swellOf, toScene, yachtFromRun, type HarbourCameraMode, type Orbit,
 } from "./scene3d";
 
 // ============================================================================
@@ -310,6 +311,9 @@ function Person({ x, z, swell }: { x: number; z: number; swell: number }) {
   );
 }
 
+/** How high goal marks float over the water: just clear of the marina ripple, higher out at sea. */
+const overlayLift = (swell: number) => HEIGHTS.overlay + (swell < 0.3 ? 0 : 0.35 * swell);
+
 /** Dashes on the water along a path: the berth outline, a zone, the gate line, the plan. */
 function DashedPath({ points, closed, color, swell, opacity = 0.95, width = 0.22, dash = 1.2, gap = 0.8 }: {
   points: readonly Vec2[]; closed: boolean; color: string; swell: number; opacity?: number; width?: number; dash?: number; gap?: number;
@@ -317,14 +321,16 @@ function DashedPath({ points, closed, color, swell, opacity = 0.95, width = 0.22
   const dashes = useMemo(() => dashesAlong(points, closed, dash, gap), [points, closed, dash, gap]);
   const mesh = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
-  // A flat harbour places the dashes once; out at sea they ride the swell.
+  // A flat harbour places the dashes once; out at sea they ride the swell, a little higher so
+  // the crests between two samples do not swallow them.
   const still = swell < 0.3;
+  const lift = overlayLift(swell);
   useFrame(({ clock }) => {
     const m = mesh.current;
     if (!m || (still && m.userData.placed)) return;
     const t = clock.elapsedTime;
     dashes.forEach((d, i) => {
-      dummy.position.set(d.x, HEIGHTS.overlay + sampleWave(d.x, d.z, t, swell).y, d.z);
+      dummy.position.set(d.x, lift + sampleWave(d.x, d.z, t, swell).y, d.z);
       dummy.rotation.set(0, d.yaw, 0);
       dummy.scale.set(1, 1, d.length);
       dummy.updateMatrix();
@@ -348,16 +354,18 @@ function markCentre(exercise: ManoeuvreExercise, id: string): Vec2 | null {
   return o?.shape.type === "circle" ? [o.shape.x, o.shape.y] : null;
 }
 
-/** What the exercise asks for, drawn on the water as on the diagram: the berth, the zone, the gates, the circle. */
+/** What the exercise asks for, drawn on the water as on the diagram: the berth, the zone, the gates, the circle, the course. */
 function GoalMarks({ exercise, runRef, swell }: { exercise: ManoeuvreExercise; runRef: MutableRefObject<RunState>; swell: number }) {
   const goal = exercise.target;
   const find = (id: string) => markCentre(exercise, id);
   const gateRefs = useRef<(THREE.Group | null)[]>([]);
+  const legRefs = useRef<(THREE.Group | null)[]>([]);
   const arrow = useRef<THREE.Group>(null);
   const beacon = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     const run = runRef.current;
     if (goal.type === "gates") gateRefs.current.forEach((g, i) => { if (g) g.visible = i >= run.progress.gate; });
+    if (goal.type === "course") legRefs.current.forEach((g, i) => { if (g) g.visible = i >= run.progress.leg; });
     if (arrow.current && goal.type === "turn") {
       const p = toScene([run.pose.x, run.pose.y]);
       arrow.current.position.set(p.x, HEIGHTS.overlay, p.z);
@@ -383,6 +391,11 @@ function GoalMarks({ exercise, runRef, swell }: { exercise: ManoeuvreExercise; r
     const c = markCentre(exercise, goal.markId);
     return c ? circlePoints(c[0], c[1], goal.radius) : null;
   }, [exercise, goal]);
+  // A gate is a line between its buoys; a mark to round gets an arc on the side to leave it
+  // and an arrowhead the way the boat goes round, as on the diagram.
+  const course = useMemo(() => goal.type !== "course" ? null : goal.legs.map((leg, i) => leg.kind === "gate"
+    ? { round: false, points: gateEnds(exercise, leg) as readonly Vec2[] }
+    : { round: true, points: roundingArc(exercise, goal.legs, i, 9) as readonly Vec2[] }), [exercise, goal]);
   return (
     <group name="goal-marks">
       {berth && <>
@@ -395,6 +408,10 @@ function GoalMarks({ exercise, runRef, swell }: { exercise: ManoeuvreExercise; r
         const a = find(gate[0]), b = find(gate[1]);
         return a && b ? <group key={i} ref={(el) => { gateRefs.current[i] = el; }}><DashedPath points={[a, b]} closed={false} color={TARGET_COLOR} swell={swell} width={0.35} dash={2} gap={1.4} /></group> : null;
       })}
+      {course?.map((leg, i) => <group key={i} ref={(el) => { legRefs.current[i] = el; }} name={leg.round ? "course-rounding" : "course-gate"}>
+        <DashedPath points={leg.points} closed={false} color={TARGET_COLOR} swell={swell} width={0.6} dash={2.4} gap={1.2} />
+        {leg.round && <ArcHead points={leg.points} swell={swell} />}
+      </group>)}
       {station && <DashedPath points={station} closed color={TARGET_COLOR} swell={swell} opacity={0.75} width={0.35} dash={2} gap={1.6} />}
       {/* No light column: from above a 9 m column ran across the picture and through the yacht.
           A ring round the target on the water, and a marker floating over it. */}
@@ -428,6 +445,31 @@ function BerthFill({ points }: { points: readonly Vec2[] }) {
 }
 
 /** The heading to turn to: a flat arrow on the water under the boat. */
+/** The arrowhead at the end of a rounding arc, flat on the water and riding it, pointing along the arc. */
+function ArcHead({ points, swell }: { points: readonly Vec2[]; swell: number }) {
+  const tip = points[points.length - 1]!, prev = points[points.length - 2]!;
+  const heading = Math.atan2(tip[0] - prev[0], tip[1] - prev[1]) / DEG;
+  const at = toScene(tip);
+  const lift = overlayLift(swell);
+  const head = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    if (head.current) head.current.position.y = lift + sampleWave(at.x, at.z, clock.elapsedTime, swell).y;
+  });
+  const geometry = useMemo(() => {
+    const s = new THREE.Shape();
+    s.moveTo(-1.8, -1.4); s.lineTo(0, 2.2); s.lineTo(1.8, -1.4); s.closePath();
+    const g = new THREE.ShapeGeometry(s);
+    g.rotateX(-Math.PI / 2);
+    return g;
+  }, []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  return (
+    <mesh ref={head} geometry={geometry} position={[at.x, lift, at.z]} rotation-y={-heading * DEG} renderOrder={3}>
+      <meshBasicMaterial color={TARGET_COLOR} transparent opacity={0.9} depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
 function HeadingArrow({ heading }: { heading: number }) {
   const geometry = useMemo(() => {
     const s = new THREE.Shape();
@@ -535,10 +577,14 @@ function PlanTrack({ exercise, swell }: { exercise: ManoeuvreExercise; swell: nu
   return <DashedPath points={exercise.plan} closed={false} color={PLAN_COLOR} swell={swell} opacity={0.6} width={0.3} dash={0.5} gap={1.6} />;
 }
 
-/** The camera: the harbour overview or behind the yacht looking at its target; drag turns the overview, the wheel or pinch zooms. */
-function HarbourCameraRig({ exercise, runRef, mode, orbitRef }: {
+/**
+ * The camera: the harbour overview or behind the yacht looking at its target.
+ * In both a drag turns the view round the boat and tilts it up and down, the
+ * wheel or a pinch zooms (owner, 2026-12-02: "turn the 3D as I like and zoom").
+ */
+function HarbourCameraRig({ exercise, runRef, mode, orbitRef, draggingRef }: {
   exercise: ManoeuvreExercise; runRef: MutableRefObject<RunState>; mode: HarbourCameraMode;
-  orbitRef: MutableRefObject<{ azimuth: number; zoom: number }>;
+  orbitRef: MutableRefObject<Orbit>; draggingRef: MutableRefObject<boolean>;
 }) {
   const yaw = useRef<number | null>(null);
   const smooth = useRef<{ p: THREE.Vector3; t: THREE.Vector3 } | null>(null);
@@ -554,13 +600,16 @@ function HarbourCameraRig({ exercise, runRef, mode, orbitRef }: {
     const bearing = chaseBearing(exercise, run) ?? (exercise.target.type === "turn" ? run.pose.heading : yaw.current ?? run.pose.heading);
     yaw.current = yaw.current === null ? bearing : easeAngle(yaw.current, bearing, 1 - Math.exp(-dt * 1.6));
     const focus = focusPoint(exercise, run);
-    const pose = mode === "chase" ? chaseCamera(run, yaw.current, orbitRef.current.zoom, Math.hypot(focus[0] - run.pose.x, focus[1] - run.pose.y))
-      : harbourCamera(exercise, run, size.width / Math.max(1, size.height), fov, orbitRef.current.azimuth, orbitRef.current.zoom);
+    const orbit = orbitRef.current;
+    const pose = mode === "chase"
+      ? chaseCamera(run, yaw.current, orbit.zoom, Math.hypot(focus[0] - run.pose.x, focus[1] - run.pose.y), orbit.azimuth, orbit.elevation ?? CHASE_ELEVATION)
+      : harbourCamera(exercise, run, size.width / Math.max(1, size.height), fov, orbit.azimuth, orbit.zoom, orbit.elevation ?? HARBOUR_ELEVATION);
     goalP.set(...pose.position);
     goalT.set(...pose.target);
     if (!smooth.current) smooth.current = { p: goalP.clone(), t: goalT.clone() };
     // The view eases towards its framing so it does not jump (as the plan did).
-    const k = 1 - Math.exp(-dt * (mode === "chase" ? 4 : 2.5));
+    // Under the learner's finger the view follows at once; on its own it eases.
+    const k = 1 - Math.exp(-dt * (draggingRef.current ? 14 : mode === "chase" ? 4 : 2.5));
     smooth.current.p.lerp(goalP, k);
     smooth.current.t.lerp(goalT, k);
     camera.position.copy(smooth.current.p);
@@ -627,10 +676,14 @@ function Ready() {
  * The harbour in 3D. `runRef`, `inputRef` and `predictionRef` are the Play
  * loop's refs; the view only reads them. `plan` shows the hint's suggested track.
  */
-export default memo(function Harbour3D({ exercise, runRef, inputRef, predictionRef, plan, mode, labels, windText, onFail, lite = false }: {
+export default memo(function Harbour3D({ exercise, runRef, inputRef, predictionRef, plan, mode, labels, windText, onFail, lite = false, viewKey = 0, onViewChange }: {
   exercise: ManoeuvreExercise;
   /** The latest prediction line, or null when it is switched off. */
   predictionRef: MutableRefObject<Prediction | null>;
+  /** A new value puts the view back where the camera stands by default. */
+  viewKey?: number;
+  /** Told once when the learner first turns or zooms the view after a reset (to offer "reset view"). */
+  onViewChange?: () => void;
   /** No GPU (WebGL drawn in software): no shadows, a coarser sea, no wake, one pixel per CSS pixel. */
   lite?: boolean;
   runRef: MutableRefObject<RunState>;
@@ -646,22 +699,29 @@ export default memo(function Harbour3D({ exercise, runRef, inputRef, predictionR
   const swell = swellOf(exercise);
   const stateRef = useRef<YachtState>({ ...NEUTRAL_YACHT });
   const still = useRef<YachtState>({ ...NEUTRAL_YACHT });
-  const orbitRef = useRef({ azimuth: 0, zoom: 1 });
+  const orbitRef = useRef<Orbit>({ ...FREE_ORBIT });
+  const draggingRef = useRef(false);
+  const turned = useRef(false);
+  const changeRef = useRef(onViewChange);
+  useEffect(() => { changeRef.current = onViewChange; }, [onViewChange]);
+  const moved = () => { if (!turned.current) { turned.current = true; changeRef.current?.(); } };
   const compassRef = useRef<HTMLDivElement | null>(null);
   const venue = useMemo(() => VENUES.find((v) => v.id === (exercise.track === "sail" ? "split" : "gocek")) ?? VENUES[0], [exercise.track]);
   const centre = toScene(harbourCentre(exercise));
   // The yachts our hull can reach come first, then the marina scenery round them.
   const boats = useMemo(() => [...exercise.obstacles, ...(exercise.scenery ?? [])].flatMap((o) => o.boat ? [o.boat] : []), [exercise]);
   const reachable = useMemo(() => exercise.obstacles.filter((o) => o.boat).length, [exercise]);
-  useEffect(() => { orbitRef.current = { azimuth: 0, zoom: 1 }; }, [mode, exercise]);
+  useEffect(() => { orbitRef.current = { ...FREE_ORBIT }; turned.current = false; }, [mode, exercise, viewKey]);
 
-  // Drag turns the overview round its framed point; the wheel and a pinch zoom (both modes).
-  const drag = useRef<{ x: number; pointers: Map<number, { x: number; y: number }>; pinch: number | null }>({ x: 0, pointers: new Map(), pinch: null });
+  // One finger or the mouse turns and tilts the view; two fingers or the wheel zoom (both modes).
+  const drag = useRef<{ x: number; y: number; pointers: Map<number, { x: number; y: number }>; pinch: number | null }>({ x: 0, y: 0, pointers: new Map(), pinch: null });
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture?.(e.pointerId);
     drag.current.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     drag.current.x = e.clientX;
+    drag.current.y = e.clientY;
     drag.current.pinch = null;
+    draggingRef.current = true;
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
@@ -670,21 +730,34 @@ export default memo(function Harbour3D({ exercise, runRef, inputRef, predictionR
     if (d.pointers.size >= 2) {
       const [p, q] = [...d.pointers.values()];
       const span = Math.hypot(p.x - q.x, p.y - q.y);
-      if (d.pinch) orbitRef.current.zoom = Math.max(0.45, Math.min(2.2, orbitRef.current.zoom * d.pinch / Math.max(1, span)));
+      if (d.pinch) { orbitRef.current = { ...orbitRef.current, zoom: clampZoom(orbitRef.current.zoom * d.pinch / Math.max(1, span)) }; moved(); }
       d.pinch = span;
       return;
     }
-    if (mode === "harbour") orbitRef.current.azimuth += (e.clientX - d.x) * 0.35;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
     d.x = e.clientX;
+    d.y = e.clientY;
+    if (!dx && !dy) return;
+    orbitRef.current = dragOrbit(orbitRef.current, dx, dy, mode === "chase" ? CHASE_ELEVATION : HARBOUR_ELEVATION);
+    moved();
   };
-  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => { drag.current.pointers.delete(e.pointerId); drag.current.pinch = null; };
+  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    d.pointers.delete(e.pointerId);
+    d.pinch = null;
+    // The finger that stays down carries on turning from where it is now.
+    const rest = [...d.pointers.values()][0];
+    if (rest) { d.x = rest.x; d.y = rest.y; }
+    draggingRef.current = d.pointers.size > 0;
+  };
   const wrap = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      orbitRef.current.zoom = Math.max(0.45, Math.min(2.2, orbitRef.current.zoom * Math.exp(e.deltaY * 0.0012)));
+      orbitRef.current = { ...orbitRef.current, zoom: clampZoom(orbitRef.current.zoom * Math.exp(e.deltaY * 0.0012)) };
+      moved();
     };
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
@@ -735,7 +808,7 @@ export default memo(function Harbour3D({ exercise, runRef, inputRef, predictionR
             <OurYacht exercise={exercise} runRef={runRef} inputRef={inputRef} stateRef={stateRef} swell={swell} lite={lite} />
             <Ready />
           </Suspense>
-          <HarbourCameraRig exercise={exercise} runRef={runRef} mode={mode} orbitRef={orbitRef} />
+          <HarbourCameraRig exercise={exercise} runRef={runRef} mode={mode} orbitRef={orbitRef} draggingRef={draggingRef} />
           <WindCompass exercise={exercise} runRef={runRef} elRef={compassRef} format={windText} />
         </Canvas>
         <div ref={compassRef} aria-hidden="true" className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-full px-3 py-1.5"

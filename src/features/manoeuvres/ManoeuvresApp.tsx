@@ -5,7 +5,8 @@ import dynamic from "next/dynamic";
 import { useI18n } from "@/lib/i18n";
 import { isAppShell } from "@/lib/theme";
 import { MANOEUVRES, MANOEUVRE_TRACKS, manoeuvreById, type ManoeuvreExercise } from "@/data/manoeuvres";
-import { castOff, contactsOf, createRun, scoreRun, stepRun, stepSeconds, targetDistance, windAt, type RunInput, type RunResult, type RunState } from "./runner";
+import { castOff, contactsOf, createRun, scoreRun, sheetEases, stepRun, stepSeconds, targetDistance, windAt, type RunInput, type RunResult, type RunState } from "./runner";
+import { ControlSettingsSheet, GearButton, WheelDeck, useControlLabels, useControlPrefs, type HelmTarget, type SheetTarget } from "@/features/trainer-controls";
 import { isUnlocked, nextExercise, readProgress, readView, recordStars, writeView, type Stars } from "./progress";
 import { continuePrediction, PREDICT_SECONDS, startPrediction, type Prediction, type PredictionJob } from "./predict";
 import { drawScene, frameCamera, type Camera, type Palette } from "./scene";
@@ -53,6 +54,13 @@ const PREDICT_BUDGET_LITE_MS = 0.8;
 // and the first client render match (no hydration mismatch).
 const noSubscribe = () => () => {};
 const useHydrated = () => useSyncExternalStore(noSubscribe, () => true, () => false);
+
+/** A labelled range slider of the slider mode: rudder angle or a sheet's ease. */
+function Range(props: { label: string; value: number; min: number; max: number; text: string; onChange: (v: number) => void; testId: string }) {
+  const { label, value, min, max, text, onChange, testId } = props;
+  return <label className={styles.range}><span>{label}<output>{text}</output></span>
+    <input type="range" aria-label={label} min={min} max={max} step="1" value={value} data-testid={testId} onChange={e => onChange(Number(e.target.value))} /></label>;
+}
 
 export default function ManoeuvresApp({ initialSearch }: { initialSearch?: string }) {
   const { tl } = useI18n();
@@ -126,6 +134,7 @@ function criteriaLines(exercise: ManoeuvreExercise, tl: (t: typeof copy.title) =
   if (g.type === "turn") out.push(fill(tl(copy.criteria.turn), { deg: g.headingTol, v: g.maxSpeedKn, hold: g.hold }));
   if (g.type === "gates") out.push(tl(copy.criteria.gates));
   if (g.type === "station") out.push(fill(tl(copy.criteria.station), { s: g.seconds, r: g.radius }));
+  if (g.type === "course") out.push(tl(copy.criteria.course));
   out.push(fill(tl(exercise.track === "sail" ? copy.criteria.starsSail : copy.criteria.stars), { limit: c.timeLimit, par: c.parTime, gentle: c.gentleKn }));
   return out;
 }
@@ -164,12 +173,24 @@ function readPalette(): Palette {
   };
 }
 
-interface Hud { ahead: number | null; speedKn: number; astern: boolean; throttle: number; distance: { value: number; unit: "m" | "deg" }; t: number; touches: number; wind: number; gate: number; station: number; hasLine: boolean; rudder: number; status: RunState["status"]; x: number; y: number; heading: number }
+/** The HUD's goal cell title: the gate, the mark and its side on a course, the circle, or plain "to target". */
+function targetLabel(exercise: ManoeuvreExercise, hud: Hud, tl: (t: typeof copy.title) => string): string {
+  const g = exercise.target;
+  if (g.type === "gates") return tl(copy.hud.gate);
+  if (g.type === "station") return tl(copy.hud.inCircle);
+  if (g.type === "course") {
+    const leg = g.legs[Math.min(hud.leg, g.legs.length - 1)];
+    return tl(leg.kind === "gate" ? copy.hud.gate : leg.side === "port" ? copy.hud.markPort : copy.hud.markStarboard);
+  }
+  return tl(copy.hud.target);
+}
+
+interface Hud { ahead: number | null; eases: { main: number; jib: number } | null; speedKn: number; astern: boolean; throttle: number; distance: { value: number; unit: "m" | "deg" }; t: number; touches: number; wind: number; gate: number; station: number; leg: number; hasLine: boolean; rudder: number; status: RunState["status"]; x: number; y: number; heading: number }
 const hudOf = (exercise: ManoeuvreExercise, run: RunState, input: RunInput, ahead: Prediction | null = null): Hud => ({
-  ahead: ahead?.seconds ?? null, speedKn: run.speedKn, throttle: input.throttle,
+  ahead: ahead?.seconds ?? null, eases: sheetEases(run), speedKn: run.speedKn, throttle: input.throttle,
   // "Astern" only for real sternway, not for a boat drifting sideways.
   astern: !!run.harbour && run.harbour.u < -0.05 && Math.abs(run.harbour.u) >= Math.abs(run.harbour.v), distance: targetDistance(exercise, run), t: run.t, touches: contactsOf(run).length,
-  wind: windAt(exercise, run.t).speed, gate: run.progress.gate, station: run.progress.station, hasLine: (run.harbour?.lines.length ?? 0) > 0,
+  wind: windAt(exercise, run.t).speed, gate: run.progress.gate, station: run.progress.station, leg: run.progress.leg, hasLine: (run.harbour?.lines.length ?? 0) > 0,
   rudder: input.helm, status: run.status, x: run.pose.x, y: run.pose.y, heading: run.pose.heading,
 });
 
@@ -193,7 +214,15 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
   // The first HUD shows a fresh attempt, the same state the loop starts from.
   const [hud, setHud] = useState<Hud>(() => hudOf(exercise, createRun(exercise), INITIAL_INPUT));
   const [throttle, setThrottle] = useState(0);
-  const [sheets, setSheets] = useState<"trim" | "ease">("trim");
+  const [sheets, setSheets] = useState<RunInput["sheets"]>("trim");
+  // The trainer's controls (owner, 2026-12-02): the same wheels or sliders, settings and gear.
+  const { prefs: controlPrefs, update: updateControls } = useControlPrefs();
+  const controlLabels = useControlLabels();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [viewKey, setViewKey] = useState(0);
+  const [viewTurned, setViewTurned] = useState(false);
+  const [manualEases, setManualEases] = useState<{ main: number; jib: number } | null>(null);
+  const onViewChange = useCallback(() => setViewTurned(true), []);
   const [hint, setHint] = useState(false);
   const hintRef = useRef(false);
   const [result, setResult] = useState<{ score: RunResult; saved: boolean; stars: Stars } | null>(null);
@@ -213,9 +242,19 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
 
   // A new attempt starts with the lever in neutral, sheets trimmed and no result;
   // the loop effect below restarts the run itself when `attempt` changes.
-  const restart = () => { setThrottle(0); setSheets("trim"); setResult(null); setAttempt(a => a + 1); };
+  const restart = () => { setThrottle(0); setSheets("trim"); setManualEases(null); setResult(null); setAttempt(a => a + 1); };
+  const setHelm = useCallback((value: number) => { inputRef.current = { ...inputRef.current, helm: Math.max(-1, Math.min(1, value)) }; }, []);
+  // A sheet touched on the wheels or sliders takes the sails out of auto trim, from where they stand now.
+  const setSheetEase = useCallback((which: "main" | "jib", value: number) => {
+    const cur = inputRef.current, now = sheetEases(runRef.current) ?? { main: 0.45, jib: 0.5 };
+    const manual = cur.sheets === "manual" ? { main: cur.mainEase ?? now.main, jib: cur.jibEase ?? now.jib } : now;
+    const next = { ...manual, [which]: Math.max(0, Math.min(1, value)) };
+    inputRef.current = { ...cur, sheets: "manual", mainEase: next.main, jibEase: next.jib };
+    setSheets("manual");
+    setManualEases(next);
+  }, []);
   const setLever = useCallback((value: number) => { inputRef.current = { ...inputRef.current, throttle: value }; setThrottle(value); }, []);
-  const setSheet = useCallback((value: "trim" | "ease") => { inputRef.current = { ...inputRef.current, sheets: value }; setSheets(value); }, []);
+  const setSheet = useCallback((value: "trim" | "ease") => { inputRef.current = { ...inputRef.current, sheets: value }; setSheets(value); setManualEases(null); }, []);
   const showPrediction = (on: boolean) => {
     predictionOnRef.current = on;
     if (!on) predictionRef.current = null;
@@ -226,7 +265,7 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
   // Simulation loop: fixed physics steps on real time, drawing every frame.
   useEffect(() => {
     runRef.current = createRun(exercise);
-    inputRef.current = { helm: 0, throttle: 0, sheets: "trim" };
+    inputRef.current = { ...INITIAL_INPUT };
     cameraRef.current = null;
     predictionRef.current = null;
     let job: PredictionJob | null = null;
@@ -319,6 +358,13 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
   };
 
   const rudderDeg = Math.round(hud.rudder * 35);
+  const rudderSide = rudderDeg ? ` ${tl(rudderDeg < 0 ? copy.steer.left : copy.steer.right)}` : "";
+  const helmTarget: HelmTarget = {
+    mapping: "rudder", value: `${Math.abs(rudderDeg)}°`, unit: rudderDeg ? tl(rudderDeg < 0 ? copy.steer.left : copy.steer.right) : controlLabels.rudderShort,
+    ariaNow: rudderDeg, ariaMin: -35, ariaMax: 35, rudder: hud.rudder, setRudder: setHelm,
+  };
+  const eases = sheets === "manual" && manualEases ? manualEases : hud.eases;
+  const sheetTarget = (which: "main" | "jib"): SheetTarget => ({ ease: eases?.[which] ?? 0, setEase: (v) => setSheetEase(which, v) });
   const next = nextExercise(MANOEUVRES, exercise.id);
   const nextOpen = next && result && isUnlocked(MANOEUVRES, result.stars, next.id);
   const throttleName = tl(copy.throttle.find(d => d.value === throttle)?.label ?? copy.throttle[2].label);
@@ -337,57 +383,85 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
           ? <canvas ref={canvasRef} className={styles.canvas} role="img" aria-label={tl(copy.sceneLabel)} />
           : <div className={styles.canvas} role="img" aria-label={tl(copy.scene3dLabel)} data-testid="scene-3d" data-lite={gl.software ? "1" : "0"}>
             <Harbour3D exercise={exercise} runRef={runRef} inputRef={inputRef} predictionRef={predictionRef} plan={hint && !result} mode={cameraMode} lite={gl.software}
-              windText={windText} labels={labels3d} onFail={fallBack} />
+              windText={windText} labels={labels3d} onFail={fallBack} viewKey={viewKey} onViewChange={onViewChange} />
           </div>}
       </div>
       <div className={styles.side}>
         <dl className={styles.hud}>
           <div><dt>{tl(copy.hud.speed)}</dt><dd data-testid="hud-speed">{knotsText(lang, Math.abs(hud.speedKn))}{hud.astern ? ` ${tl(copy.hud.astern)}` : ""}</dd></div>
-          <div><dt>{sail ? tl(copy.hud.sheets) : tl(copy.hud.throttle)}</dt><dd>{sail ? tl(sheets === "trim" ? copy.sheets.trim : copy.sheets.ease) : throttleName}</dd></div>
+          <div><dt>{sail ? tl(copy.hud.sheets) : tl(copy.hud.throttle)}</dt><dd>{sail ? tl(sheets === "trim" ? copy.controls.autoTrim : sheets === "ease" ? copy.sheets.ease : copy.controls.manual) : throttleName}</dd></div>
           <div><dt>{tl(copy.hud.wind)}</dt><dd>{knotsText(lang, hud.wind)}</dd></div>
-          <div><dt>{exercise.target.type === "gates" ? tl(copy.hud.gate) : exercise.target.type === "station" ? tl(copy.hud.inCircle) : tl(copy.hud.target)}</dt>
+          <div><dt>{targetLabel(exercise, hud, tl)}</dt>
             <dd data-testid="hud-target">{exercise.target.type === "gates" ? `${Math.min(hud.gate + 1, exercise.target.gates.length)}/${exercise.target.gates.length}, ${distance}`
-              : exercise.target.type === "station" ? `${Math.floor(hud.station)}/${exercise.target.seconds} s` : distance}</dd></div>
+              : exercise.target.type === "course" ? `${Math.min(hud.leg + 1, exercise.target.legs.length)}/${exercise.target.legs.length}, ${distance}`
+                : exercise.target.type === "station" ? `${Math.floor(hud.station)}/${exercise.target.seconds} s` : distance}</dd></div>
           <div><dt>{tl(copy.hud.time)}</dt><dd>{clock(hud.t)} / {clock(exercise.criteria.timeLimit)}</dd></div>
           <div><dt>{tl(copy.hud.touches)}</dt><dd>{hud.touches}</dd></div>
         </dl>
 
         {result ? <ResultPanel exercise={exercise} result={result.score} saved={result.saved} tl={tl}
           onRetry={restart} onNext={nextOpen ? () => onNext(next!.id) : undefined} onBack={onBack} />
-          : <div className={styles.dock}>
-            {/* One helm: hold an arrow to turn the wheel; the rudder angle sits under them and a tap
-                on it puts the rudder amidships. A separate bar, arrows and a "midships" button read as
-                three ways to steer (audit 2026-11-28, finding 11). */}
-            <div className={styles.steer}>
-              <div className={styles.steerRow}>
-                <button type="button" className={`${styles.control} ${styles.port}`} aria-label={tl(copy.steer.port)} data-testid="helm-port" {...holdSteer(-1)}>◀</button>
-                <button type="button" className={`${styles.control} ${styles.helm}`} onClick={() => { inputRef.current = { ...inputRef.current, helm: 0 }; }} data-testid="helm-centre"
-                  aria-label={`${tl(copy.steer.rudder)} ${Math.abs(rudderDeg)}°${rudderDeg ? ` ${tl(rudderDeg < 0 ? copy.steer.left : copy.steer.right)}` : ""}. ${tl(copy.steer.centre)}`}>
-                  <span className={styles.helmAngle}>{Math.abs(rudderDeg)}°{rudderDeg ? ` ${tl(rudderDeg < 0 ? copy.steer.left : copy.steer.right)}` : ""}</span>
-                  <span className={styles.rudderBar} aria-hidden="true"><span style={{ left: `${50 + hud.rudder * 50}%` }} /></span>
-                  <span className={styles.helmTap}>{tl(copy.steer.centre)}</span>
-                </button>
-                <button type="button" className={`${styles.control} ${styles.starboard}`} aria-label={tl(copy.steer.starboard)} data-testid="helm-starboard" {...holdSteer(1)}>▶</button>
+          : <div className={styles.controls} data-testid="controls" data-mode={controlPrefs.mode}>
+            {/* The trainer's controls (owner, 2026-12-02: "the rudder settings and the whole control
+                machine of the regular trainer, not only arrows"): the helm wheel, under sail the two
+                sheet wheels, or sliders; the gear opens the same control settings. */}
+            <div className={styles.controlsHead}>
+              <div className={styles.modeSwitch} role="radiogroup" aria-label={controlLabels.mode}>
+                {(["wheels", "sliders"] as const).map(m => <button key={m} type="button" role="radio" aria-checked={controlPrefs.mode === m} data-testid={`mode-${m}`}
+                  className={controlPrefs.mode === m ? styles.active : undefined} onClick={() => updateControls({ mode: m })}>{m === "wheels" ? controlLabels.wheels : controlLabels.sliders}</button>)}
               </div>
-              {hud.hasLine && <button type="button" className={styles.control} data-testid="cast-off" onClick={() => { runRef.current = castOff(runRef.current, exercise.lines![0].id); }}>{tl(copy.castOff)}</button>}
+              <GearButton label={controlLabels.openSettings} onClick={() => setSettingsOpen(o => !o)} className={styles.gear} />
             </div>
-            {sail
-              ? <div className={styles.lever} role="radiogroup" aria-label={tl(copy.hud.sheets)}>
-                <p className={styles.readout}>{tl(copy.sheets.auto)}</p>
-                {(["trim", "ease"] as const).map(v => <button key={v} type="button" role="radio" aria-checked={sheets === v} className={`${styles.detent} ${sheets === v ? styles.active : ""}`}
-                  onClick={() => setSheet(v)}>{tl(v === "trim" ? copy.sheets.trim : copy.sheets.ease)}</button>)}
-              </div>
-              : <div className={styles.lever} role="radiogroup" aria-label={tl(copy.hud.throttle)} onPointerDown={leverPick} onPointerMove={leverPick}>
-                {copy.throttle.map(d => <button key={d.value} type="button" role="radio" aria-checked={throttle === d.value} data-testid={`throttle-${d.value}`}
-                  className={`${styles.detent} ${throttle === d.value ? styles.active : ""} ${d.value === 0 ? styles.neutral : ""}`} onClick={() => setLever(d.value)}>{tl(d.label)}</button>)}
-              </div>}
+            {settingsOpen
+              ? <ControlSettingsSheet surface="boat" prefs={controlPrefs} update={updateControls} labels={controlLabels} hasSheets={sail} rudderAvailable={false} rudderOnly
+                favorites={[]} defaultFavorites={[]} onClose={() => setSettingsOpen(false)} />
+              : <>
+                <div className={`${styles.dock} ${sail ? styles.dockSail : ""}`}>
+                  {controlPrefs.mode === "wheels"
+                    ? <div className={sail ? styles.deckSail : styles.deckEngine}>
+                      <WheelDeck layout={sail ? "bottom" : "column"} helm={helmTarget} main={sail ? sheetTarget("main") : null} jib={sail ? sheetTarget("jib") : null}
+                        prefs={controlPrefs} labels={controlLabels} hideHint sheetKeysEnabled={false} />
+                    </div>
+                    : <div className={styles.steer}>
+                      {/* One helm: hold an arrow to turn the wheel; the rudder angle sits under them and a tap
+                          on it puts the rudder amidships (audit 2026-11-28, finding 11). */}
+                      <div className={styles.steerRow}>
+                        <button type="button" className={`${styles.control} ${styles.port}`} aria-label={tl(copy.steer.port)} data-testid="helm-port" {...holdSteer(-1)}>◀</button>
+                        <button type="button" className={`${styles.control} ${styles.helm}`} onClick={() => setHelm(0)} data-testid="helm-centre"
+                          aria-label={`${tl(copy.steer.rudder)} ${Math.abs(rudderDeg)}°${rudderSide}. ${tl(copy.steer.centre)}`}>
+                          <span className={styles.helmAngle}>{Math.abs(rudderDeg)}°{rudderSide}</span>
+                          <span className={styles.rudderBar} aria-hidden="true"><span style={{ left: `${50 + hud.rudder * 50}%` }} /></span>
+                          <span className={styles.helmTap}>{tl(copy.steer.centre)}</span>
+                        </button>
+                        <button type="button" className={`${styles.control} ${styles.starboard}`} aria-label={tl(copy.steer.starboard)} data-testid="helm-starboard" {...holdSteer(1)}>▶</button>
+                      </div>
+                      <Range label={controlLabels.rudder} value={rudderDeg} min={-35} max={35} text={`${Math.abs(rudderDeg)}°${rudderSide}`} onChange={v => setHelm(v / 35)} testId="rudder-slider" />
+                      {sail && eases && <>
+                        <Range label={controlLabels.mainsheet} value={Math.round(eases.main * 100)} min={0} max={100} text={`${Math.round(eases.main * 100)}%`} onChange={v => setSheetEase("main", v / 100)} testId="main-slider" />
+                        <Range label={controlLabels.jibsheet} value={Math.round(eases.jib * 100)} min={0} max={100} text={`${Math.round(eases.jib * 100)}%`} onChange={v => setSheetEase("jib", v / 100)} testId="jib-slider" />
+                      </>}
+                    </div>}
+                  {!sail && <div className={styles.lever} role="radiogroup" aria-label={tl(copy.hud.throttle)} onPointerDown={leverPick} onPointerMove={leverPick}>
+                    {copy.throttle.map(d => <button key={d.value} type="button" role="radio" aria-checked={throttle === d.value} data-testid={`throttle-${d.value}`}
+                      className={`${styles.detent} ${throttle === d.value ? styles.active : ""} ${d.value === 0 ? styles.neutral : ""}`} onClick={() => setLever(d.value)}>{tl(d.label)}</button>)}
+                  </div>}
+                </div>
+                {sail && <div className={styles.trimRow} role="radiogroup" aria-label={tl(copy.hud.sheets)}>
+                  {(["trim", "ease"] as const).map(v => <button key={v} type="button" role="radio" aria-checked={sheets === v} data-testid={`sheets-${v}`}
+                    className={`${styles.detent} ${sheets === v ? styles.active : ""}`} onClick={() => setSheet(v)}>{tl(v === "trim" ? copy.controls.autoTrim : copy.controls.easeAll)}</button>)}
+                </div>}
+                {sail && <p className={styles.readout}>{tl(copy.controls.autoTrimNote)}</p>}
+                {hud.hasLine && <button type="button" className={styles.control} data-testid="cast-off" onClick={() => { runRef.current = castOff(runRef.current, exercise.lines![0].id); }}>{tl(copy.castOff)}</button>}
+              </>}
           </div>}
 
         {!result && <div className={styles.toolRow}>
           <button type="button" className={styles.secondary} aria-expanded={hint} onClick={() => setHint(h => !h)}>{tl(hint ? copy.hintHide : copy.hintShow)}</button>
           <button type="button" className={styles.secondary} onClick={restart}>{tl(copy.restart)}</button>
-          {!plan2d && <button type="button" className={styles.secondary} data-testid="camera" onClick={() => setCameraMode(m => m === "harbour" ? "chase" : "harbour")}>
+          {!plan2d && <button type="button" className={styles.secondary} data-testid="camera" onClick={() => { setCameraMode(m => m === "harbour" ? "chase" : "harbour"); setViewTurned(false); }}>
             {tl(cameraMode === "harbour" ? copy.camera.toChase : copy.camera.toHarbour)}</button>}
+          {!plan2d && viewTurned && <button type="button" className={styles.secondary} data-testid="view-reset" onClick={() => { setViewKey(k => k + 1); setViewTurned(false); }}>
+            {tl(copy.camera.reset)}</button>}
           <label className={`${styles.secondary} ${styles.toggle}`}>
             <input type="checkbox" checked={prediction} onChange={e => showPrediction(e.target.checked)} data-testid="prediction" />
             {tl(copy.prediction.label)}
