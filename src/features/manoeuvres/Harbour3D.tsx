@@ -15,7 +15,7 @@ import { geometryLayout, mergeStaticGeometries } from "@/features/race-3d/rival-
 import { Buoy, GUIDANCE_COLOR, Loading, MARK_COLOR, NameTag, SKY, SUN, SkyDome } from "@/features/race-3d/Race3DView";
 import { NEUTRAL_YACHT, type YachtState } from "@/features/simulator-3d/types";
 import { VENUES } from "@/data/venues/venues";
-import { hullWorld, toWorld, type Vec2 } from "@/lib/harbour-physics";
+import { hullWorld, OUR_YACHT, toWorld, type Pose, type Vec2 } from "@/lib/harbour-physics";
 import type { ManoeuvreExercise, SceneObstacle } from "@/data/manoeuvres";
 import type { RunInput, RunState } from "./runner";
 import { windAt } from "./runner";
@@ -46,6 +46,7 @@ const TARGET_COLOR = "#44ff88";
 const PLAN_COLOR = "#dfe8ee";
 const LINE_COLOR = "#ffce4d";
 const AHEAD_COLOR = "#ffffff";
+const GHOST_COLOR = "#d8ecff";
 const HIT_COLOR = "#ff4d4d";
 /** Instances the prediction line keeps ready: its 49 points, and the dashes round the hull at its end. */
 const AHEAD_SEGMENTS = 64;
@@ -572,6 +573,38 @@ function PredictionTrack({ predictionRef, swell }: { predictionRef: MutableRefOb
   </group>;
 }
 
+/**
+ * The ghost of the best attempt: a see-through hull, deck high, where that
+ * attempt was at this moment. Reads the Play loop's ghost pose (null: hidden).
+ */
+function GhostHull({ ghostRef, swell }: { ghostRef: MutableRefObject<Pose | null>; swell: number }) {
+  const group = useRef<THREE.Group>(null);
+  const geometry = useMemo(() => {
+    // Hull outline [forward, starboard] as a shape seen from above: x starboard, y forward, then stood up.
+    const shape = new THREE.Shape(OUR_YACHT.hull.map(([f, st]) => new THREE.Vector2(st, f)));
+    const g = new THREE.ExtrudeGeometry(shape, { depth: 1.3, bevelEnabled: false });
+    g.rotateX(-Math.PI / 2);
+    return g;
+  }, []);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  useFrame(({ clock }) => {
+    const g = group.current, pose = ghostRef.current;
+    if (!g) return;
+    g.visible = Boolean(pose);
+    if (!pose) return;
+    const p = toScene([pose.x, pose.y]);
+    g.position.set(p.x, sampleWave(p.x, p.z, clock.elapsedTime, swell).y - 0.1, p.z);
+    g.rotation.set(0, -pose.heading * DEG, 0);
+  });
+  return (
+    <group ref={group} visible={false} name="ghost">
+      <mesh geometry={geometry} renderOrder={5}>
+        <meshBasicMaterial color={GHOST_COLOR} transparent opacity={0.3} depthWrite={false} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
 /** The suggested track of the hint, dotted on the water. */
 function PlanTrack({ exercise, swell }: { exercise: ManoeuvreExercise; swell: number }) {
   return <DashedPath points={exercise.plan} closed={false} color={PLAN_COLOR} swell={swell} opacity={0.6} width={0.3} dash={0.5} gap={1.6} />;
@@ -673,13 +706,15 @@ function Ready() {
 }
 
 /**
- * The harbour in 3D. `runRef`, `inputRef` and `predictionRef` are the Play
- * loop's refs; the view only reads them. `plan` shows the hint's suggested track.
+ * The harbour in 3D. `runRef`, `inputRef`, `predictionRef` and `ghostRef` are
+ * the Play loop's refs; the view only reads them. `plan` shows the hint's suggested track.
  */
-export default memo(function Harbour3D({ exercise, runRef, inputRef, predictionRef, plan, mode, labels, windText, onFail, lite = false, viewKey = 0, onViewChange }: {
+export default memo(function Harbour3D({ exercise, runRef, inputRef, predictionRef, ghostRef, plan, mode, labels, windText, onFail, lite = false, viewKey = 0, onViewChange }: {
   exercise: ManoeuvreExercise;
   /** The latest prediction line, or null when it is switched off. */
   predictionRef: MutableRefObject<Prediction | null>;
+  /** Where the ghost of the best attempt is now, or null when there is none or it is switched off. */
+  ghostRef: MutableRefObject<Pose | null>;
   /** A new value puts the view back where the camera stands by default. */
   viewKey?: number;
   /** Told once when the learner first turns or zooms the view after a reset (to offer "reset view"). */
@@ -802,6 +837,7 @@ export default memo(function Harbour3D({ exercise, runRef, inputRef, predictionR
           <GoalMarks exercise={exercise} runRef={runRef} swell={swell} />
           {plan && <PlanTrack exercise={exercise} swell={swell} />}
           <PredictionTrack predictionRef={predictionRef} swell={swell} />
+          <GhostHull ghostRef={ghostRef} swell={swell} />
           <MooringLines runRef={runRef} />
           <Suspense fallback={<Loading label={labels.loading} />}>
             <MooredFleet boats={boats} scenery={reachable} runRef={runRef} cap={lite ? LITE_MOORED : Infinity} />

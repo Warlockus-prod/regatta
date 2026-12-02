@@ -34,8 +34,10 @@ export function readProgress(storage: StorageLike | null, knownIds: readonly str
 export interface ViewPrefs {
   /** The prediction line (predict.ts): on unless switched off. */
   prediction: boolean;
+  /** The ghost of the best attempt (replay.ts): on unless switched off. */
+  ghost: boolean;
 }
-export const DEFAULT_VIEW: ViewPrefs = { prediction: true };
+export const DEFAULT_VIEW: ViewPrefs = { prediction: true, ghost: true };
 
 function storedRow(storage: StorageLike | null): Record<string, unknown> | null {
   try {
@@ -45,8 +47,10 @@ function storedRow(storage: StorageLike | null): Record<string, unknown> | null 
 }
 
 const viewOf = (row: Record<string, unknown> | null): ViewPrefs | null => {
-  const view = row?.view as { prediction?: unknown } | undefined;
-  return view && typeof view === "object" && typeof view.prediction === "boolean" ? { prediction: view.prediction } : null;
+  const view = row?.view as Partial<Record<keyof ViewPrefs, unknown>> | undefined;
+  if (!view || typeof view !== "object") return null;
+  const pick = (key: keyof ViewPrefs) => typeof view[key] === "boolean" ? view[key] as boolean : DEFAULT_VIEW[key];
+  return { prediction: pick("prediction"), ghost: pick("ghost") };
 };
 
 export function readView(storage: StorageLike | null): ViewPrefs {
@@ -58,7 +62,7 @@ export function writeView(storage: StorageLike | null, view: ViewPrefs): boolean
   const row = storedRow(storage);
   const stars = row?.stars && typeof row.stars === "object" && !Array.isArray(row.stars) ? row.stars : {};
   try {
-    storage?.setItem(MANOEUVRES_STORAGE_KEY, JSON.stringify({ version: 1, stars, view: { prediction: view.prediction } }));
+    storage?.setItem(MANOEUVRES_STORAGE_KEY, JSON.stringify({ version: 1, stars, view: { prediction: view.prediction, ghost: view.ghost } }));
     return true;
   } catch {
     return false;

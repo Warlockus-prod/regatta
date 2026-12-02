@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 // ============================================================================
 // Manoeuvres (/manoeuvres) and the radio phonetic drill (/radio/alfabet).
 // Contract: a fresh device sees the exercise list with only the first exercise
-// of each track open; the briefing starts a live attempt; a throttle detent
+// of each track open (and no ghost until a best attempt exists); the briefing starts a live attempt; a throttle detent
 // moves the boat (HUD speed and the scene's speed rise from zero); the trainer's
 // controls open on the helm wheel, and in slider mode holding the helm button or
 // the rudder slider turns the rudder; the 3D harbour switches camera, turns under
@@ -102,6 +102,9 @@ test('Manoeuvres: the prediction line is on by default and stays off once switch
   const scene = page.getByTestId('scene');
   const toggle = page.getByTestId('prediction');
   await expect(toggle).toBeChecked();
+  // A fresh device has no best attempt yet, so no ghost switch.
+  await expect(page.getByTestId('ghost')).toHaveCount(0);
+  await expect(scene).toHaveAttribute('data-ghost', 'off');
   await expect(scene).toHaveAttribute('data-prediction', 'on');
   await expect.poll(async () => Number(await scene.getAttribute('data-ahead')), { timeout: 15_000 }).toBeGreaterThan(1);
 
@@ -114,6 +117,33 @@ test('Manoeuvres: the prediction line is on by default and stays off once switch
   await page.getByTestId('start').click();
   await expect(page.getByTestId('prediction')).not.toBeChecked();
   await expect(page.getByTestId('scene')).toHaveAttribute('data-prediction', 'off');
+  expect(errors).toEqual([]);
+});
+
+// The ghost of the best attempt (owner decision 2026-12-01): a stored best
+// attempt sails along, its switch turns it off and the choice survives a reload.
+// The row is the shape src/features/manoeuvres/replay.ts stores (model 1: ADR-0024).
+test('Manoeuvres: the ghost of the best attempt sails along and stays off once switched off', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.addInitScript(() => {
+    localStorage.setItem('regatta.manoeuvres.ghost.v1.alongside-onshore',
+      JSON.stringify({ version: 1, model: 1, stars: 3, time: 60, dt: 0.2, track: [-450, -85, 900, -440, -85, 900, -430, -85, 900] }));
+  });
+  await page.goto('/manoeuvres?lang=en');
+  await page.getByTestId('exercise-alongside-onshore').click();
+  await page.getByTestId('start').click();
+  const scene = page.getByTestId('scene');
+  const toggle = page.getByTestId('ghost');
+  await expect(toggle).toBeChecked();
+  await expect(scene).toHaveAttribute('data-ghost', 'on');
+  await toggle.uncheck();
+  await expect(scene).toHaveAttribute('data-ghost', 'off');
+
+  await page.reload();
+  await page.getByTestId('exercise-alongside-onshore').click();
+  await page.getByTestId('start').click();
+  await expect(page.getByTestId('ghost')).not.toBeChecked();
+  await expect(page.getByTestId('scene')).toHaveAttribute('data-ghost', 'off');
   expect(errors).toEqual([]);
 });
 

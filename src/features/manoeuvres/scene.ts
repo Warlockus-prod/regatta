@@ -1,5 +1,5 @@
 // Top-down 2D harbour view on a canvas. Reads the run, never changes it.
-import { hullWorld, OUR_YACHT, toWorld, type Vec2 } from "@/lib/harbour-physics";
+import { hullWorld, OUR_YACHT, toWorld, type Pose, type Vec2 } from "@/lib/harbour-physics";
 import { hullOutline } from "@/lib/harbour-physics";
 import type { ManoeuvreExercise, SceneObstacle } from "@/data/manoeuvres";
 import type { RunState } from "./runner";
@@ -48,7 +48,7 @@ export function focusPoint(exercise: ManoeuvreExercise, run: RunState): Vec2 {
 const centroid = (points: readonly Vec2[]): Vec2 => [points.reduce((a, p) => a + p[0], 0) / points.length, points.reduce((a, p) => a + p[1], 0) / points.length];
 
 export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: number, exercise: ManoeuvreExercise, run: RunState,
-  camera: Camera, colors: Palette, options: { plan: boolean; windLabel: string; scaleLabel: string; prediction?: Prediction | null }) {
+  camera: Camera, colors: Palette, options: { plan: boolean; windLabel: string; scaleLabel: string; prediction?: Prediction | null; ghost?: Pose | null }) {
   const scale = width / camera.span;
   const px = (p: Vec2): [number, number] => [(p[0] - camera.cx) * scale + width / 2, height / 2 - (p[1] - camera.cy) * scale];
   const path = (points: readonly Vec2[], close = true) => {
@@ -104,6 +104,21 @@ export function drawScene(ctx: CanvasRenderingContext2D, width: number, height: 
     path(exercise.plan, false);
     ctx.stroke();
     ctx.setLineDash([]);
+  }
+
+  // The ghost of the best attempt: a see-through hull where it was at this time.
+  if (options.ghost) {
+    path(hullWorld(options.ghost));
+    ctx.globalAlpha = 0.25;
+    ctx.fillStyle = colors.muted;
+    ctx.fill();
+    ctx.globalAlpha = 0.8;
+    ctx.setLineDash([2, 3]);
+    ctx.strokeStyle = colors.muted;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
   }
 
   // The prediction line: where the hull centre goes with the controls held, and

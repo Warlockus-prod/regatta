@@ -1,14 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent, type MutableRefObject, type PointerEvent as ReactPointerEvent } from "react";
 import dynamic from "next/dynamic";
 import { useI18n } from "@/lib/i18n";
 import { isAppShell } from "@/lib/theme";
 import { MANOEUVRES, MANOEUVRE_TRACKS, manoeuvreById, type ManoeuvreExercise } from "@/data/manoeuvres";
 import { castOff, contactsOf, createRun, scoreRun, sheetEases, stepRun, stepSeconds, targetDistance, windAt, type RunInput, type RunResult, type RunState } from "./runner";
 import { ControlSettingsSheet, GearButton, WheelDeck, useControlLabels, useControlPrefs, type HelmTarget, type SheetTarget } from "@/features/trainer-controls";
-import { isUnlocked, nextExercise, readProgress, readView, recordStars, writeView, type Stars } from "./progress";
+import { isUnlocked, nextExercise, readProgress, readView, recordStars, writeView, type Stars, type ViewPrefs } from "./progress";
 import { continuePrediction, PREDICT_SECONDS, startPrediction, type Prediction, type PredictionJob } from "./predict";
+import { ghostFrom, ghostPoseAt, isBetter, keepBest, readGhost, replayAt, TRACE_EVERY, type Ghost } from "./replay";
+import type { Pose } from "@/lib/harbour-physics";
+import type { Lang } from "@/lib/languages";
 import { drawScene, frameCamera, type Camera, type Palette } from "./scene";
 import Schematic from "./Schematic";
 import { copy, fill } from "./copy";
@@ -173,6 +176,27 @@ function readPalette(): Palette {
   };
 }
 
+/** What the plan view keeps between frames: its easing camera and the theme colours (re-read once a second). */
+interface PlanPainter { canvas: MutableRefObject<HTMLCanvasElement | null>; camera: MutableRefObject<Camera | null>; palette: { value: Palette | null; at: number } }
+
+/** One frame of the plan view (the 3D view draws itself from the same refs). */
+function paintPlan(painter: PlanPainter, exercise: ManoeuvreExercise, run: RunState, elapsed: number, now: number,
+  overlay: { plan: boolean; lang: Lang; prediction: Prediction | null; ghost: Pose | null }) {
+  const canvas = painter.canvas.current, ctx = canvas?.getContext("2d") ?? null;
+  if (!canvas || !ctx) return;
+  if (!painter.palette.value || now - painter.palette.at > 1000) painter.palette = { value: readPalette(), at: now };
+  const rect = canvas.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.max(1, Math.round(rect.width)), h = Math.max(1, Math.round(rect.height));
+  if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const goal = frameCamera(exercise, run, w / h), cam = painter.camera.current;
+  // The camera eases towards its framing so the view does not jump.
+  const k = cam ? Math.min(1, elapsed * 2) : 1;
+  painter.camera.current = cam ? { cx: cam.cx + (goal.cx - cam.cx) * k, cy: cam.cy + (goal.cy - cam.cy) * k, span: cam.span + (goal.span - cam.span) * k } : goal;
+  drawScene(ctx, w, h, exercise, run, painter.camera.current, painter.palette.value!, { plan: overlay.plan, windLabel: knotsText(overlay.lang, windAt(exercise, run.t).speed),
+    scaleLabel: `10 ${RACE_UNITS.metres[overlay.lang]}`, prediction: overlay.prediction, ghost: overlay.ghost });
+}
+
 /** The HUD's goal cell title: the gate, the mark and its side on a course, the circle, or plain "to target". */
 function targetLabel(exercise: ManoeuvreExercise, hud: Hud, tl: (t: typeof copy.title) => string): string {
   const g = exercise.target;
@@ -207,10 +231,20 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
   const inputRef = useRef<RunInput>(INITIAL_INPUT);
   const steerRef = useRef<-1 | 0 | 1>(0);
   const cameraRef = useRef<Camera | null>(null);
-  // The prediction line (predict.ts): on unless the learner switched it off, remembered with the stars.
-  const [prediction, setPrediction] = useState(() => readView(storage()).prediction);
-  const predictionOnRef = useRef(prediction);
+  const painter = useRef<PlanPainter>({ canvas: canvasRef, camera: cameraRef, palette: { value: null, at: 0 } });
+  // The prediction line (predict.ts) and the ghost (replay.ts): on unless the learner switched them off, remembered with the stars.
+  const [view, setView] = useState<ViewPrefs>(() => readView(storage()));
+  const viewRef = useRef(view);
   const predictionRef = useRef<Prediction | null>(null);
+  // The best attempt on this device; an attempt races the one that was best when it started.
+  const [best, setBest] = useState<Ghost | null>(() => readGhost(storage(), exercise.id));
+  const bestRef = useRef(best);
+  const ghostPoseRef = useRef<Pose | null>(null);
+  // The ghost the current attempt races: the best when it started (a new best waits for the next attempt).
+  const raced = useRef<Ghost | null>(null);
+  // The attempt's own states for its replay (a state every TRACE_EVERY steps).
+  const traceRef = useRef<RunState[]>([]);
+  const [replaying, setReplaying] = useState(false);
   // The first HUD shows a fresh attempt, the same state the loop starts from.
   const [hud, setHud] = useState<Hud>(() => hudOf(exercise, createRun(exercise), INITIAL_INPUT));
   const [throttle, setThrottle] = useState(0);
@@ -225,7 +259,7 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
   const onViewChange = useCallback(() => setViewTurned(true), []);
   const [hint, setHint] = useState(false);
   const hintRef = useRef(false);
-  const [result, setResult] = useState<{ score: RunResult; saved: boolean; stars: Stars } | null>(null);
+  const [result, setResult] = useState<{ score: RunResult; saved: boolean; stars: Stars; newBest: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
   // The 3D harbour unless this device has no WebGL or the scene failed: then the plan view.
   const [gl] = useState(() => typeof document === "undefined" ? { ok: true, software: false } : webGL());
@@ -242,7 +276,7 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
 
   // A new attempt starts with the lever in neutral, sheets trimmed and no result;
   // the loop effect below restarts the run itself when `attempt` changes.
-  const restart = () => { setThrottle(0); setSheets("trim"); setManualEases(null); setResult(null); setAttempt(a => a + 1); };
+  const restart = () => { setThrottle(0); setSheets("trim"); setManualEases(null); setResult(null); setReplaying(false); setAttempt(a => a + 1); };
   const setHelm = useCallback((value: number) => { inputRef.current = { ...inputRef.current, helm: Math.max(-1, Math.min(1, value)) }; }, []);
   // A sheet touched on the wheels or sliders takes the sails out of auto trim, from where they stand now.
   const setSheetEase = useCallback((which: "main" | "jib", value: number) => {
@@ -255,11 +289,13 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
   }, []);
   const setLever = useCallback((value: number) => { inputRef.current = { ...inputRef.current, throttle: value }; setThrottle(value); }, []);
   const setSheet = useCallback((value: "trim" | "ease") => { inputRef.current = { ...inputRef.current, sheets: value }; setSheets(value); setManualEases(null); }, []);
-  const showPrediction = (on: boolean) => {
-    predictionOnRef.current = on;
-    if (!on) predictionRef.current = null;
-    setPrediction(on);
-    writeView(storage(), { prediction: on });
+  const changeView = (change: Partial<ViewPrefs>) => {
+    const next = { ...viewRef.current, ...change };
+    viewRef.current = next;
+    if (!next.prediction) predictionRef.current = null;
+    if (!next.ghost) ghostPoseRef.current = null;
+    setView(next);
+    writeView(storage(), next);
   };
 
   // Simulation loop: fixed physics steps on real time, drawing every frame.
@@ -268,11 +304,13 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
     inputRef.current = { ...INITIAL_INPUT };
     cameraRef.current = null;
     predictionRef.current = null;
-    let job: PredictionJob | null = null;
+    ghostPoseRef.current = null;
+    traceRef.current = [runRef.current];
+    const ghost = raced.current = bestRef.current;
+    let job: PredictionJob | null = null, steps = 0;
     const budget = gl.software ? PREDICT_BUDGET_LITE_MS : PREDICT_BUDGET_MS;
     // Only the plan view draws here; the 3D view reads the same refs in its own frame loop.
-    const canvasOf = () => canvasRef.current, ctxOf = () => canvasOf()?.getContext("2d") ?? null;
-    let palette: Palette | null = null, paletteAt = 0, raf = 0, last = performance.now(), acc = 0, hudAt = 0, finished = false;
+    let raf = 0, last = performance.now(), acc = 0, hudAt = 0, finished = false;
     const dt = stepSeconds(exercise);
     const frame = (now: number) => {
       const elapsed = Math.min(0.1, (now - last) / 1000);
@@ -281,42 +319,72 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
       if (steer) inputRef.current = { ...inputRef.current, helm: Math.max(-1, Math.min(1, inputRef.current.helm + steer * 1.5 * elapsed)) };
       acc += elapsed;
       let run = runRef.current;
-      while (acc >= dt) { run = stepRun(exercise, run, inputRef.current); acc -= dt; }
+      while (acc >= dt && run.status === "running") {
+        run = stepRun(exercise, run, inputRef.current);
+        acc -= dt;
+        if (++steps % TRACE_EVERY === 0 || run.status !== "running") traceRef.current.push(run);
+      }
       runRef.current = run;
+      ghostPoseRef.current = ghost && viewRef.current.ghost ? ghostPoseAt(ghost, run.t) : null;
       // The prediction line: a few look-ahead steps each frame, a new line once one is done.
-      if (predictionOnRef.current && run.status === "running") {
+      if (viewRef.current.prediction && run.status === "running") {
         job ??= startPrediction(exercise, run, inputRef.current);
         const until = performance.now() + budget;
         let line: Prediction | null = null;
         do line = continuePrediction(job, 8); while (!line && performance.now() < until);
         if (line) { predictionRef.current = line; job = null; }
       } else { predictionRef.current = null; job = null; }
-      const canvas = canvasOf(), ctx = ctxOf();
-      if (canvas && ctx) {
-        if (!palette || now - paletteAt > 1000) { palette = readPalette(); paletteAt = now; }
-        const rect = canvas.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
-        const w = Math.max(1, Math.round(rect.width)), h = Math.max(1, Math.round(rect.height));
-        if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        const goal = frameCamera(exercise, run, w / h), cam = cameraRef.current;
-        // The camera eases towards its framing so the view does not jump.
-        const k = cam ? Math.min(1, elapsed * 2) : 1;
-        cameraRef.current = cam ? { cx: cam.cx + (goal.cx - cam.cx) * k, cy: cam.cy + (goal.cy - cam.cy) * k, span: cam.span + (goal.span - cam.span) * k } : goal;
-        drawScene(ctx, w, h, exercise, run, cameraRef.current, palette!, { plan: hintRef.current, windLabel: knotsText(langRef.current, windAt(exercise, run.t).speed), scaleLabel: `10 ${RACE_UNITS.metres[langRef.current]}`, prediction: predictionRef.current });
-      }
+      paintPlan(painter.current, exercise, run, elapsed, now, { plan: hintRef.current, lang: langRef.current, prediction: predictionRef.current, ghost: ghostPoseRef.current });
       if (now - hudAt > 100 || run.status !== "running") { hudAt = now; setHud(hudOf(exercise, run, inputRef.current, predictionRef.current)); }
       if (run.status !== "running" && !finished) {
         finished = true;
         const score = scoreRun(exercise, run);
         const next = recordStars(storage(), starsRef.current, exercise.id, score.stars);
         if (next) onStars(next);
-        setResult({ score, saved: next !== null, stars: next ?? starsRef.current });
+        // A successful attempt that beats the best becomes the ghost of the next ones.
+        let newBest = false;
+        if (score.stars > 0) {
+          const mine = ghostFrom(traceRef.current, score.stars as 1 | 2 | 3);
+          newBest = isBetter(mine, bestRef.current);
+          if (newBest) { bestRef.current = keepBest(storage(), exercise.id, mine); setBest(bestRef.current); }
+        }
+        setResult({ score, saved: next !== null, stars: next ?? starsRef.current, newBest });
       }
       if (!finished) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, [exercise, attempt, onStars, gl.software]);
+
+  // The replay of the attempt just finished: its own states played back in real
+  // time, the ghost it raced beside it. Stopping, or reaching the end, leaves
+  // the scene at the finish.
+  useEffect(() => {
+    const states = traceRef.current;
+    if (!replaying || states.length < 2) return;
+    const end = states[states.length - 1];
+    let raf = 0, last = performance.now(), t = 0, hudAt = 0;
+    cameraRef.current = null;
+    const frame = (now: number) => {
+      const elapsed = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      t += elapsed;
+      const run = replayAt(states, t);
+      runRef.current = run;
+      ghostPoseRef.current = raced.current && viewRef.current.ghost ? ghostPoseAt(raced.current, run.t) : null;
+      paintPlan(painter.current, exercise, run, elapsed, now, { plan: false, lang: langRef.current, prediction: null, ghost: ghostPoseRef.current });
+      if (now - hudAt > 100) { hudAt = now; setHud(hudOf(exercise, run, inputRef.current)); }
+      if (t >= end.t) { setReplaying(false); return; }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(raf);
+      runRef.current = end;
+      ghostPoseRef.current = raced.current && viewRef.current.ghost ? ghostPoseAt(raced.current, end.t) : null;
+      setHud(hudOf(exercise, end, inputRef.current));
+    };
+  }, [replaying, exercise]);
 
   // Keyboard: arrows steer and move the lever, space centres the rudder.
   useEffect(() => {
@@ -378,11 +446,12 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
     <div className={styles.playGrid}>
       <div className={styles.sceneWrap} data-testid="scene" data-status={hud.status} data-speed={hud.speedKn.toFixed(3)} data-target={hud.distance.value.toFixed(3)}
         data-x={hud.x.toFixed(2)} data-y={hud.y.toFixed(2)} data-heading={hud.heading.toFixed(1)} data-helm={hud.rudder.toFixed(2)}
-        data-prediction={prediction ? "on" : "off"} data-ahead={hud.ahead === null ? "" : hud.ahead.toFixed(2)}>
+        data-prediction={view.prediction ? "on" : "off"} data-ahead={hud.ahead === null ? "" : hud.ahead.toFixed(2)}
+        data-ghost={best && view.ghost ? "on" : "off"} data-replay={replaying ? "1" : "0"}>
         {plan2d
           ? <canvas ref={canvasRef} className={styles.canvas} role="img" aria-label={tl(copy.sceneLabel)} />
           : <div className={styles.canvas} role="img" aria-label={tl(copy.scene3dLabel)} data-testid="scene-3d" data-lite={gl.software ? "1" : "0"}>
-            <Harbour3D exercise={exercise} runRef={runRef} inputRef={inputRef} predictionRef={predictionRef} plan={hint && !result} mode={cameraMode} lite={gl.software}
+            <Harbour3D exercise={exercise} runRef={runRef} inputRef={inputRef} predictionRef={predictionRef} ghostRef={ghostPoseRef} plan={hint && !result} mode={cameraMode} lite={gl.software}
               windText={windText} labels={labels3d} onFail={fallBack} viewKey={viewKey} onViewChange={onViewChange} />
           </div>}
       </div>
@@ -399,7 +468,8 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
           <div><dt>{tl(copy.hud.touches)}</dt><dd>{hud.touches}</dd></div>
         </dl>
 
-        {result ? <ResultPanel exercise={exercise} result={result.score} saved={result.saved} tl={tl}
+        {result ? <ResultPanel exercise={exercise} result={result.score} saved={result.saved} newBest={result.newBest} tl={tl}
+          replaying={replaying} onReplay={() => setReplaying(r => !r)}
           onRetry={restart} onNext={nextOpen ? () => onNext(next!.id) : undefined} onBack={onBack} />
           : <div className={styles.controls} data-testid="controls" data-mode={controlPrefs.mode}>
             {/* The trainer's controls (owner, 2026-12-02: "the rudder settings and the whole control
@@ -463,11 +533,16 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
           {!plan2d && viewTurned && <button type="button" className={styles.secondary} data-testid="view-reset" onClick={() => { setViewKey(k => k + 1); setViewTurned(false); }}>
             {tl(copy.camera.reset)}</button>}
           <label className={`${styles.secondary} ${styles.toggle}`}>
-            <input type="checkbox" checked={prediction} onChange={e => showPrediction(e.target.checked)} data-testid="prediction" />
+            <input type="checkbox" checked={view.prediction} onChange={e => changeView({ prediction: e.target.checked })} data-testid="prediction" />
             {tl(copy.prediction.label)}
           </label>
+          {best && <label className={`${styles.secondary} ${styles.toggle}`}>
+            <input type="checkbox" checked={view.ghost} onChange={e => changeView({ ghost: e.target.checked })} data-testid="ghost" />
+            {tl(copy.ghost.label)}
+          </label>}
         </div>}
-        {!result && prediction && <p className={styles.meta}>{fill(tl(copy.prediction.hint), { s: PREDICT_SECONDS })}</p>}
+        {!result && view.prediction && <p className={styles.meta}>{fill(tl(copy.prediction.hint), { s: PREDICT_SECONDS })}</p>}
+        {!result && best && view.ghost && <p className={styles.meta}>{fill(tl(copy.ghost.hint), { t: clock(best.time) })}</p>}
         {!result && !plan2d && <p className={styles.meta}>{tl(copy.camera.hint)}</p>}
         {hint && !result && <p className={styles.hint}>{tl(exercise.hint)}</p>}
       </div>
@@ -475,8 +550,9 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
   </div>;
 }
 
-function ResultPanel({ exercise, result, saved, tl, onRetry, onNext, onBack }: {
-  exercise: ManoeuvreExercise; result: RunResult; saved: boolean; tl: (t: typeof copy.title) => string; onRetry: () => void; onNext?: () => void; onBack: () => void;
+function ResultPanel({ exercise, result, saved, newBest, replaying, tl, onRetry, onReplay, onNext, onBack }: {
+  exercise: ManoeuvreExercise; result: RunResult; saved: boolean; newBest: boolean; replaying: boolean; tl: (t: typeof copy.title) => string;
+  onRetry: () => void; onReplay: () => void; onNext?: () => void; onBack: () => void;
 }) {
   const { lang } = useI18n();
   const goal = exercise.target;
@@ -493,9 +569,11 @@ function ResultPanel({ exercise, result, saved, tl, onRetry, onNext, onBack }: {
       {precision && <div><dt>{tl(copy.result.precision)}</dt><dd>{precision}</dd></div>}
     </dl>
     {result.stars < 3 && missing.map(m => <p key={m} className={styles.text}>{tl(copy.result.missing[m])}</p>)}
+    {newBest && <p className={styles.text} data-testid="new-best">{tl(copy.ghost.newBest)}</p>}
     {!saved && <p className={styles.text} role="alert">{tl(copy.result.saveFailed)}</p>}
     <div className={styles.toolRow}>
       <button type="button" className={styles.primary} onClick={onRetry} data-testid="retry">{tl(copy.retry)}</button>
+      <button type="button" className={styles.secondary} onClick={onReplay} aria-pressed={replaying} data-testid="replay">{tl(replaying ? copy.replay.stop : copy.replay.watch)}</button>
       {onNext && <button type="button" className={styles.secondary} onClick={onNext}>{tl(copy.next)}</button>}
       <button type="button" className={styles.secondary} onClick={onBack}>{tl(copy.back)}</button>
     </div>

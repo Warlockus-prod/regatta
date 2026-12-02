@@ -9,7 +9,7 @@ import { useI18n } from '../../src/i18n/context';
 import { OPEN_BASICS_OFFLINE } from '../../../src/lib/product/trainer-names';
 import { ActivityBack } from '../../src/navigation/ActivityBack';
 import { nativeDataEpoch } from '../../src/persistence/data-epoch';
-import { MANOEUVRES_STORAGE_BRIDGE_SCRIPT, parseManoeuvresStorageEntries, useManoeuvresWebStorage } from '../../src/persistence/manoeuvres-web-storage';
+import { MANOEUVRES_MESSAGE_MAX_CHARS, MANOEUVRES_STORAGE_BRIDGE_SCRIPT, parseManoeuvresStorageEntries, useManoeuvresWebStorage } from '../../src/persistence/manoeuvres-web-storage';
 
 const OFFLINE_SAILING = require('../../assets/sailing-offline.html');
 
@@ -18,7 +18,7 @@ const OFFLINE_SAILING = require('../../assets/sailing-offline.html');
 //
 // The shared web section (src/features/manoeuvres) runs from the bundled
 // sailing package: docking under engine on the harbour model and the sail
-// exercises. Its stars cross into AsyncStorage through the storage bridge
+// exercises. Its stars and the ghost of each best attempt cross into AsyncStorage through the storage bridge
 // (src/persistence/manoeuvres-web-storage.ts), not file-origin storage. No
 // server is needed. The bottom bar stays hidden on this route while the
 // learner steers (src/navigation/visibility.ts).
@@ -32,7 +32,7 @@ export default function ManoeuvresScreen() {
   const storage = useManoeuvresWebStorage();
   const { persist, epoch } = storage;
   const onMessage = useCallback((message: string) => {
-    if (message.length > 8192 || epoch !== nativeDataEpoch()) return;
+    if (message.length > MANOEUVRES_MESSAGE_MAX_CHARS || epoch !== nativeDataEpoch()) return;
     let data: { type?: unknown; entries?: unknown };
     try { data = JSON.parse(message) as typeof data; } catch { return; }
     if (!data || data.type !== 'manoeuvres-storage') return;

@@ -311,13 +311,13 @@ describe("local progress", () => {
     expect(parseProgress(JSON.stringify({ version: 1, stars: { "alongside-onshore": 7, other: 3 } }), ids)).toEqual({});
     expect(recordStars({ getItem: () => null, setItem: () => { throw new Error("full"); } }, {}, "x", 3)).toBeNull();
   });
-  it("remembers the prediction line choice next to the stars, on until switched off", () => {
+  it("remembers the prediction line and ghost choices next to the stars, on until switched off", () => {
     const store = new Map<string, string>();
     const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); } };
     expect(readView(storage)).toEqual(DEFAULT_VIEW);
     expect(DEFAULT_VIEW.prediction).toBe(true);
     const stars = recordStars(storage, {}, "alongside-onshore", 2)!;
-    expect(writeView(storage, { prediction: false })).toBe(true);
+    expect(writeView(storage, { prediction: false, ghost: true })).toBe(true);
     expect(readView(storage).prediction).toBe(false);
     // Switching the line off keeps the stars; a later result keeps the choice.
     expect(parseProgress(store.get("regatta.manoeuvres.v1")!, ids)).toEqual({ "alongside-onshore": 2 });
@@ -326,7 +326,10 @@ describe("local progress", () => {
     expect(parseProgress(store.get("regatta.manoeuvres.v1")!, ids)).toEqual({ "alongside-onshore": 2, "alongside-offshore": 3 });
     store.set("regatta.manoeuvres.v1", JSON.stringify({ version: 1, stars: {}, view: { prediction: "off" } }));
     expect(readView(storage)).toEqual(DEFAULT_VIEW);
-    expect(writeView({ getItem: () => null, setItem: () => { throw new Error("full"); } }, { prediction: false })).toBe(false);
+    // A row from before the ghost switch keeps its prediction choice, the ghost is on.
+    store.set("regatta.manoeuvres.v1", JSON.stringify({ version: 1, stars: {}, view: { prediction: false } }));
+    expect(readView(storage)).toEqual({ prediction: false, ghost: true });
+    expect(writeView({ getItem: () => null, setItem: () => { throw new Error("full"); } }, { prediction: false, ghost: true })).toBe(false);
   });
   it("opens the next exercise in a track after one star on the previous", () => {
     expect(isUnlocked(MANOEUVRES, {}, "alongside-onshore")).toBe(true);
