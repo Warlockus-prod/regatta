@@ -90,7 +90,8 @@ export const HARBOUR_CAMERAS: readonly HarbourCameraMode[] = ["harbour", "chase"
  * turns the camera round the framed point (degrees, 0 = from the south,
  * positive clockwise seen from above), `zoom` scales the distance.
  */
-export function harbourCamera(exercise: ManoeuvreExercise, run: RunState, aspect: number, fovDeg: number, azimuth = 0, zoom = 1): CameraPose {
+export function harbourCamera(exercise: ManoeuvreExercise, run: RunState, aspect: number, fovDeg: number, azimuth = 0, zoom = 1,
+  elevationDeg = HARBOUR_ELEVATION): CameraPose {
   const focus = focusPoint(exercise, run);
   const boat: Vec2 = [run.pose.x, run.pose.y];
   const middle = toScene([(boat[0] + focus[0]) / 2, (boat[1] + focus[1]) / 2]);
@@ -98,17 +99,43 @@ export function harbourCamera(exercise: ManoeuvreExercise, run: RunState, aspect
   // Width `span` at the framed point; vertical field of view gives the horizontal one.
   const hfov = 2 * Math.atan(Math.tan(fovDeg * DEG / 2) * Math.max(0.5, aspect));
   // Low enough to see the shore over the harbour; the framed width sits at the middle of the view.
-  const elevation = 27 * DEG;
+  const elevation = clampElevation(elevationDeg) * DEG;
   const distance = Math.max(18, (span / 2) / Math.tan(hfov / 2) * 0.98) * zoom;
   const a = azimuth * DEG;
   const flat = distance * Math.cos(elevation);
   // Looking a little past the framed point drops the harbour into the middle
   // of the picture and leaves the shore and the sky above it.
-  const past = span * 0.3;
+  // From high above (the learner tilted the view down) the picture centres on the framed point.
+  const past = span * 0.3 * Math.max(0, Math.cos(elevation) / Math.cos(HARBOUR_ELEVATION * DEG));
   return {
     position: [middle.x - Math.sin(a) * flat, distance * Math.sin(elevation), middle.z + Math.cos(a) * flat],
     target: [middle.x + Math.sin(a) * past, 0, middle.z - Math.cos(a) * past],
   };
+}
+
+/** The harbour view's default height angle, degrees: low enough to see the shore over the harbour. */
+export const HARBOUR_ELEVATION = 27;
+/** The chase view's default height angle, degrees (17 m back, 10 m up). */
+export const CHASE_ELEVATION = Math.atan2(10, 17) / DEG;
+/** How far the learner can tilt the view: from just over the water to straight down. */
+export const ELEVATION_RANGE: readonly [number, number] = [4, 88];
+/** How far the learner can zoom: three times closer to three times further. */
+export const ZOOM_RANGE: readonly [number, number] = [0.33, 3];
+export const clampElevation = (deg: number) => Math.max(ELEVATION_RANGE[0], Math.min(ELEVATION_RANGE[1], deg));
+export const clampZoom = (zoom: number) => Math.max(ZOOM_RANGE[0], Math.min(ZOOM_RANGE[1], zoom));
+
+/**
+ * The learner's own turn of the view (drag, wheel, pinch): `azimuth` degrees
+ * round the framed point (clockwise seen from above), `elevation` the height
+ * angle or null for the camera's default, `zoom` the distance factor.
+ */
+export interface Orbit { azimuth: number; elevation: number | null; zoom: number }
+export const FREE_ORBIT: Orbit = { azimuth: 0, elevation: null, zoom: 1 };
+
+/** A drag of (dx, dy) pixels turns the view: sideways round the boat, up and down in height. */
+export function dragOrbit(orbit: Orbit, dx: number, dy: number, defaultElevation: number): Orbit {
+  const elevation = clampElevation((orbit.elevation ?? defaultElevation) + dy * 0.3);
+  return { ...orbit, azimuth: ((orbit.azimuth + dx * 0.35) % 360 + 360) % 360, elevation };
 }
 
 /** Room kept round the boat and the target in the harbour view, metres: a hull length is enough
@@ -136,12 +163,18 @@ export function chaseBearing(exercise: ManoeuvreExercise, run: RunState): number
  * bearing (degrees) it follows: chaseBearing, or the heading while the goal
  * is close or is the boat itself.
  */
-export function chaseCamera(run: RunState, bearing: number, zoom = 1, reach = 24): CameraPose {
+export function chaseCamera(run: RunState, bearing: number, zoom = 1, reach = 24, azimuth = 0, elevationDeg = CHASE_ELEVATION): CameraPose {
   const p = toScene([run.pose.x, run.pose.y]);
   const fx = Math.sin(bearing * DEG), fz = -Math.cos(bearing * DEG);
-  const back = 17 * zoom, up = 10 * zoom, ahead = Math.max(6, Math.min(18, reach / 2));
+  // `azimuth` swings the camera round the boat from behind it; the view still looks at the boat
+  // and, while it stands behind, past it at the target.
+  const sx = Math.sin((bearing + azimuth) * DEG), sz = -Math.cos((bearing + azimuth) * DEG);
+  const elevation = clampElevation(elevationDeg) * DEG;
+  const dist = Math.hypot(17, 10) * zoom;
+  const back = dist * Math.cos(elevation), up = dist * Math.sin(elevation);
+  const ahead = Math.max(6, Math.min(18, reach / 2)) * Math.max(0, Math.cos(azimuth * DEG)) * Math.max(0, Math.cos(elevation) / Math.cos(CHASE_ELEVATION * DEG));
   return {
-    position: [p.x - fx * back, up, p.z - fz * back],
+    position: [p.x - sx * back, up, p.z - sz * back],
     target: [p.x + fx * ahead, 0.5, p.z + fz * ahead],
   };
 }

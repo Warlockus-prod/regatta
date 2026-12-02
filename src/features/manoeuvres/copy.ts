@@ -39,7 +39,8 @@ export const copy = {
   camera: {
     toChase: t7("Камера за яхтой", "Behind the yacht", "Kamera za jachtem", "Cámara tras el velero", "Caméra derrière le voilier", "Kamera hinter der Yacht", "Camera dietro la barca"),
     toHarbour: t7("Вид на гавань", "Harbour view", "Widok na port", "Vista del puerto", "Vue du port", "Blick auf den Hafen", "Vista del porto"),
-    hint: t7("Сцену можно поворачивать пальцем или мышью, колесо и щипок меняют масштаб.", "Drag the scene to turn it; the wheel or a pinch zooms.", "Scenę obracasz palcem lub myszą, kółko i szczypnięcie zmieniają skalę.", "Arrastra la escena para girarla; la rueda o el pellizco cambian el zoom.", "Fais glisser la scène pour la tourner ; la molette ou le pincement zooment.", "Zieh die Szene, um sie zu drehen; Mausrad oder Zwei-Finger-Geste zoomen.", "Trascina la scena per ruotarla; la rotella o il pizzico cambiano lo zoom."),
+    hint: t7("Сцену можно крутить и наклонять пальцем или мышью, колесо и щипок приближают и отдаляют.", "Drag the scene to turn and tilt it; the wheel or a pinch zooms in and out.", "Scenę obracasz i pochylasz palcem lub myszą, kółko i szczypnięcie przybliżają i oddalają.", "Arrastra la escena para girarla e inclinarla; la rueda o el pellizco acercan y alejan.", "Fais glisser la scène pour la tourner et l'incliner ; la molette ou le pincement zooment.", "Zieh die Szene, um sie zu drehen und zu neigen; Mausrad oder Zwei-Finger-Geste zoomen.", "Trascina la scena per ruotarla e inclinarla; la rotella o il pizzico avvicinano e allontanano."),
+    reset: t7("Сбросить вид", "Reset view", "Przywróć widok", "Restablecer vista", "Rétablir la vue", "Ansicht zurücksetzen", "Ripristina vista"),
   },
   scene3d: {
     loading: t7("Загружаем яхту...", "Loading the yacht...", "Wczytujemy jacht...", "Cargando el velero...", "Chargement du voilier...", "Yacht wird geladen...", "Carichiamo la barca..."),
@@ -80,6 +81,12 @@ export const copy = {
     { value: -0.4, label: t7("Малый назад", "Slow astern", "Mała wstecz", "Atrás poca", "En arrière lente", "Langsam zurück", "Indietro adagio") },
     { value: -1, label: t7("Полный назад", "Full astern", "Cała wstecz", "Atrás toda", "En arrière toute", "Voll zurück", "Indietro tutta") },
   ],
+  controls: {
+    autoTrim: t7("Автотрим", "Auto trim", "Autotrym", "Trimado automático", "Réglage auto", "Autotrimm", "Regolazione automatica"),
+    autoTrimNote: t7("Паруса сами встают по курсу. Тронете шкот, и паруса ваши, пока снова не включите автотрим.", "The sails set themselves to the course. Touch a sheet and they are yours until you turn auto trim back on.", "Żagle same ustawiają się do kursu. Ruszysz szot i żagle są Twoje, dopóki znów nie włączysz autotrymu.", "Las velas se ajustan solas al rumbo. Toca una escota y quedan en tus manos hasta que vuelvas a activar el trimado automático.", "Les voiles se règlent seules sur le cap. Touche une écoute et elles sont à toi jusqu'à ce que tu remettes le réglage auto.", "Die Segel stellen sich selbst auf den Kurs. Fasst du eine Schot an, gehören sie dir, bis du den Autotrimm wieder einschaltest.", "Le vele si regolano da sole sulla rotta. Tocca una scotta e restano a te finché non riattivi la regolazione automatica."),
+    easeAll: t7("Потравить всё", "Ease all", "Luzuj wszystko", "Largar todo", "Tout choquer", "Alles fieren", "Lasca tutto"),
+    manual: t7("Шкоты вручную", "Sheets by hand", "Szoty ręcznie", "Escotas a mano", "Écoutes à la main", "Schoten von Hand", "Scotte a mano"),
+  },
   steer: {
     port: t7("Руль влево", "Helm to port", "Ster w lewo", "Timón a babor", "Barre à bâbord", "Ruder Backbord", "Timone a sinistra"),
     starboard: t7("Руль вправо", "Helm to starboard", "Ster w prawo", "Timón a estribor", "Barre à tribord", "Ruder Steuerbord", "Timone a dritta"),

@@ -19,8 +19,22 @@ export interface RunInput {
   helm: number;
   /** Lever in [-1, 1]; ignored under sail. */
   throttle: number;
-  /** Under sail: sheets trimmed for drive or eased right out to lose speed. */
-  sheets: "trim" | "ease";
+  /**
+   * Under sail: "trim" keeps both sheets trimmed for drive (auto trim), "ease"
+   * lets them right out to lose speed, "manual" holds the learner's own sheet
+   * settings from the wheels or sliders (`mainEase`, `jibEase`).
+   */
+  sheets: "trim" | "ease" | "manual";
+  /** Manual sheets: 0 = sheeted in, 1 = fully eased, as on the trainer's sheet wheels. */
+  mainEase?: number;
+  jibEase?: number;
+}
+
+/** The sheet settings the sails hold now, as the trainer's wheels show them (0 = in, 1 = eased). */
+export function sheetEases(run: RunState): { main: number; jib: number } | null {
+  if (!run.sail) return null;
+  const { trim } = run.sail;
+  return { main: Math.min(1, Math.max(0, 1 - trim.mainSheet)), jib: Math.min(1, Math.max(0, 1 - trim.jibSheet)) };
 }
 
 interface SailPart {
@@ -143,6 +157,7 @@ function reachDistance(exercise: ManoeuvreExercise, pose: Pose, targetId: string
 function stepSail(exercise: ManoeuvreExercise, sail: SailPart, input: RunInput, t: number): { sail: SailPart; pose: Pose; speedKn: number } {
   let { trim, nextTrim } = sail;
   if (input.sheets === "ease") trim = EASED;
+  else if (input.sheets === "manual") trim = engineTrimFromEase({ mainEase: input.mainEase ?? 0.45, jibEase: input.jibEase ?? 0.5, reef: 0 });
   else if (t >= nextTrim || trim === EASED) { trim = trimForDrive(sail.session.boat, trim === EASED ? START_TRIM : trim); nextTrim = t + 0.5; }
   const session = stepSailingSession(sail.session, sailInput(exercise, t, trim, input.helm), SAIL_PARAMS);
   const pose = { x: exercise.start.x + session.position.east, y: exercise.start.y + session.position.north, heading: session.boat.heading };
