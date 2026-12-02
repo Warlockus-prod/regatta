@@ -22,6 +22,7 @@ jest.mock("../modules/vox-ads", () => ({ VoxAdView: null, VoxAds: null, VoxNativ
 jest.mock("../modules/vox-prebid", () => ({ VoxPrebid: null, VoxPrebidBannerView: null }));
 
 import { act, fireEvent, render } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import AdsAppOpenScene from "../app/ads/app-open";
 import AdsHarbourScene from "../app/ads/harbour";
@@ -34,6 +35,7 @@ import { REWARD_NOW_TEXT } from "../src/ads/showcase/content/reward-now";
 import { setTechMode } from "../src/ads/showcase/tech-mode";
 import { SHOWCASE_TEXT } from "../src/ads/showcase/text";
 import { placement } from "../src/ads/vox-placements";
+import { lightColors } from "../src/design-system/tokens";
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 const wrap = (node: React.ReactElement) => render(<SafeAreaProvider initialMetrics={metrics}>{node}</SafeAreaProvider>);
@@ -150,6 +152,8 @@ it("names the reward before the video, and starts the race without the tip when 
   fireEvent.press(view.getByText(REWARD_NOW_TEXT.start.en));
   expect(view.getByText(REWARD_NOW_TEXT.introTitle.en)).toBeTruthy();
   expect(view.getByText("The video starts in 5 s")).toBeTruthy();
+  // The modal keeps the app's dark status bar icons: the strip under them stays paper.
+  expect(StyleSheet.flatten(view.getByTestId("reward-intro-status").props.style).backgroundColor).toBe(lightColors.bgPrimary);
   fireEvent.press(view.getByText(REWARD_NOW_TEXT.skip.en));
   expect(view.queryByText(REWARD_NOW_TEXT.introTitle.en)).toBeNull();
   expect(view.getByText(REWARD_NOW_TEXT.noTip.en)).toBeTruthy();

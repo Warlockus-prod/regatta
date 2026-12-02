@@ -446,7 +446,10 @@ test("short portrait Trainer keeps wheel controls and Diagnostics reachable belo
 test("the race wind card sits over the 3D and top views and follows the boat", async ({ page }) => {
   test.setTimeout(60_000);
   await page.setViewportSize(PHONE);
-  const deadline = Date.now() + 25_000;
+  // Two page loads, two scene startups: each gets the usual 25 s startup budget.
+  // One shared budget passed on localhost but ran out on the second startup
+  // against prod (deploy run 46736848670, still "loading" with 1-7 s left).
+  let deadline = Date.now() + 25_000;
   const remaining = () => Math.max(1, deadline - Date.now());
   const scene = page.getByTestId("trainer-scene");
   const card = scene.getByTestId("trainer-wind-box");
@@ -473,6 +476,7 @@ test("the race wind card sits over the 3D and top views and follows the boat", a
   await expect(card.getByTestId("race-true-wind-speed")).toHaveText(/^10\.\d kn$/);
   await cardInsideScene();
 
+  deadline = Date.now() + 25_000;
   await page.goto("/simulator-v3?embed=1&lang=en&twa=60&tack=p&tws=16");
   await expect(page.locator("[data-scene-startup]")).toHaveAttribute("data-scene-startup", "ready", { timeout: remaining() });
   await expect(card.getByTestId("race-true-wind-angle")).toHaveText("60°", { timeout: remaining() });

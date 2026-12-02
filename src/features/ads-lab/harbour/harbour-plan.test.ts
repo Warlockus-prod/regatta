@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CREATIVE_SIZES } from "./creatives";
 import { creativeCopy, harbourCopy } from "./copy";
-import { HARBOUR_PLACES, HARBOUR_POSES, HARBOUR_SURFACES, HARBOUR_VIEWS, SPONSORED_POSE, SSP_SURFACE, SURFACE_PLACE, blendPose, ease, placeReadings, type SurfaceReading } from "./harbour-plan";
+import { HARBOUR_PLACES, HARBOUR_POSES, HARBOUR_SURFACES, HARBOUR_VIEWS, FREE_CAMERA, SPONSORED_POSE, SSP_SURFACE, SURFACE_PLACE, blendPose, ease, keepInHarbour, placeReadings, type SurfaceReading } from "./harbour-plan";
 
 const reading = (id: SurfaceReading["id"], patch: Partial<SurfaceReading> = {}): SurfaceReading => ({
   id, status: "out", streak: 0, visibleShare: 0, angleDeg: 0, occluded: 0, distance: 50, ssp: false, ...patch,
@@ -18,6 +18,19 @@ describe("harbour plan", () => {
     expect(SSP_SURFACE).toBe("billboard");
     const { width, height } = CREATIVE_SIZES.billboard;
     expect(width / height).toBeCloseTo(640 / 360, 6);
+  });
+
+  it("lets the free camera start from every view and keeps its point of interest over the harbour", () => {
+    for (const pose of [...HARBOUR_VIEWS.map(view => HARBOUR_POSES[view]), SPONSORED_POSE]) {
+      // Every shot is a legal free camera state: nothing jumps when the finger first moves.
+      expect(keepInHarbour(pose.target)).toEqual([0, 0, 0]);
+      const distance = Math.hypot(...pose.position.map((value, i) => value - pose.target[i]));
+      expect(distance).toBeGreaterThanOrEqual(FREE_CAMERA.minDistance);
+      expect(distance).toBeLessThanOrEqual(FREE_CAMERA.maxDistance);
+    }
+    // Panned far out to sea or under the water, the point comes back to the edge.
+    expect(keepInHarbour([900, -5, 0])).toEqual([460 - 900, 5, 0]);
+    expect(keepInHarbour([0, 10, -400])).toEqual([0, 0, 180]);
   });
 
   it("has a pose for each view, with the camera away from the target and a sane lens", () => {

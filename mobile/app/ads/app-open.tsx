@@ -66,7 +66,11 @@ function AppOpenAd({ onClose }: { onClose: () => void }) {
   const { width, height } = useWindowDimensions();
   const [left, setLeft] = useState(APP_OPEN_SECONDS);
   const [sheet, setSheet] = useState(false);
-  const held = techMode || sheet;
+  // The 5 seconds start when the place shows something, not when the screen opens:
+  // a creative that takes 2 s to load still gets its full 5 s on screen.
+  const [shown, setShown] = useState(false);
+  const onShown = useCallback(() => setShown(true), []);
+  const held = techMode || sheet || !shown;
 
   useEffect(() => {
     if (held) return;
@@ -87,7 +91,7 @@ function AppOpenAd({ onClose }: { onClose: () => void }) {
         <Wordmark size="s" />
       </View>
       <ScrollView contentContainerStyle={styles.stage}>
-        <AdSlot placement={PLACE} width={slotWidth} text={adsText} variant="showcase" house="course" onSheet={setSheet} />
+        <AdSlot placement={PLACE} width={slotWidth} text={adsText} variant="showcase" house="course" onSheet={setSheet} onShown={onShown} />
       </ScrollView>
       <View style={styles.footer}>
         <Text variant="caption" style={[styles.secondary, styles.center]} accessibilityLiveRegion="polite">

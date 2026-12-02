@@ -58,6 +58,25 @@ export const SPONSORED_POSE: HarbourPose = { shift: -45, position: [-40, 11, -9]
 
 export const TRANSITION_MS = 1200;
 
+/**
+ * The free camera (owner 2026-12-02: turn and zoom the harbour at will). One finger turns
+ * around the point looked at, two fingers zoom and move; the views are starting shots.
+ * The point looked at stays over the harbour, so the scene cannot be lost.
+ */
+export const FREE_CAMERA = {
+  minDistance: 3,
+  maxDistance: 350,
+  /** Where the point looked at may go, metres, in the frame of the lab (before the waterfront's shift). */
+  bounds: { x: [-180, 460], y: [0, 70], z: [-220, 220] },
+} as const;
+
+/** The move that brings the point looked at back inside FREE_CAMERA.bounds; apply it to the camera and the point alike. */
+export function keepInHarbour(target: Vec3): Vec3 {
+  const { bounds } = FREE_CAMERA;
+  const back = (value: number, [low, high]: readonly [number, number]) => Math.min(high, Math.max(low, value)) - value;
+  return [back(target[0], bounds.x), back(target[1], bounds.y), back(target[2], bounds.z)];
+}
+
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const lerp3 = (a: Vec3, b: Vec3, t: number): Vec3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 /** Ease in and out, 0..1. */

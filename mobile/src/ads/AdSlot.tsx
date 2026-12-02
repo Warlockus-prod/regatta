@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { VoxAdView, lastVoxAdInfo } from '../../modules/vox-ads';
 import { VoxPrebidBannerView } from '../../modules/vox-prebid';
@@ -46,6 +46,7 @@ export function AdSlot({
   house = 'course',
   markTone = 'paper',
   onSheet,
+  onShown,
 }: {
   placement: VoxPlacement;
   /** Width available for the slot. Banners keep their real width when it fits and are scaled down otherwise. */
@@ -59,6 +60,11 @@ export function AdSlot({
   markTone?: 'paper' | 'photo';
   /** Showcase: the technical sheet opened or closed, so a screen that closes by itself can wait. */
   onSheet?: (open: boolean) => void;
+  /**
+   * The place shows something: the server's creative loaded, or (showcase) our own ad
+   * stands in. Once per request, so a screen that closes by itself counts from here.
+   */
+  onShown?: () => void;
 }) {
   const showcase = variant === 'showcase';
   const techMode = useTechMode();
@@ -112,6 +118,14 @@ export function AdSlot({
 
   const label = `${text.adLabel.toUpperCase()} · ${sizeLabel(placement)}`;
   const empty = state.status === 'noFill' || state.status === 'error' || !bridgeReady;
+  const shown = state.status === 'loaded' || (empty && showcase);
+  const onShownRef = useRef(onShown);
+  useLayoutEffect(() => {
+    onShownRef.current = onShown;
+  }, [onShown]);
+  useEffect(() => {
+    if (shown) onShownRef.current?.();
+  }, [shown]);
 
   const request = (
     <RequestPanel
