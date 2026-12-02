@@ -6,8 +6,9 @@
 // the 3D world is X east, Y up and Z south (src/features/simulator-3d), so a
 // point (x, y) of the harbour stands at (x, -y) on the water.
 
-import { OUR_YACHT, toWorld, type Vec2 } from "@/lib/harbour-physics";
-import { yachtFromSession } from "@/features/sailing-lab/runtime/presentation";
+import { OUR_YACHT, toWorld, type HarbourState, type Vec2 } from "@/lib/harbour-physics";
+import { twaFromCompass } from "@/lib/sailing-physics";
+import { engineLuff } from "@/features/sailing-lab/rig/response";
 import { NEUTRAL_YACHT, type YachtState } from "@/features/simulator-3d/types";
 import type { ManoeuvreExercise, SceneObstacle } from "@/data/manoeuvres";
 import { focusPoint } from "./scene";
@@ -44,16 +45,15 @@ export const HEIGHTS = {
 
 /**
  * The yacht pose for one frame of the run. Under engine the sails are stowed
- * (main down, jib rolled) and the rudder shows the real blade angle of the
- * harbour model; under sail the shared session's rig, as in the 3D trainer.
+ * (main down, jib rolled); under sail the rig, sail shapes and heel of the
+ * harbour model's sails, drawn the way the 3D trainer draws its session. The
+ * rudder always shows the real blade angle of the harbour model.
  */
 export function yachtFromRun(exercise: ManoeuvreExercise, run: RunState, input: RunInput): YachtState {
   const travel = toScene([run.pose.x, run.pose.y]);
-  if (run.sail) {
-    return { ...yachtFromSession(run.sail.session), heading: run.pose.heading, travel, speedKn: Math.abs(run.speedKn),
-      rudderAngle: Math.max(-35, Math.min(35, input.helm * 35)) };
-  }
   const h = run.harbour;
+  const rudderAngle = h ? h.rudder / DEG : input.helm * 35;
+  if (h?.sails) return { ...yachtUnderSail(h, run.speedKn), travel, rudderAngle };
   // A turning boat leans a little out of the turn; at harbour speed only a degree or two.
   const heel = h ? Math.max(-3, Math.min(3, -h.r * h.u * 25)) : 0;
   return {
@@ -64,13 +64,34 @@ export function yachtFromRun(exercise: ManoeuvreExercise, run: RunState, input: 
     luff: 0,
     fill: 0,
     rigResolved: true,
-    rudderAngle: h ? h.rudder / DEG : input.helm * 35,
+    rudderAngle,
     heel,
     heading: run.pose.heading,
     speedKn: Math.abs(run.speedKn),
     wind: { from: exercise.wind.direction, knots: exercise.wind.speed },
     travel,
     jibShape: { camber: 0, twist: 0, luff: 0, fill: 0, furl: 1 },
+  };
+}
+
+/** The sails of the harbour model as the 3D trainer draws them (yachtFromSession). */
+function yachtUnderSail(h: HarbourState, speedKn: number): Omit<YachtState, "travel" | "rudderAngle"> {
+  const sails = h.sails!, { live, rig, look } = sails;
+  const windFrom = (h.heading + look.awa + 360) % 360;
+  const twaAbs = Math.abs(twaFromCompass(look.trueWindDir, h.heading));
+  // Telltales read the same stall the trainer's coach reports (attached-flow courses only).
+  const stall = (stalled: boolean) => (twaAbs <= 135 && stalled ? 1 : 0);
+  return {
+    boomAngle: rig.main, jibAngle: rig.jib, rigResolved: true, sailSide: rig.lee,
+    mainHoisted: live.mainHoisted !== false,
+    camber: 0.6 - 0.2 * live.reef, twist: live.mainTwist,
+    luff: Math.max(look.main.luff, engineLuff(look.aws, look.mainAoA, twaAbs)), stall: stall(look.mainStalled),
+    fill: look.main.fill, airSpeed: look.main.airSpeed, reef: live.reef,
+    heel: h.heel, heading: h.heading, speedKn: Math.abs(speedKn),
+    wind: { from: look.trueWindDir, knots: look.trueWindSpeed },
+    apparentWind: { from: windFrom, knots: look.aws },
+    jibShape: { camber: 0.7, twist: live.jibTwist, luff: Math.max(look.jib.luff, engineLuff(look.aws, look.jibAoA, twaAbs)),
+      stall: stall(look.jibStalled), fill: look.jib.fill, airSpeed: look.jib.airSpeed, furl: live.jibFurl },
   };
 }
 

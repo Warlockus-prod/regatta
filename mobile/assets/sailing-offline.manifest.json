@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "entry": "sailing-offline.html",
-  "version": "1243fb798bdf",
-  "sha256": "92bc605abb78f653f1cb1c27a6a30a51a352c4e67de3360f552f5db22fd348e5",
-  "bytes": 7749076,
+  "version": "6d824b043194",
+  "sha256": "fee2a945ffe66710116ab25574a838432cb25a81a4c6de68a063db5d8b921996",
+  "bytes": 7762357,
   "routes": [
     "/simulator",
     "/simulator-v3",
@@ -925,6 +925,7 @@
     "src/lib/funnel.ts",
     "src/lib/harbour-physics/geometry.ts",
     "src/lib/harbour-physics/index.ts",
+    "src/lib/harbour-physics/sails.ts",
     "src/lib/harbour-physics/step.ts",
     "src/lib/harbour-physics/types.ts",
     "src/lib/harbour-physics/yacht.ts",
@@ -1347,8 +1348,8 @@
     },
     {
       "path": "src/data/manoeuvres.ts",
-      "bytes": 66229,
-      "sha256": "85f0210ce2257640c0cac9d0c463930d0937cf9216aba4ca34a99f856ea0533a"
+      "bytes": 74282,
+      "sha256": "b155be9ec9f14d6a289b302ee29b6d37cb04adfe923393f50c1fca25c5278382"
     },
     {
       "path": "src/data/mission-titles.ts",
@@ -1642,8 +1643,8 @@
     },
     {
       "path": "src/features/manoeuvres/runner.ts",
-      "bytes": 14732,
-      "sha256": "3c34cba62e9b9e66517d16b4f8e30d3aa1e73958fe6ea3b43a88473cdf465176"
+      "bytes": 13496,
+      "sha256": "9175fcb2905055cafe6863f207ea8eb685f1d28793f16266c935c4c3230580e5"
     },
     {
       "path": "src/features/manoeuvres/scene.ts",
@@ -1652,8 +1653,8 @@
     },
     {
       "path": "src/features/manoeuvres/scene3d.ts",
-      "bytes": 14912,
-      "sha256": "664c480de40397e740906660967e39761a0f5170b4b8bbb7f631bfb673850dba"
+      "bytes": 16286,
+      "sha256": "4b7b19b7f60f43772a2b3cf0e99ce61655b4df87675566f74871b57946bb6ca3"
     },
     {
       "path": "src/features/race-3d/Race3DView.tsx",
@@ -2682,23 +2683,28 @@
     },
     {
       "path": "src/lib/harbour-physics/index.ts",
-      "bytes": 555,
-      "sha256": "fe6a134733750e6df9896d09386a9897f341fdedc20d7d187aac7b94d530c101"
+      "bytes": 713,
+      "sha256": "7fb27d9e5f9c83ed248f98a32398fd4938cba8892ea125a1f31826298c19e7f6"
+    },
+    {
+      "path": "src/lib/harbour-physics/sails.ts",
+      "bytes": 6113,
+      "sha256": "8340290c30e123dfe562ceaf256e96bf25d1e9fbea43e9ce0291beab13f4547a"
     },
     {
       "path": "src/lib/harbour-physics/step.ts",
-      "bytes": 9612,
-      "sha256": "76371cc09cf7951222c0250f69a074fb62ab164343136284017d0a4dfd1c4f9a"
+      "bytes": 13183,
+      "sha256": "e2e2ebff1f0ff183448b95841a0f47f8060c23e1be8361f5ad1f2d66c6726ecc"
     },
     {
       "path": "src/lib/harbour-physics/types.ts",
-      "bytes": 5626,
-      "sha256": "bce347926f6be4c4ea5f6799fd387bed55ac4c8309f3d9b5f6c01b3b89611d42"
+      "bytes": 8230,
+      "sha256": "4583609429ecfbb709081fa901fdcd25e92acbfbf6a10c6fd5449b0682a2e807"
     },
     {
       "path": "src/lib/harbour-physics/yacht.ts",
-      "bytes": 2669,
-      "sha256": "01806c48cbdbde0f1ffb62f72640aeb00a0ca6006ee8cf9bcf5ca73042845ae0"
+      "bytes": 4837,
+      "sha256": "6610b18a6b6a2e2f453c2e722e49e5483d83f350f0be186f9eb53a4ce38b5493"
     },
     {
       "path": "src/lib/helm-angles.ts",

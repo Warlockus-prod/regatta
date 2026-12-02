@@ -1,4 +1,7 @@
+import { residuaryShare } from "../sailing-physics/resistance";
+import type { Controls } from "../sailing-physics/types";
 import { axes, ccw, clamp, compass, densify, KNOT, penetrations, toWorld, type Pose } from "./geometry";
+import { setSails, stepSails } from "./sails";
 import type { ContactEvent, HarbourDiagnostics, HarbourInput, HarbourState, HarbourWorld, HarbourYacht, MooringLine, Obstacle, ObstacleKind, Vec2 } from "./types";
 import { OUR_YACHT } from "./yacht";
 
@@ -7,6 +10,8 @@ export const HARBOUR_STEP_SECONDS = 1 / 60;
 const SUBSTEPS = 2;
 export const CONTACT_MERGE_SECONDS = 1.5;
 const RHO_AIR = 1.225;
+const G = 9.80665;
+const DEG = Math.PI / 180;
 const LINE_STIFFNESS = 20000;
 const LINE_DAMPING = 6000;
 const CONTACT_DAMPING = 40000;
@@ -15,13 +20,19 @@ const DEFAULT_STIFFNESS: Record<ObstacleKind, number> = {
   pontoon: 60000, quay: 60000, wall: 60000, pile: 50000, boat: 40000, buoy: 8000, person: 3000,
 };
 
-export function createHarbourState(pose: Pose, init: Partial<Pick<HarbourState, "u" | "v" | "r" | "lines" | "engine" | "gear">> = {}): HarbourState {
-  return {
+export interface HarbourInit extends Partial<Pick<HarbourState, "u" | "v" | "r" | "lines" | "engine" | "gear">> {
+  /** Set sail with these sheets in this wind (sail exercises); omitted under bare poles. */
+  sails?: { controls: Controls; wind: { speed: number; direction: number } };
+}
+
+export function createHarbourState(pose: Pose, init: HarbourInit = {}, yacht: HarbourYacht = OUR_YACHT): HarbourState {
+  const base: HarbourState = {
     t: 0, x: pose.x, y: pose.y, heading: compass(pose.heading),
     u: init.u ?? 0, v: init.v ?? 0, r: init.r ?? 0, rudder: 0,
     engine: init.engine ?? 0, shiftTimer: 0, gear: init.gear ?? 0,
-    touching: {}, contacts: [], lines: init.lines ?? [],
+    touching: {}, contacts: [], lines: init.lines ?? [], heel: 0, sails: null,
   };
+  return init.sails ? { ...base, sails: setSails(base, init.sails.controls, init.sails.wind, yacht) } : base;
 }
 
 /** Speed through the water, knots, signed: negative = sternway. */
@@ -52,11 +63,36 @@ function stepEngine(state: HarbourState, throttle: number, yacht: HarbourYacht, 
 interface Forces { X: number; Y: number; N: number; diag: HarbourDiagnostics; contact: ContactSample[] }
 interface ContactSample { obstacle: Obstacle; speed: number }
 
-function forces(s: HarbourState, world: HarbourWorld, yacht: HarbourYacht): Forces {
+/** Wave-making wall plus skin friction, N, opposing u (always >= 0 for u >= 0). */
+function surgeResistance(u: number, yacht: HarbourYacht, neutral: boolean) {
+  const a = Math.abs(u);
+  const fn = a / Math.sqrt(G * yacht.lwl);
+  const quadratic = (u >= 0 ? yacht.surgeQuadratic : yacht.surgeQuadratic * yacht.asternDragFactor) + (neutral ? yacht.propDrag : 0);
+  const waves = residuaryShare(fn, yacht.residuary) * yacht.displacement * G;
+  return yacht.surgeLinear * a + quadratic * a * a + waves;
+}
+
+/** Lift factor of the rudder blade by angle of attack, rad: linear to the
+ * stall, then falling to about 60% of the peak (flat-plate side force). */
+function rudderLift(alpha: number, stall: number) {
+  const a = Math.abs(alpha);
+  const lift = a <= stall ? a : Math.max(0.6 * stall, stall - 0.8 * (a - stall));
+  return Math.sign(alpha) * lift;
+}
+
+interface SailLoad { drive: number; side: number; moment: number }
+const NO_SAIL: SailLoad = { drive: 0, side: 0, moment: 0 };
+
+function forces(s: HarbourState, world: HarbourWorld, yacht: HarbourYacht, sail: SailLoad): Forces {
   const { u, v, r } = s;
   const { f, s: sAxis } = axes(s.heading);
   // --- Engine and propeller ---
-  const thrust = s.engine >= 0 ? s.engine * yacht.thrustAhead : s.engine * yacht.thrustAstern;
+  // Thrust falls as water already moves through the propeller (advance): the
+  // bollard figure at rest, about 70% of it at full speed ahead.
+  const n = Math.abs(s.engine);
+  const inflow = s.engine >= 0 ? Math.max(0, u) : Math.max(0, -u);
+  const pull = Math.max(0, n * n - n * inflow / yacht.thrustZeroSpeed);
+  const thrust = s.engine >= 0 ? pull * yacht.thrustAhead : -pull * yacht.thrustAstern;
   const hand = yacht.propHand === "right" ? 1 : -1;
   const fade = 1 / (1 + (Math.hypot(u, v) / yacht.propWalkFadeSpeed) ** 2);
   // Right-handed prop astern: the stern kicks to port (negative sway force at the
@@ -66,15 +102,31 @@ function forces(s: HarbourState, world: HarbourWorld, yacht: HarbourYacht): Forc
     : hand * yacht.propWalkAstern * yacht.propWalkAheadRatio * thrust * fade;
 
   // --- Rudder: only water flowing past it steers ---
+  // The blade meets the flow at its own angle plus the sideways slip of the
+  // stern (sway plus yaw at the rudder): a stern already sliding to port
+  // takes load off a blade turned to starboard. The keel ahead turns part of
+  // the sideways flow back along the hull (downwash), so the blade sees only
+  // the rest of the drift. Past the stall lift falls.
   const wash = thrust > 0 ? yacht.propWash * Math.sqrt(thrust / yacht.thrustAhead) : 0;
   const flow = u + wash;
-  const rudderForce = -yacht.rudderGain * s.rudder * flow * Math.abs(flow);
+  const slip = (u > 0 ? 1 - yacht.rudderDownwash : 1) * v + r * yacht.rudderX;
+  const alpha = s.rudder + (Math.abs(flow) > 0.05 ? Math.atan(slip / flow) : 0);
+  const lift = rudderLift(alpha, yacht.rudderStall);
+  const rudderForce = -yacht.rudderGain * lift * flow * Math.abs(flow);
+  // A blade across the flow brakes: profile drag rising with the square of its sine.
+  const rudderDrag = -yacht.rudderDragGain * (0.02 + 1.1 * Math.sin(alpha) ** 2) * flow * Math.abs(flow);
 
   // --- Hull ---
-  const surgeQ = u >= 0 ? yacht.surgeQuadratic : yacht.surgeQuadratic * yacht.asternDragFactor;
-  const Xh = -(yacht.surgeLinear * u + surgeQ * u * Math.abs(u));
-  const Yh = -((yacht.swayLinear + yacht.swayKeelLift * Math.abs(u)) * v + yacht.swayQuadratic * v * Math.abs(v));
-  const Nh = Yh * yacht.lateralCentre
+  // The keel grips less as she heels (projected area and lift direction): the
+  // trainer's cos^2 (ADR-0002), only felt under sail.
+  const grip = Math.cos(s.heel * DEG) ** 2;
+  const Xh = -Math.sign(u) * surgeResistance(u, yacht, s.gear === 0);
+  const Yh = -((yacht.swayLinear + yacht.swayKeelLift * grip * Math.abs(u)) * v + yacht.swayQuadratic * v * Math.abs(v));
+  // Munk moment: in an ideal fluid a hull moving at a drift angle is turned
+  // broadside; the keel cancels most of it. Ahead it moves the pivot point
+  // forward, astern aft, which is why the bow wanders when going astern.
+  const munk = -yacht.munkShare * (yacht.massSway - yacht.massSurge) * u * v;
+  const Nh = Yh * yacht.lateralCentre + munk
     // Keel and rudder damp yaw less with sternway, so prop walk keeps swinging the stern.
     - (yacht.yawLinear + yacht.yawSpeed * (u >= 0 ? u : -0.4 * u)) * r - yacht.yawQuadratic * r * Math.abs(r);
 
@@ -91,9 +143,9 @@ function forces(s: HarbourState, world: HarbourWorld, yacht: HarbourYacht): Forc
   const cosFrom = relSpeed > 1e-9 ? -ax / relSpeed : 0;
   const Nw = Yw * yacht.loa * (yacht.windageCentreBase + yacht.windageCentreSlope * cosFrom);
 
-  let X = thrust + Xh + Xw;
-  let Y = propWalk + rudderForce + Yh + Yw;
-  let N = propWalk * yacht.propX + rudderForce * yacht.rudderX + Nh + Nw;
+  let X = thrust + rudderDrag + Xh + Xw + sail.drive;
+  let Y = propWalk + rudderForce + Yh + Yw + sail.side;
+  let N = propWalk * yacht.propX + rudderForce * yacht.rudderX + Nh + Nw + sail.moment;
 
   // --- Contacts and lines, computed in the world frame ---
   let Fx = 0, Fy = 0, Nc = 0, contactForce = 0;
@@ -142,7 +194,8 @@ function forces(s: HarbourState, world: HarbourWorld, yacht: HarbourYacht): Forc
   N += Nc;
   return {
     X, Y, N, contact,
-    diag: { thrust, rudderFlow: flow, rudderForce, propWalkForce: propWalk, windForce: [Xw, Yw], windMoment: Nw, contactForce },
+    diag: { thrust, rudderFlow: flow, rudderForce, propWalkForce: propWalk, windForce: [Xw, Yw], windMoment: Nw, contactForce,
+      sailDrive: sail.drive, sailSide: sail.side, sailMoment: sail.moment },
   };
 }
 
@@ -154,11 +207,19 @@ export function stepHarbour(prev: HarbourState, input: HarbourInput, world: Harb
   const maxTurn = yacht.rudderRate * dt;
   const rudder = prev.rudder + clamp(target - prev.rudder, -maxTurn, maxTurn);
   let s: HarbourState = { ...prev, ...engine, rudder };
+  // Sails: once per step from the state at its start (the rig and the crew move
+  // slowly next to the 1/120 s substeps).
+  let sail = NO_SAIL;
+  if (prev.sails) {
+    const out = stepSails(prev, prev.sails, input.sails ?? prev.sails.live, world.wind, yacht, dt);
+    sail = out;
+    s = { ...s, heel: out.heel, sails: out.sails };
+  }
   const h = dt / SUBSTEPS;
   let diag: HarbourDiagnostics | null = null;
   const touchedNow = new Map<string, ContactSample>();
   for (let i = 0; i < SUBSTEPS; i++) {
-    const F = forces(s, world, yacht);
+    const F = forces(s, world, yacht, sail);
     diag = F.diag;
     for (const c of F.contact) {
       const seen = touchedNow.get(c.obstacle.id);

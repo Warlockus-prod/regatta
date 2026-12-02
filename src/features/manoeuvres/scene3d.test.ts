@@ -50,7 +50,7 @@ describe("3D harbour mapping", () => {
     expect(y.rudderAngle).toBeLessThanOrEqual(35);
   });
 
-  it("sets the sails under sail, from the shared session", () => {
+  it("sets the sails under sail, from the harbour model", () => {
     const ex = manoeuvreById("gates-sail")!;
     let run = createRun(ex);
     for (let i = 0; i < 90; i++) run = stepRun(ex, run, NEUTRAL);
