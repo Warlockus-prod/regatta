@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { manoeuvreById, type ManoeuvreExercise } from "@/data/manoeuvres";
+import { MANOEUVRES, manoeuvreById, type ManoeuvreExercise } from "@/data/manoeuvres";
 import { angleDiff } from "@/lib/harbour-physics";
 import { createRun, scoreRun, stepRun, stepSeconds, type RunInput, type RunState } from "./runner";
-import { GHOST_KEY_PREFIX, GHOST_MODEL, ghostFrom, ghostPoseAt, isBetter, keepBest, parseGhost, readGhost, replayAt, TRACE_EVERY, type Ghost } from "./replay";
+import { GHOST_KEY_PREFIX, GHOST_MAX_CHARS, GHOST_MAX_SECONDS, GHOST_MODEL, ghostFrom, ghostPoseAt, isBetter, keepBest, parseGhost, readGhost, replayAt, TRACE_EVERY, type Ghost } from "./replay";
 
 // Contract (owner decision 2026-12-01): the replay shows the attempt as it
 // happened, and the ghost of the best attempt is where that attempt was at the
@@ -66,12 +66,15 @@ describe("ghost of the best attempt", () => {
     expect(Math.hypot(after.x - run.pose.x, after.y - run.pose.y)).toBeLessThan(0.1);
   });
 
-  it("fits the longest attempt in a small stored row", () => {
-    const e = manoeuvreById("gates-sail")!;
-    expect(e.criteria.timeLimit).toBe(240);
-    const { kept } = attempt(e, () => ({ helm: 0.2, throttle: 0, sheets: "trim" }));
-    const text = JSON.stringify(ghostFrom(kept, 1));
-    expect(text.length).toBeLessThan(32 * 1024);
+  it("keeps the longest attempt whole, in a stored row well under its cap", () => {
+    for (const ex of MANOEUVRES) expect(ex.criteria.timeLimit).toBeLessThanOrEqual(GHOST_MAX_SECONDS);
+    const e = MANOEUVRES.reduce((a, b) => b.criteria.timeLimit > a.criteria.timeLimit ? b : a);
+    const { kept, run } = attempt(e, () => ({ helm: 0.2, throttle: 0, sheets: "trim" }));
+    expect(run.t).toBeGreaterThanOrEqual(e.criteria.timeLimit);
+    const ghost = ghostFrom(kept, 1), text = JSON.stringify(ghost);
+    // A finish comes no later than the time limit, so a ghost is never cut short.
+    expect(ghost.time).toBeGreaterThanOrEqual(e.criteria.timeLimit);
+    expect(text.length).toBeLessThan(GHOST_MAX_CHARS / 2);
     expect(parseGhost(text)).not.toBeNull();
   });
 

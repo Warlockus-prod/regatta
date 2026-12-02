@@ -137,7 +137,10 @@ test.describe('Multiplayer smoke', () => {
     // Guest joins
     await g.setViewportSize({ width: 390, height: 844 });
     await g.goto('/multiplayer?embed=1');
-    await expect(g.getByRole('heading', { name: 'Быстрая онлайн-гонка' })).toBeVisible({ timeout: 10_000 });
+    // Package 32: in the app's web view the native header carries the title, so
+    // the embedded menu has no heading of its own; wait for the menu itself.
+    await expect(g.getByTestId('mp-menu')).toBeVisible({ timeout: 10_000 });
+    await expect(g.getByRole('heading', { name: 'Быстрая онлайн-гонка' })).toHaveCount(0);
     const guestNick = 'Guest_' + Date.now().toString(36);
     await expect(g.getByPlaceholder('Введи ник')).not.toHaveValue('');
     await g.getByPlaceholder('Введи ник').fill(guestNick);
@@ -199,12 +202,15 @@ test.describe('Multiplayer smoke', () => {
     });
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/multiplayer?embed=1');
-    await expect(page.getByRole('heading', { name: 'Мультиплеер' })).toBeVisible({ timeout: 10_000 });
+    // Embedded menu: no heading of its own (package 32), see the guest above.
+    await expect(page.getByTestId('mp-menu')).toBeVisible({ timeout: 10_000 });
     await page.getByPlaceholder('Введи ник').fill('Solo_' + Date.now().toString(36));
     await page.getByRole('button', { name: 'Создать лобби' }).click();
     await expect(page.getByText(/КОД ЛОББИ/)).toBeVisible({ timeout: 10_000 });
+    // A new lobby already holds three bots, so one more makes 5 (the guest case above).
+    await expect(page.getByText(/ИГРОКИ · 4 \/ 10/)).toBeVisible({ timeout: 10_000 });
     await page.getByRole('button', { name: 'Добавить бота' }).click();
-    await expect(page.getByText(/ИГРОКИ · 2 \/ 10/)).toBeVisible();
+    await expect(page.getByText(/ИГРОКИ · 5 \/ 10/)).toBeVisible();
     await page.getByRole('button', { name: /Старт гонки/ }).click();
     await expect(page.locator('[data-scene="next"] canvas')).toBeVisible({ timeout: 25_000 });
     await expect(page.getByText("Паруса в сетевой гонке настраиваются автоматически. Ты управляешь рулем.", { exact: true })).toBeVisible({ timeout: 15_000 });

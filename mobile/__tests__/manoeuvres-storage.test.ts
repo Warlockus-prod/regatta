@@ -56,8 +56,8 @@ it("lets the ghost of a best attempt cross the bridge, persist and be removed", 
   expect(await AsyncStorage.getItem(KEY)).toBe(row);
   await persistManoeuvresStorage({ [GHOST]: null });
   expect(await AsyncStorage.getItem(GHOST)).toBeNull();
-  // The longest attempt (300 s at 5 poses a second) fits one message.
-  const long = ghost({ time: 300, track: Array.from({ length: 3 * 1501 }, (_, i) => (i % 3 === 2 ? 3599 : -99999)) });
+  // The longest attempt (600 s at 5 poses a second, every number at its widest) fits one message.
+  const long = ghost({ time: 600, track: Array.from({ length: 3 * 3001 }, (_, i) => (i % 3 === 2 ? 3599 : -99999)) });
   expect(isManoeuvresGhostText(long)).toBe(true);
   expect(JSON.stringify({ type: "manoeuvres-storage", entries: { [GHOST]: long } }).length).toBeLessThan(MANOEUVRES_MESSAGE_MAX_CHARS);
 });

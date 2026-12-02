@@ -18,8 +18,10 @@ export const TRACE_EVERY = 3;
 export const GHOST_SAMPLE_SECONDS = 0.2;
 /** Bumped when the harbour model changes enough that an old best attempt means nothing (1: ADR-0024). */
 export const GHOST_MODEL = 1;
-/** Longest attempt a ghost keeps, s (the longest time limit is 240 s). */
-export const GHOST_MAX_SECONDS = 300;
+/** Longest attempt a ghost keeps, s: the longest time limit (600 s, the windward course; a test holds every limit to it). */
+export const GHOST_MAX_SECONDS = 600;
+/** Largest stored ghost, characters: a 600 s track with room to spare (the app bridge checks the same). */
+export const GHOST_MAX_CHARS = 128 * 1024;
 export const GHOST_KEY_PREFIX = "regatta.manoeuvres.ghost.v1.";
 
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -82,7 +84,7 @@ export function isBetter(next: Pick<Ghost, "stars" | "time">, best: Ghost | null
 
 /** A stored ghost, or null for anything unknown, corrupt, too big or from an older model. */
 export function parseGhost(raw: string | null): Ghost | null {
-  if (!raw || raw.length > 64 * 1024) return null;
+  if (!raw || raw.length > GHOST_MAX_CHARS) return null;
   try {
     const g = JSON.parse(raw) as Partial<Ghost>;
     if (!g || g.version !== 1 || g.model !== GHOST_MODEL || (g.stars !== 1 && g.stars !== 2 && g.stars !== 3)) return null;

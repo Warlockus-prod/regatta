@@ -16,7 +16,10 @@ export const MANOEUVRES_WEB_STORAGE_KEY = "regatta.manoeuvres.v1";
 export const MANOEUVRES_GHOST_PREFIX = "regatta.manoeuvres.ghost.v1.";
 const GHOST_KEY = /^regatta\.manoeuvres\.ghost\.v1\.[a-z0-9-]{1,48}$/;
 const MAX_CHARS = 4096;
-const MAX_GHOST_CHARS = 64 * 1024;
+/** GHOST_MAX_CHARS, GHOST_MAX_SECONDS and GHOST_SAMPLE_SECONDS of replay.ts: a 600 s attempt, 5 poses a second. */
+const MAX_GHOST_CHARS = 128 * 1024;
+const MAX_GHOST_SECONDS = 600;
+const MAX_GHOST_POSES = MAX_GHOST_SECONDS / 0.2 + 2;
 /** A message from the page carries one row; a ghost row is the largest. */
 export const MANOEUVRES_MESSAGE_MAX_CHARS = MAX_GHOST_CHARS + 1024;
 export type ManoeuvresWebStorage = Record<string, string | null>;
@@ -52,9 +55,9 @@ export function isManoeuvresGhostText(value: string): boolean {
     if (!g || typeof g !== "object" || Array.isArray(g)) return false;
     if (Object.keys(g).some(key => !["version", "model", "stars", "time", "dt", "track"].includes(key))) return false;
     if (g.version !== 1 || !Number.isInteger(g.model) || (g.model as number) < 1 || (g.stars !== 1 && g.stars !== 2 && g.stars !== 3)) return false;
-    if (typeof g.time !== "number" || !(g.time > 0) || g.time > 300 || g.dt !== 0.2) return false;
+    if (typeof g.time !== "number" || !(g.time > 0) || g.time > MAX_GHOST_SECONDS || g.dt !== 0.2) return false;
     const track = g.track;
-    return Array.isArray(track) && track.length >= 6 && track.length % 3 === 0 && track.length <= 3 * 1502
+    return Array.isArray(track) && track.length >= 6 && track.length % 3 === 0 && track.length <= 3 * MAX_GHOST_POSES
       && track.every(v => Number.isInteger(v) && Math.abs(v as number) <= 100000);
   } catch {
     return false;

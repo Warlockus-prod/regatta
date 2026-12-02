@@ -37,11 +37,13 @@ export function ControlSettingsSheet(props: {
   hasSheets: boolean;
   /** Surfaces that can steer with the rudder (Trainer as an option, 3D boat by default). */
   rudderAvailable: boolean;
+  /** A surface that always steers by the rudder (Manoeuvres): no course choice, only how the helm returns. */
+  rudderOnly?: boolean;
   favorites: FavoriteOption[];
   defaultFavorites: string[];
   onClose: () => void;
 }) {
-  const { surface, prefs, update, labels, hasSheets, rudderAvailable, favorites, defaultFavorites, onClose } = props;
+  const { surface, prefs, update, labels, hasSheets, rudderAvailable, rudderOnly = false, favorites, defaultFavorites, onClose } = props;
   const dialogRef = useRef<HTMLDivElement>(null);
   const id = useId();
   const closeRef = useRef(onClose);
@@ -87,12 +89,12 @@ export function ControlSettingsSheet(props: {
           <p className={styles.note}>{labels.modeNote}</p>
         </section>
 
-        {rudderAvailable && (
+        {(rudderAvailable || rudderOnly) && (
           <section className={styles.sheetGroup}>
-            <span className={styles.groupLabel}>{labels.helmSets}</span>
-            <Segmented label={labels.helmSets} value={mapping} options={[["course", labels.course], ["rudder", labels.rudder]]}
-              onChange={(m) => update((p) => ({ ...p, helmMapping: { ...p.helmMapping, [surface]: m } }))} />
-            {mapping === "rudder" && (
+            <span className={styles.groupLabel}>{rudderOnly ? labels.helm : labels.helmSets}</span>
+            {!rudderOnly && <Segmented label={labels.helmSets} value={mapping} options={[["course", labels.course], ["rudder", labels.rudder]]}
+              onChange={(m) => update((p) => ({ ...p, helmMapping: { ...p.helmMapping, [surface]: m } }))} />}
+            {(rudderOnly || mapping === "rudder") && (
               <Toggle id="tc-return" label={labels.returnCenter} note={labels.returnCenterNote} checked={prefs.helmReturnToCenter} onChange={(v) => update({ helmReturnToCenter: v })} />
             )}
           </section>
