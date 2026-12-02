@@ -4,9 +4,10 @@ import { test, expect, type Page } from '@playwright/test';
 // Manoeuvres (/manoeuvres) and the radio phonetic drill (/radio/alfabet).
 // Contract: a fresh device sees the exercise list with only the first exercise
 // of each track open; the briefing starts a live attempt; a throttle detent
-// moves the boat (HUD speed and the scene's speed rise from zero) and holding
-// the helm button turns the rudder; the 3D harbour switches camera (or the plan
-// shows without WebGL); a sailed course opens in turn and names its legs; no page
+// moves the boat (HUD speed and the scene's speed rise from zero); the trainer's
+// controls open on the helm wheel, and in slider mode holding the helm button or
+// the rudder slider turns the rudder; the 3D harbour switches camera, turns under
+// a drag and resets the view (or the plan shows without WebGL); a sailed course opens in turn and names its legs; no page
 // error and no console error.
 // The drill page answers a recognition question and gives feedback.
 // ============================================================================
@@ -18,7 +19,7 @@ function collectErrors(page: Page): string[] {
   return errors;
 }
 
-test('Manoeuvres: list, briefing, start, throttle and helm change the HUD', async ({ page }) => {
+test('Manoeuvres: list, briefing, start and the throttle change the HUD', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/manoeuvres?lang=en');
 
@@ -36,12 +37,41 @@ test('Manoeuvres: list, briefing, start, throttle and helm change the HUD', asyn
   await expect(scene).toHaveAttribute('data-status', 'running');
   const speed = page.getByTestId('hud-speed');
   const before = await speed.textContent();
-  expect(Number(await scene.getAttribute('data-speed'))).toBeCloseTo(0, 2);
+  // At rest: the wind may drift the yacht a few millimetres a second before the first read.
+  expect(Number(await scene.getAttribute('data-speed'))).toBeLessThan(0.05);
 
   await page.getByTestId('throttle-1').click();
   await expect(page.getByTestId('throttle-1')).toHaveAttribute('aria-checked', 'true');
   await expect.poll(async () => Number(await scene.getAttribute('data-speed'))).toBeGreaterThan(0.2);
   await expect(speed).not.toHaveText(before ?? '');
+  expect(errors).toEqual([]);
+});
+
+// Split from the throttle case (slow 3D frames on a runner without a GPU, see AGENTS.md).
+test('Manoeuvres: the trainer controls, the helm wheel and the slider mode turn the rudder', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/manoeuvres?lang=en');
+  await page.getByTestId('exercise-alongside-onshore').click();
+  await page.getByTestId('start').click();
+  const scene = page.getByTestId('scene');
+  await expect(scene).toHaveAttribute('data-status', 'running');
+
+  // The trainer's controls: the helm wheel first, then sliders with the arrows.
+  await expect(page.getByTestId('controls')).toHaveAttribute('data-mode', 'wheels');
+  await expect(page.getByTestId('wheel-deck')).toBeVisible();
+  // A quarter turn of the wheel clockwise puts the rudder to starboard.
+  const wheel = (await page.getByTestId('wheel-helm').boundingBox())!;
+  const [cx, cy, r] = [wheel.x + wheel.width / 2, wheel.y + wheel.height / 2, wheel.width * 0.4];
+  await page.mouse.move(cx, cy - r);
+  await page.mouse.down();
+  for (const a of [20, 45, 70, 90]) await page.mouse.move(cx + r * Math.sin(a * Math.PI / 180), cy - r * Math.cos(a * Math.PI / 180));
+  await page.mouse.up();
+  await expect.poll(async () => Number(await scene.getAttribute('data-helm'))).toBeGreaterThan(0.1);
+
+  await page.getByTestId('mode-sliders').click();
+  await expect(page.getByTestId('controls')).toHaveAttribute('data-mode', 'sliders');
+  await page.getByTestId('helm-centre').click();
+  await expect.poll(async () => Number(await scene.getAttribute('data-helm'))).toBe(0);
 
   const helm = page.getByTestId('helm-starboard');
   const box = (await helm.boundingBox())!;
@@ -54,6 +84,9 @@ test('Manoeuvres: list, briefing, start, throttle and helm change the HUD', asyn
   await page.getByTestId('helm-centre').click();
   await expect.poll(async () => Number(await scene.getAttribute('data-helm'))).toBe(0);
   expect(held).toBeGreaterThan(0.1);
+
+  await page.getByTestId('rudder-slider').fill('-20');
+  await expect.poll(async () => Number(await scene.getAttribute('data-helm'))).toBeLessThan(-0.3);
 
   expect(errors).toEqual([]);
 });
@@ -77,6 +110,30 @@ test('Manoeuvres in 3D: the harbour view and the view from astern', async ({ pag
   await expect(camera).toHaveText('Behind the yacht');
   await camera.click();
   await expect(camera).toHaveText('Harbour view');
+  expect(errors).toEqual([]);
+});
+
+// Split from the camera switch for the same reason: a free view, a drag turns and tilts the scene
+// and offers to reset it (owner, 2026-12-02: "turn the 3D as I like, zoom in").
+test('Manoeuvres in 3D: a drag turns the harbour and the view resets', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/manoeuvres?lang=en');
+  await page.getByTestId('exercise-alongside-onshore').click();
+  await page.getByTestId('start').click();
+  const scene = page.getByTestId('scene');
+  await expect(scene).toHaveAttribute('data-status', 'running');
+  if (!(await page.getByTestId('scene-3d').count())) { expect(errors).toEqual([]); return; }
+  const canvas = scene.locator('canvas');
+  await expect(canvas).toBeVisible();
+  await expect(page.getByTestId('view-reset')).toHaveCount(0);
+  const box = (await canvas.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 120, box.y + box.height / 2 + 30);
+  await page.mouse.up();
+  await expect(page.getByTestId('view-reset')).toBeVisible();
+  await page.getByTestId('view-reset').click();
+  await expect(page.getByTestId('view-reset')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -110,7 +167,12 @@ test('Manoeuvres on a phone: the controls stay reachable without horizontal scro
   await page.getByTestId('exercise-alongside-onshore').click();
   await page.getByTestId('start').click();
   await expect(page.getByTestId('scene')).toHaveAttribute('data-status', 'running');
-  for (const id of ['helm-port', 'helm-centre', 'helm-starboard', 'throttle-0']) {
+  await expect(page.getByTestId('wheel-deck')).toBeVisible();
+  const deck = (await page.getByTestId('wheel-deck').boundingBox())!;
+  expect(deck.x).toBeGreaterThanOrEqual(0);
+  expect(deck.x + deck.width).toBeLessThanOrEqual(390);
+  await page.getByTestId('mode-sliders').click();
+  for (const id of ['mode-wheels', 'helm-port', 'helm-centre', 'helm-starboard', 'throttle-0']) {
     const control = page.getByTestId(id);
     await control.scrollIntoViewIfNeeded();
     const box = (await control.boundingBox())!;

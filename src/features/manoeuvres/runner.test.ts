@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { COURSE_LIMITS, MANOEUVRES, manoeuvreById, type CourseLeg, type ManoeuvreExercise } from "@/data/manoeuvres";
 import { angleDiff, clearance, createHarbourState, hullWorld, KNOT, OUR_YACHT, type Vec2 } from "@/lib/harbour-physics";
 import { legPoint, rayCrossing, roundingRay, roundingTurn } from "./course";
-import { castOff, createRun, scoreRun, stepRun, stepSeconds, targetDistance, type RunInput, type RunState } from "./runner";
+import { castOff, createRun, scoreRun, sheetEases, stepRun, stepSeconds, targetDistance, type RunInput, type RunState } from "./runner";
 import { isUnlocked, nextExercise, parseProgress, recordStars } from "./progress";
 
 const clampHelm = (v: number) => Math.max(-1, Math.min(1, v));
@@ -166,6 +166,22 @@ function skipper(e: ManoeuvreExercise, { closeHauled = 50, offset = 16, flip = f
     return { helm: steer(run, heading, 25), throttle: 0, sheets: "trim" };
   };
 }
+
+describe("sheets by hand", () => {
+  it("manual sheets set the trim the wheels show, and an eased main slows the boat", () => {
+    const e = manoeuvreById("gates-sail")!;
+    let trimmed = createRun(e), eased = createRun(e);
+    expect(sheetEases(createRun(manoeuvreById("alongside-onshore")!))).toBeNull();
+    for (let i = 0; i < 200; i++) {
+      trimmed = stepRun(e, trimmed, { helm: 0, throttle: 0, sheets: "trim" });
+      eased = stepRun(e, eased, { helm: 0, throttle: 0, sheets: "manual", mainEase: 1, jibEase: 1 });
+    }
+    const shown = sheetEases(eased)!;
+    expect(shown.main).toBeGreaterThan(0.9);
+    expect(shown.jib).toBeGreaterThan(0.9);
+    expect(eased.speedKn).toBeLessThan(trimmed.speedKn - 1);
+  });
+});
 
 describe("sailed courses", () => {
   const COURSES = ["beam-run", "windward-return", "tack-twice"] as const;

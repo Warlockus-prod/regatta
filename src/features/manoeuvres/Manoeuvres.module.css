@@ -58,6 +58,21 @@
 .hud dt { color: var(--text-secondary); font-size: 13px; line-height: 18px; }
 .hud dd { margin: 0; font-size: 16px; line-height: 22px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .dock { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.dockSail { grid-template-columns: minmax(0, 1fr); }
+/* The trainer's controls (2026-12-02): mode switch and gear on top, then wheels or sliders. */
+.controls { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.controlsHead { display: flex; align-items: center; gap: 8px; }
+.modeSwitch { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 10px; border: 1px solid var(--border-subtle); }
+.modeSwitch button { min-height: 44px; border-radius: 8px; background: none; color: var(--text-primary); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+.modeSwitch button.active { background: var(--accent-cyan); color: var(--accent-ink); }
+.gear { flex-shrink: 0; }
+.deckEngine { height: 300px; min-width: 0; }
+.deckSail { height: 260px; min-width: 0; }
+.trimRow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.range { display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 18px; color: var(--text-secondary); }
+.range span { display: flex; justify-content: space-between; gap: 8px; }
+.range output { color: var(--text-primary); font-weight: 650; font-variant-numeric: tabular-nums; }
+.range input { width: 100%; min-height: 44px; accent-color: var(--accent-cyan); touch-action: pan-y; }
 .steer { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 /* The two arrows side by side and the rudder angle under them, the width of the column: between the
    arrows it had a third of it and "Прямо руль" or "11° Steuerbord" did not fit. */
@@ -102,6 +117,8 @@
   .hud dt { font-size: 12px; line-height: 16px; }
   .hud dd { line-height: 20px; }
   .dock { gap: 8px; }
+  .deckEngine { height: 232px; }
+  .deckSail { height: 230px; }
   .lever { gap: 3px; }
   .readout { font-size: 14px; }
   .row { gap: 12px; padding: 14px 0; }

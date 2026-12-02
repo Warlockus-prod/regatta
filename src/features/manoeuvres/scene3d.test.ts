@@ -3,7 +3,7 @@ import { MANOEUVRES, manoeuvreById } from "@/data/manoeuvres";
 import { createRun, stepRun, type RunInput } from "./runner";
 import { focusPoint } from "./scene";
 import {
-  beaconPoint, berthOutline, blocksView, bollards, chaseBearing, chaseCamera, dashesAlong, easeAngle, harbourCamera, mooredInView, swellOf, toScene, yachtFromRun,
+  beaconPoint, berthOutline, blocksView, bollards, CHASE_ELEVATION, chaseBearing, chaseCamera, clampZoom, dashesAlong, dragOrbit, ELEVATION_RANGE, FREE_ORBIT, HARBOUR_ELEVATION, ZOOM_RANGE, easeAngle, harbourCamera, mooredInView, swellOf, toScene, yachtFromRun,
 } from "./scene3d";
 
 // Contract: the 3D harbour shows the run it is given and nothing else. The
@@ -89,6 +89,34 @@ describe("cameras", () => {
     const rb = Math.hypot(b.position[0] - b.target[0], b.position[2] - b.target[2]);
     expect(rb).toBeCloseTo(ra, 0);
     expect(harbourCamera(ex, run, 1.2, FOV, 0, 2).position[1]).toBeCloseTo(a.position[1] * 2, 3);
+  });
+
+  it("a free view (owner, 2026-12-02): a drag turns and tilts both cameras, zoom stays in range", () => {
+    const ex = manoeuvreById("alongside-onshore")!, run = createRun(ex);
+    // A sideways drag turns, a downward drag lifts the camera, both from the mode's default height.
+    const turned = dragOrbit(FREE_ORBIT, 100, 0, HARBOUR_ELEVATION);
+    expect(turned.azimuth).toBeCloseTo(35, 6);
+    expect(turned.elevation).toBeCloseTo(HARBOUR_ELEVATION, 6);
+    const lifted = dragOrbit(turned, 0, 100, HARBOUR_ELEVATION);
+    expect(lifted.elevation).toBeGreaterThan(HARBOUR_ELEVATION);
+    expect(dragOrbit(FREE_ORBIT, 0, 10_000, HARBOUR_ELEVATION).elevation).toBe(ELEVATION_RANGE[1]);
+    expect(dragOrbit(FREE_ORBIT, 0, -10_000, CHASE_ELEVATION).elevation).toBe(ELEVATION_RANGE[0]);
+    expect(dragOrbit(FREE_ORBIT, -100, 0, 0).azimuth).toBeCloseTo(325, 6);
+    expect(clampZoom(10)).toBe(ZOOM_RANGE[1]);
+    expect(clampZoom(0.01)).toBe(ZOOM_RANGE[0]);
+    // Higher over the harbour means a steeper look: the camera rises and stays well clear of the water it looks at.
+    const low = harbourCamera(ex, run, 1.2, FOV, 0, 1, 15), high = harbourCamera(ex, run, 1.2, FOV, 0, 1, 70);
+    expect(high.position[1]).toBeGreaterThan(low.position[1]);
+    const reach = (c: { position: readonly number[]; target: readonly number[] }) => Math.hypot(c.position[0] - c.target[0], c.position[1] - c.target[1], c.position[2] - c.target[2]);
+    expect(Math.min(reach(high), reach(low))).toBeGreaterThan(20);
+    // The chase view swings round the boat too: a half turn puts the camera ahead of the bow.
+    const bearing = chaseBearing(ex, run) ?? 0;
+    const boat = toScene([run.pose.x, run.pose.y]);
+    const astern = chaseCamera(run, bearing), ahead = chaseCamera(run, bearing, 1, 24, 180);
+    const flat = (c: { position: readonly number[] }) => [c.position[0] - boat.x, c.position[2] - boat.z];
+    const [ax, az] = flat(astern), [bx, bz] = flat(ahead);
+    expect(ax * bx + az * bz).toBeLessThan(0);
+    expect(chaseCamera(run, bearing, 1, 24, 0, 60).position[1]).toBeGreaterThan(astern.position[1]);
   });
 
   it("the chase view keeps the boat and its target in one picture, the boat between camera and target", () => {
