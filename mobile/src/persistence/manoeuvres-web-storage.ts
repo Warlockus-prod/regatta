@@ -14,12 +14,18 @@ export const MANOEUVRES_WEB_STORAGE_KEY = "regatta.manoeuvres.v1";
 const MAX_CHARS = 4096;
 export type ManoeuvresWebStorage = Record<string, string | null>;
 
-/** The stored row as the page writes it: version 1 and 1-3 stars per exercise id. */
+/** The stored row as the page writes it: version 1, 1-3 stars per exercise id
+ * and, once the learner has chosen, the view choice (`view.prediction`, the
+ * prediction line on or off). Nothing else crosses. */
 export function isManoeuvresStoreText(value: string): boolean {
   if (value.length > MAX_CHARS) return false;
   try {
     const data = JSON.parse(value) as unknown;
     if (!data || typeof data !== "object" || Array.isArray(data) || (data as { version?: unknown }).version !== 1) return false;
+    if (Object.keys(data).some(key => key !== "version" && key !== "stars" && key !== "view")) return false;
+    const view = (data as { view?: unknown }).view;
+    if (view !== undefined && (!view || typeof view !== "object" || Array.isArray(view)
+      || Object.keys(view).length !== 1 || typeof (view as { prediction?: unknown }).prediction !== "boolean")) return false;
     const stars = (data as { stars?: unknown }).stars;
     if (!stars || typeof stars !== "object" || Array.isArray(stars)) return false;
     return Object.entries(stars).every(([id, n]) => /^[a-z0-9-]{1,48}$/.test(id) && (n === 1 || n === 2 || n === 3));

@@ -20,6 +20,30 @@ const DEFAULT_STIFFNESS: Record<ObstacleKind, number> = {
   pontoon: 60000, quay: 60000, wall: 60000, pile: 50000, boat: 40000, buoy: 8000, person: 3000,
 };
 
+// Broad phase: a shape whose bounding circle stays clear of the hull's cannot
+// touch it, so the exact test below is skipped for it. Only work is saved; the
+// forces are the same (the prediction line runs the model many times a second).
+const reachOf = new WeakMap<HarbourYacht, number>();
+const boundsOf = new WeakMap<Obstacle["shape"], { x: number; y: number; r: number }>();
+function hullReach(yacht: HarbourYacht): number {
+  let r = reachOf.get(yacht);
+  if (r === undefined) { r = Math.max(...yacht.hull.map(p => Math.hypot(p[0], p[1]))); reachOf.set(yacht, r); }
+  return r;
+}
+function shapeBounds(shape: Obstacle["shape"]) {
+  let b = boundsOf.get(shape);
+  if (!b) {
+    if (shape.type === "circle") b = { x: shape.x, y: shape.y, r: shape.r };
+    else {
+      const n = shape.points.length;
+      const x = shape.points.reduce((a, p) => a + p[0], 0) / n, y = shape.points.reduce((a, p) => a + p[1], 0) / n;
+      b = { x, y, r: Math.max(...shape.points.map(p => Math.hypot(p[0] - x, p[1] - y))) };
+    }
+    boundsOf.set(shape, b);
+  }
+  return b;
+}
+
 export interface HarbourInit extends Partial<Pick<HarbourState, "u" | "v" | "r" | "lines" | "engine" | "gear">> {
   /** Set sail with these sheets in this wind (sail exercises); omitted under bare poles. */
   sails?: { controls: Controls; wind: { speed: number; direction: number } };
@@ -161,7 +185,10 @@ function forces(s: HarbourState, world: HarbourWorld, yacht: HarbourYacht, sail:
   const hull = hullWorld(s, yacht);
   const samples = densify(hull);
   const contact: ContactSample[] = [];
+  const reach = hullReach(yacht) + 1e-6;
   for (const obstacle of world.obstacles) {
+    const b = shapeBounds(obstacle.shape);
+    if (Math.hypot(b.x - s.x, b.y - s.y) > reach + b.r) continue;
     const hits = penetrations(hull, samples, obstacle.shape);
     if (!hits.length) continue;
     const k = obstacle.stiffness ?? DEFAULT_STIFFNESS[obstacle.kind];

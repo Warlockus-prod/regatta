@@ -36,6 +36,17 @@ export const copy = {
   schemeLabel: t7("Схема манёвра: старт, путь и цель, стрелка показывает ветер", "Manoeuvre diagram: start, track and target, the arrow shows the wind", "Schemat manewru: start, droga i cel, strzałka pokazuje wiatr", "Esquema de la maniobra: salida, trayectoria y objetivo; la flecha indica el viento", "Schéma de la manœuvre : départ, trajet et objectif, la flèche indique le vent", "Skizze des Manövers: Start, Weg und Ziel, der Pfeil zeigt den Wind", "Schema della manovra: partenza, percorso e obiettivo, la freccia indica il vento"),
   sceneLabel: t7("Гавань, вид сверху", "Harbour seen from above", "Port widziany z góry", "Puerto visto desde arriba", "Port vu du dessus", "Hafen von oben", "Porto visto dall'alto"),
   scene3dLabel: t7("Гавань в 3D: наша яхта, причалы и цель манёвра", "The harbour in 3D: our yacht, the berths and the goal of the manoeuvre", "Port w 3D: nasz jacht, pomosty i cel manewru", "El puerto en 3D: nuestro velero, los atraques y el objetivo de la maniobra", "Le port en 3D : notre voilier, les postes et le but de la manœuvre", "Der Hafen in 3D: unsere Yacht, die Liegeplätze und das Ziel des Manövers", "Il porto in 3D: la nostra barca, gli ormeggi e l'obiettivo della manovra"),
+  prediction: {
+    label: t7("Линия прогноза", "Prediction line", "Linia prognozy", "Línea de previsión", "Ligne de prévision", "Vorhersagelinie", "Linea di previsione"),
+    hint: t7(
+      "Линия на воде показывает, где будет яхта через {s}\u00a0с, если ничего не менять. Красная линия: впереди удар.",
+      "The line on the water shows where the yacht will be in {s}\u00a0s if you change nothing. Red means a hit ahead.",
+      "Linia na wodzie pokazuje, gdzie jacht będzie za {s}\u00a0s, jeśli niczego nie zmienisz. Czerwona oznacza uderzenie przed tobą.",
+      "La línea en el agua muestra dónde estará el velero dentro de {s}\u00a0s si no cambias nada. En rojo: un golpe por delante.",
+      "La ligne sur l'eau montre où sera le voilier dans {s}\u00a0s si tu ne changes rien. En rouge : un choc à venir.",
+      "Die Linie auf dem Wasser zeigt, wo die Yacht in {s}\u00a0s ist, wenn du nichts änderst. Rot heißt: ein Aufprall voraus.",
+      "La linea sull'acqua mostra dove sarà la barca tra {s}\u00a0s se non cambi nulla. Rossa: un urto in arrivo."),
+  },
   camera: {
     toChase: t7("Камера за яхтой", "Behind the yacht", "Kamera za jachtem", "Cámara tras el velero", "Caméra derrière le voilier", "Kamera hinter der Yacht", "Camera dietro la barca"),
     toHarbour: t7("Вид на гавань", "Harbour view", "Widok na port", "Vista del puerto", "Vue du port", "Blick auf den Hafen", "Vista del porto"),

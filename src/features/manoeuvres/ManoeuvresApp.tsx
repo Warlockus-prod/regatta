@@ -7,7 +7,8 @@ import { isAppShell } from "@/lib/theme";
 import { MANOEUVRES, MANOEUVRE_TRACKS, manoeuvreById, type ManoeuvreExercise } from "@/data/manoeuvres";
 import { castOff, contactsOf, createRun, scoreRun, sheetEases, stepRun, stepSeconds, targetDistance, windAt, type RunInput, type RunResult, type RunState } from "./runner";
 import { ControlSettingsSheet, GearButton, WheelDeck, useControlLabels, useControlPrefs, type HelmTarget, type SheetTarget } from "@/features/trainer-controls";
-import { isUnlocked, nextExercise, readProgress, recordStars, type Stars } from "./progress";
+import { isUnlocked, nextExercise, readProgress, readView, recordStars, writeView, type Stars } from "./progress";
+import { continuePrediction, PREDICT_SECONDS, startPrediction, type Prediction, type PredictionJob } from "./predict";
 import { drawScene, frameCamera, type Camera, type Palette } from "./scene";
 import Schematic from "./Schematic";
 import { copy, fill } from "./copy";
@@ -44,6 +45,9 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60))
 type View = { kind: "list" } | { kind: "brief"; id: string } | { kind: "play"; id: string };
 const LIST: View = { kind: "list" };
 const INITIAL_INPUT: RunInput = { helm: 0, throttle: 0, sheets: "trim" };
+/** Time each frame may spend on the prediction line, ms: a new line every few frames, no frame waits for one. */
+const PREDICT_BUDGET_MS = 1.5;
+const PREDICT_BUDGET_LITE_MS = 0.8;
 
 // False on the server and while hydrating, true on the client afterwards: the
 // local progress and the ?ex= deep link are read only then, so the server HTML
@@ -181,9 +185,9 @@ function targetLabel(exercise: ManoeuvreExercise, hud: Hud, tl: (t: typeof copy.
   return tl(copy.hud.target);
 }
 
-interface Hud { eases: { main: number; jib: number } | null; speedKn: number; astern: boolean; throttle: number; distance: { value: number; unit: "m" | "deg" }; t: number; touches: number; wind: number; gate: number; station: number; leg: number; hasLine: boolean; rudder: number; status: RunState["status"]; x: number; y: number; heading: number }
-const hudOf = (exercise: ManoeuvreExercise, run: RunState, input: RunInput): Hud => ({
-  eases: sheetEases(run), speedKn: run.speedKn, throttle: input.throttle,
+interface Hud { ahead: number | null; eases: { main: number; jib: number } | null; speedKn: number; astern: boolean; throttle: number; distance: { value: number; unit: "m" | "deg" }; t: number; touches: number; wind: number; gate: number; station: number; leg: number; hasLine: boolean; rudder: number; status: RunState["status"]; x: number; y: number; heading: number }
+const hudOf = (exercise: ManoeuvreExercise, run: RunState, input: RunInput, ahead: Prediction | null = null): Hud => ({
+  ahead: ahead?.seconds ?? null, eases: sheetEases(run), speedKn: run.speedKn, throttle: input.throttle,
   // "Astern" only for real sternway, not for a boat drifting sideways.
   astern: !!run.harbour && run.harbour.u < -0.05 && Math.abs(run.harbour.u) >= Math.abs(run.harbour.v), distance: targetDistance(exercise, run), t: run.t, touches: contactsOf(run).length,
   wind: windAt(exercise, run.t).speed, gate: run.progress.gate, station: run.progress.station, leg: run.progress.leg, hasLine: (run.harbour?.lines.length ?? 0) > 0,
@@ -203,6 +207,10 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
   const inputRef = useRef<RunInput>(INITIAL_INPUT);
   const steerRef = useRef<-1 | 0 | 1>(0);
   const cameraRef = useRef<Camera | null>(null);
+  // The prediction line (predict.ts): on unless the learner switched it off, remembered with the stars.
+  const [prediction, setPrediction] = useState(() => readView(storage()).prediction);
+  const predictionOnRef = useRef(prediction);
+  const predictionRef = useRef<Prediction | null>(null);
   // The first HUD shows a fresh attempt, the same state the loop starts from.
   const [hud, setHud] = useState<Hud>(() => hudOf(exercise, createRun(exercise), INITIAL_INPUT));
   const [throttle, setThrottle] = useState(0);
@@ -247,12 +255,21 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
   }, []);
   const setLever = useCallback((value: number) => { inputRef.current = { ...inputRef.current, throttle: value }; setThrottle(value); }, []);
   const setSheet = useCallback((value: "trim" | "ease") => { inputRef.current = { ...inputRef.current, sheets: value }; setSheets(value); setManualEases(null); }, []);
+  const showPrediction = (on: boolean) => {
+    predictionOnRef.current = on;
+    if (!on) predictionRef.current = null;
+    setPrediction(on);
+    writeView(storage(), { prediction: on });
+  };
 
   // Simulation loop: fixed physics steps on real time, drawing every frame.
   useEffect(() => {
     runRef.current = createRun(exercise);
     inputRef.current = { ...INITIAL_INPUT };
     cameraRef.current = null;
+    predictionRef.current = null;
+    let job: PredictionJob | null = null;
+    const budget = gl.software ? PREDICT_BUDGET_LITE_MS : PREDICT_BUDGET_MS;
     // Only the plan view draws here; the 3D view reads the same refs in its own frame loop.
     const canvasOf = () => canvasRef.current, ctxOf = () => canvasOf()?.getContext("2d") ?? null;
     let palette: Palette | null = null, paletteAt = 0, raf = 0, last = performance.now(), acc = 0, hudAt = 0, finished = false;
@@ -266,6 +283,14 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
       let run = runRef.current;
       while (acc >= dt) { run = stepRun(exercise, run, inputRef.current); acc -= dt; }
       runRef.current = run;
+      // The prediction line: a few look-ahead steps each frame, a new line once one is done.
+      if (predictionOnRef.current && run.status === "running") {
+        job ??= startPrediction(exercise, run, inputRef.current);
+        const until = performance.now() + budget;
+        let line: Prediction | null = null;
+        do line = continuePrediction(job, 8); while (!line && performance.now() < until);
+        if (line) { predictionRef.current = line; job = null; }
+      } else { predictionRef.current = null; job = null; }
       const canvas = canvasOf(), ctx = ctxOf();
       if (canvas && ctx) {
         if (!palette || now - paletteAt > 1000) { palette = readPalette(); paletteAt = now; }
@@ -277,9 +302,9 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
         // The camera eases towards its framing so the view does not jump.
         const k = cam ? Math.min(1, elapsed * 2) : 1;
         cameraRef.current = cam ? { cx: cam.cx + (goal.cx - cam.cx) * k, cy: cam.cy + (goal.cy - cam.cy) * k, span: cam.span + (goal.span - cam.span) * k } : goal;
-        drawScene(ctx, w, h, exercise, run, cameraRef.current, palette!, { plan: hintRef.current, windLabel: knotsText(langRef.current, windAt(exercise, run.t).speed), scaleLabel: `10 ${RACE_UNITS.metres[langRef.current]}` });
+        drawScene(ctx, w, h, exercise, run, cameraRef.current, palette!, { plan: hintRef.current, windLabel: knotsText(langRef.current, windAt(exercise, run.t).speed), scaleLabel: `10 ${RACE_UNITS.metres[langRef.current]}`, prediction: predictionRef.current });
       }
-      if (now - hudAt > 100 || run.status !== "running") { hudAt = now; setHud(hudOf(exercise, run, inputRef.current)); }
+      if (now - hudAt > 100 || run.status !== "running") { hudAt = now; setHud(hudOf(exercise, run, inputRef.current, predictionRef.current)); }
       if (run.status !== "running" && !finished) {
         finished = true;
         const score = scoreRun(exercise, run);
@@ -291,7 +316,7 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [exercise, attempt, onStars]);
+  }, [exercise, attempt, onStars, gl.software]);
 
   // Keyboard: arrows steer and move the lever, space centres the rudder.
   useEffect(() => {
@@ -300,7 +325,7 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === "ArrowLeft" || e.key === "a") { steerRef.current = -1; e.preventDefault(); }
       else if (e.key === "ArrowRight" || e.key === "d") { steerRef.current = 1; e.preventDefault(); }
-      else if (e.key === " " && !(e.target instanceof HTMLButtonElement)) { inputRef.current = { ...inputRef.current, helm: 0 }; e.preventDefault(); }
+      else if (e.key === " " && !(e.target instanceof HTMLButtonElement || e.target instanceof HTMLInputElement)) { inputRef.current = { ...inputRef.current, helm: 0 }; e.preventDefault(); }
       else if ((e.key === "ArrowUp" || e.key === "ArrowDown" || e.key === "w" || e.key === "s") && !e.repeat) {
         e.preventDefault();
         if (sail) { setSheet(e.key === "ArrowUp" || e.key === "w" ? "trim" : "ease"); return; }
@@ -352,11 +377,12 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
     </div>
     <div className={styles.playGrid}>
       <div className={styles.sceneWrap} data-testid="scene" data-status={hud.status} data-speed={hud.speedKn.toFixed(3)} data-target={hud.distance.value.toFixed(3)}
-        data-x={hud.x.toFixed(2)} data-y={hud.y.toFixed(2)} data-heading={hud.heading.toFixed(1)} data-helm={hud.rudder.toFixed(2)}>
+        data-x={hud.x.toFixed(2)} data-y={hud.y.toFixed(2)} data-heading={hud.heading.toFixed(1)} data-helm={hud.rudder.toFixed(2)}
+        data-prediction={prediction ? "on" : "off"} data-ahead={hud.ahead === null ? "" : hud.ahead.toFixed(2)}>
         {plan2d
           ? <canvas ref={canvasRef} className={styles.canvas} role="img" aria-label={tl(copy.sceneLabel)} />
           : <div className={styles.canvas} role="img" aria-label={tl(copy.scene3dLabel)} data-testid="scene-3d" data-lite={gl.software ? "1" : "0"}>
-            <Harbour3D exercise={exercise} runRef={runRef} inputRef={inputRef} plan={hint && !result} mode={cameraMode} lite={gl.software}
+            <Harbour3D exercise={exercise} runRef={runRef} inputRef={inputRef} predictionRef={predictionRef} plan={hint && !result} mode={cameraMode} lite={gl.software}
               windText={windText} labels={labels3d} onFail={fallBack} viewKey={viewKey} onViewChange={onViewChange} />
           </div>}
       </div>
@@ -436,7 +462,12 @@ function Play({ exercise, stars, onStars, onBack, onNext, tl }: {
             {tl(cameraMode === "harbour" ? copy.camera.toChase : copy.camera.toHarbour)}</button>}
           {!plan2d && viewTurned && <button type="button" className={styles.secondary} data-testid="view-reset" onClick={() => { setViewKey(k => k + 1); setViewTurned(false); }}>
             {tl(copy.camera.reset)}</button>}
+          <label className={`${styles.secondary} ${styles.toggle}`}>
+            <input type="checkbox" checked={prediction} onChange={e => showPrediction(e.target.checked)} data-testid="prediction" />
+            {tl(copy.prediction.label)}
+          </label>
         </div>}
+        {!result && prediction && <p className={styles.meta}>{fill(tl(copy.prediction.hint), { s: PREDICT_SECONDS })}</p>}
         {!result && !plan2d && <p className={styles.meta}>{tl(copy.camera.hint)}</p>}
         {hint && !result && <p className={styles.hint}>{tl(exercise.hint)}</p>}
       </div>

@@ -15,10 +15,11 @@ import { geometryLayout, mergeStaticGeometries } from "@/features/race-3d/rival-
 import { Buoy, GUIDANCE_COLOR, Loading, MARK_COLOR, NameTag, SKY, SUN, SkyDome } from "@/features/race-3d/Race3DView";
 import { NEUTRAL_YACHT, type YachtState } from "@/features/simulator-3d/types";
 import { VENUES } from "@/data/venues/venues";
-import { toWorld, type Vec2 } from "@/lib/harbour-physics";
+import { hullWorld, toWorld, type Vec2 } from "@/lib/harbour-physics";
 import type { ManoeuvreExercise, SceneObstacle } from "@/data/manoeuvres";
 import type { RunInput, RunState } from "./runner";
 import { windAt } from "./runner";
+import type { Prediction } from "./predict";
 import { focusPoint } from "./scene";
 import { gateEnds, roundingArc } from "./course";
 import {
@@ -44,6 +45,11 @@ export interface Harbour3DLabels { loading: string; scene: string; error: string
 const TARGET_COLOR = "#44ff88";
 const PLAN_COLOR = "#dfe8ee";
 const LINE_COLOR = "#ffce4d";
+const AHEAD_COLOR = "#ffffff";
+const HIT_COLOR = "#ff4d4d";
+/** Instances the prediction line keeps ready: its 49 points, and the dashes round the hull at its end. */
+const AHEAD_SEGMENTS = 64;
+const AHEAD_DASHES = 48;
 /** The guidance marker floats this high over a buoy, the person or a mark, metres. */
 const BEACON_HEIGHT = 4.2;
 /** Moored yachts a device without a GPU draws: each costs a software renderer about 20 ms a frame. */
@@ -511,6 +517,61 @@ function MooringLines({ runRef }: { runRef: MutableRefObject<RunState> }) {
   ))}</>;
 }
 
+/**
+ * The prediction line: a thin solid track on the water where the hull centre
+ * goes with the controls held, and the hull outline where it ends; red when
+ * the line ends at a hit. Reads the Play loop's latest look-ahead.
+ */
+function PredictionTrack({ predictionRef, swell }: { predictionRef: MutableRefObject<Prediction | null>; swell: number }) {
+  const track = useRef<THREE.InstancedMesh>(null), outline = useRef<THREE.InstancedMesh>(null);
+  const trackMaterial = useRef<THREE.MeshBasicMaterial>(null), outlineMaterial = useRef<THREE.MeshBasicMaterial>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const drawn = useRef<{ line: Prediction | null; still: boolean }>({ line: null, still: false });
+  const ink = useMemo(() => ({ ahead: new THREE.Color(AHEAD_COLOR), hit: new THREE.Color(HIT_COLOR) }), []);
+  const still = swell < 0.3;
+  useFrame(({ clock }) => {
+    const line = predictionRef.current, t = clock.elapsedTime;
+    const m = track.current, o = outline.current;
+    if (!m || !o) return;
+    m.visible = o.visible = Boolean(line);
+    if (!line || (still && drawn.current.line === line)) return;
+    drawn.current.line = line;
+    const place = (mesh: THREE.InstancedMesh, i: number, x: number, z: number, yaw: number, length: number) => {
+      dummy.position.set(x, HEIGHTS.overlay + 0.01 + sampleWave(x, z, t, swell).y, z);
+      dummy.rotation.set(0, yaw, 0);
+      dummy.scale.set(1, 1, length);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+    };
+    let n = 0;
+    for (let i = 0; i < line.points.length - 1 && n < AHEAD_SEGMENTS; i++) {
+      const a = toScene(line.points[i]), b = toScene(line.points[i + 1]);
+      const length = Math.hypot(b.x - a.x, b.z - a.z);
+      if (length < 1e-3) continue;
+      place(m, n++, (a.x + b.x) / 2, (a.z + b.z) / 2, Math.atan2(b.x - a.x, b.z - a.z), length + 0.05);
+    }
+    m.count = n;
+    m.instanceMatrix.needsUpdate = true;
+    const dashes = dashesAlong(hullWorld(line.end), true, 0.7, 0.45).slice(0, AHEAD_DASHES);
+    dashes.forEach((d, i) => place(o, i, d.x, d.z, d.yaw, d.length));
+    o.count = dashes.length;
+    o.instanceMatrix.needsUpdate = true;
+    const color = line.hit ? ink.hit : ink.ahead;
+    trackMaterial.current?.color.copy(color);
+    outlineMaterial.current?.color.copy(color);
+  });
+  return <group name="prediction">
+    <instancedMesh ref={track} args={[undefined, undefined, AHEAD_SEGMENTS]} frustumCulled={false} renderOrder={4} visible={false}>
+      <boxGeometry args={[0.14, 0.04, 1]} />
+      <meshBasicMaterial ref={trackMaterial} color={AHEAD_COLOR} transparent opacity={0.8} depthWrite={false} toneMapped={false} />
+    </instancedMesh>
+    <instancedMesh ref={outline} args={[undefined, undefined, AHEAD_DASHES]} frustumCulled={false} renderOrder={4} visible={false}>
+      <boxGeometry args={[0.16, 0.04, 1]} />
+      <meshBasicMaterial ref={outlineMaterial} color={AHEAD_COLOR} transparent opacity={0.85} depthWrite={false} toneMapped={false} />
+    </instancedMesh>
+  </group>;
+}
+
 /** The suggested track of the hint, dotted on the water. */
 function PlanTrack({ exercise, swell }: { exercise: ManoeuvreExercise; swell: number }) {
   return <DashedPath points={exercise.plan} closed={false} color={PLAN_COLOR} swell={swell} opacity={0.6} width={0.3} dash={0.5} gap={1.6} />;
@@ -612,11 +673,13 @@ function Ready() {
 }
 
 /**
- * The harbour in 3D. `runRef` and `inputRef` are the Play loop's refs; the
- * view only reads them. `plan` shows the hint's suggested track.
+ * The harbour in 3D. `runRef`, `inputRef` and `predictionRef` are the Play
+ * loop's refs; the view only reads them. `plan` shows the hint's suggested track.
  */
-export default memo(function Harbour3D({ exercise, runRef, inputRef, plan, mode, labels, windText, onFail, lite = false, viewKey = 0, onViewChange }: {
+export default memo(function Harbour3D({ exercise, runRef, inputRef, predictionRef, plan, mode, labels, windText, onFail, lite = false, viewKey = 0, onViewChange }: {
   exercise: ManoeuvreExercise;
+  /** The latest prediction line, or null when it is switched off. */
+  predictionRef: MutableRefObject<Prediction | null>;
   /** A new value puts the view back where the camera stands by default. */
   viewKey?: number;
   /** Told once when the learner first turns or zooms the view after a reset (to offer "reset view"). */
@@ -738,6 +801,7 @@ export default memo(function Harbour3D({ exercise, runRef, inputRef, plan, mode,
           <HarbourWorks exercise={exercise} swell={swell} />
           <GoalMarks exercise={exercise} runRef={runRef} swell={swell} />
           {plan && <PlanTrack exercise={exercise} swell={swell} />}
+          <PredictionTrack predictionRef={predictionRef} swell={swell} />
           <MooringLines runRef={runRef} />
           <Suspense fallback={<Loading label={labels.loading} />}>
             <MooredFleet boats={boats} scenery={reachable} runRef={runRef} cap={lite ? LITE_MOORED : Infinity} />

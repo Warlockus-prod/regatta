@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "entry": "sailing-offline.html",
-  "version": "6d824b043194",
-  "sha256": "fee2a945ffe66710116ab25574a838432cb25a81a4c6de68a063db5d8b921996",
-  "bytes": 7762357,
+  "version": "f9e0297820cf",
+  "sha256": "e2b74f9b59d5d87e63a1f794c87caaffb0dec07b38aa986445ccc7b072ddea29",
+  "bytes": 7769077,
   "routes": [
     "/simulator",
     "/simulator-v3",
@@ -715,6 +715,7 @@
     "src/features/manoeuvres/Schematic.tsx",
     "src/features/manoeuvres/copy.ts",
     "src/features/manoeuvres/course.ts",
+    "src/features/manoeuvres/predict.ts",
     "src/features/manoeuvres/progress.ts",
     "src/features/manoeuvres/runner.ts",
     "src/features/manoeuvres/scene.ts",
@@ -1608,18 +1609,18 @@
     },
     {
       "path": "src/features/manoeuvres/Harbour3D.tsx",
-      "bytes": 39863,
-      "sha256": "072f6df6b3f3d0860f1aa1a1611b17888e5e8359c0b03bc577ce3cf3cce08f5e"
+      "bytes": 43409,
+      "sha256": "12692369f712de262426847cfc04a1ae021f780fd145b2ee4d64f4aab4cf53cb"
     },
     {
       "path": "src/features/manoeuvres/Manoeuvres.module.css",
-      "bytes": 10235,
-      "sha256": "2448f02da2515b69fad337bf3f38fcfdc28388a9da29affff4483eaced11c071"
+      "bytes": 10505,
+      "sha256": "46ad0f86e449e8b8b6b127d245739adae7337be2b1d1ec459ef6cd4fa1da1328"
     },
     {
       "path": "src/features/manoeuvres/ManoeuvresApp.tsx",
-      "bytes": 34431,
-      "sha256": "7b31186eaea7ce139ca45808701c6a4e98faa7f1c69be5e9befa66f84c279941"
+      "bytes": 36649,
+      "sha256": "6dbc3a120bbf52146d011b128fe200a73028e4ea82a64cce3ec63ba2df322aef"
     },
     {
       "path": "src/features/manoeuvres/Schematic.tsx",
@@ -1628,8 +1629,8 @@
     },
     {
       "path": "src/features/manoeuvres/copy.ts",
-      "bytes": 24909,
-      "sha256": "fbd867c44eb52430d87adcf41e3b0167855c7626dc996d7ae080ef1eb66ae904"
+      "bytes": 26083,
+      "sha256": "d01cb624f7a32ab280a3d2721ec6524fd657b912ab9ca7d9dedba75233d1b607"
     },
     {
       "path": "src/features/manoeuvres/course.ts",
@@ -1637,19 +1638,24 @@
       "sha256": "1f27bcafaea5adfd8813ba81271f2441de585cdcbac44ff10bae2b5ec88b6d91"
     },
     {
+      "path": "src/features/manoeuvres/predict.ts",
+      "bytes": 3830,
+      "sha256": "61ed34605e9d0361ad125c67a5da9dc0f5db852e22c83beb85f6aa03960e3c38"
+    },
+    {
       "path": "src/features/manoeuvres/progress.ts",
-      "bytes": 2572,
-      "sha256": "61214373af1ff96f9b98fb0fb99a93b440765effa6f3af4b717432253c127b69"
+      "bytes": 4303,
+      "sha256": "11300ea9335e27a21185ea5dbff7c9dbe82f9c958c7c6c63f229a8e18dc04761"
     },
     {
       "path": "src/features/manoeuvres/runner.ts",
-      "bytes": 13496,
-      "sha256": "9175fcb2905055cafe6863f207ea8eb685f1d28793f16266c935c4c3230580e5"
+      "bytes": 13823,
+      "sha256": "3d047025fffc0c526181439a7f22c1c429bee161622ae58e4f8bd72b11d9d43e"
     },
     {
       "path": "src/features/manoeuvres/scene.ts",
-      "bytes": 9575,
-      "sha256": "dbdf45b66b24bb8bc34f881d31f0a069feed6f38c297ad889b36c23c0b527841"
+      "bytes": 10198,
+      "sha256": "3a39178b07b0dacf41df7cc07ad0436a39e9de242b1d93bb397ae73ee9b0bdd8"
     },
     {
       "path": "src/features/manoeuvres/scene3d.ts",
@@ -2693,8 +2699,8 @@
     },
     {
       "path": "src/lib/harbour-physics/step.ts",
-      "bytes": 13183,
-      "sha256": "e2e2ebff1f0ff183448b95841a0f47f8060c23e1be8361f5ad1f2d66c6726ecc"
+      "bytes": 14397,
+      "sha256": "4b8c6c7a5bea22d45cf19d452edb4acda6bf2ee2e9a14cef7bfd9d7fc917715c"
     },
     {
       "path": "src/lib/harbour-physics/types.ts",
