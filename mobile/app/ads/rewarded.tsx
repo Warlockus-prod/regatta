@@ -1,20 +1,14 @@
 import { Stack } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { VoxAdView } from '../../modules/vox-ads';
+import { useRef, useState } from 'react';
+import { Modal, ScrollView, StyleSheet } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { VoxPrebid } from '../../modules/vox-prebid';
 import { RequestPanel, statusFromFailure, type AdRequestState } from '../../src/ads/AdSlot';
 import { ensurePrebidStarted, prebidConfigId, useAdSdk } from '../../src/ads/sdk';
-import { useAdsText, type AdsText } from '../../src/ads/strings';
-import { VOX_APP_PAGE_URL, placement } from '../../src/ads/vox-placements';
+import { REWARDED, RewardedPlayer } from '../../src/ads/RewardedPlayer';
+import { useAdsText } from '../../src/ads/strings';
 import { Button, Card, Screen, Text } from '../../src/design-system/components';
-import { colors, radii, spacing } from '../../src/design-system/tokens';
-import { useI18n } from '../../src/i18n/context';
-
-const REWARDED = placement('rewarded');
-/** Countdown shown while the video plays; the reward itself comes from VOX SDK's completion event (1.4.0). */
-const REWARD_SECONDS = 15;
+import { colors, spacing } from '../../src/design-system/tokens';
 
 /**
  * Rewarded video. VOX SDK 1 has no such format: the app plays a full-screen
@@ -82,91 +76,6 @@ export default function AdsRewardedScreen() {
   );
 }
 
-function RewardedPlayer({
-  text,
-  onState,
-  onClose,
-}: {
-  text: AdsText;
-  onState: (state: AdRequestState) => void;
-  onClose: (granted: boolean) => void;
-}) {
-  const { lang } = useI18n();
-  const { width, height } = useWindowDimensions();
-  const videoWidth = Math.min(width, Math.round(((height - 160) * 9) / 16));
-  const videoHeight = Math.round((videoWidth * 16) / 9);
-  const [left, setLeft] = useState<number | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [completed, setCompleted] = useState(false);
-  const startedAt = useRef(Date.now());
-
-  useEffect(() => {
-    onState({ status: VoxAdView ? 'loading' : 'idle' });
-  }, [onState]);
-
-  useEffect(() => {
-    if (left === null || left <= 0) return;
-    const timer = setTimeout(() => setLeft((value) => (value === null ? null : value - 1)), 1000);
-    return () => clearTimeout(timer);
-  }, [left]);
-
-  // The reward needs the SDK's completion event (the video watched to the end), not just the countdown.
-  const granted = completed;
-  const headline = granted
-    ? text.rewarded.granted
-    : left !== null
-      ? text.rewarded.countdown.replace('{n}', String(left))
-      : failed
-        ? text.status.noFill
-        : text.status.loading;
-
-  return (
-    <SafeAreaView style={styles.player} edges={['top', 'bottom']}>
-      <View style={styles.playerBar}>
-        <Text variant="subtitle" style={granted ? styles.grantedText : styles.playerText}>{headline}</Text>
-        <Pressable
-          onPress={() => onClose(granted)}
-          accessibilityRole="button"
-          accessibilityLabel={granted ? text.close : text.rewarded.forfeit}
-          style={styles.closeButton}
-          hitSlop={8}
-        >
-          <Text variant="accent">{granted ? text.close : text.rewarded.forfeit}</Text>
-        </Pressable>
-      </View>
-      <View style={styles.stage}>
-        <View style={[styles.video, { width: videoWidth, height: videoHeight }]}>
-          {VoxAdView ? (
-            <VoxAdView
-              style={{ width: videoWidth, height: videoHeight }}
-              placeId={REWARDED.placeId}
-              kind="video"
-              pageUrl={VOX_APP_PAGE_URL}
-              language={lang}
-              closeButtonDelay={REWARD_SECONDS}
-              onAdLoaded={() => {
-                onState({ status: 'loaded', ms: Date.now() - startedAt.current });
-                setLeft(REWARD_SECONDS);
-              }}
-              onAdCompleted={() => setCompleted(true)}
-              onAdFailed={(event) => {
-                const message = event.nativeEvent.message;
-                onState({ status: statusFromFailure(message), ms: Date.now() - startedAt.current, detail: message });
-                setFailed(true);
-              }}
-            />
-          ) : null}
-          {failed || !VoxAdView ? (
-            <View style={[StyleSheet.absoluteFill, styles.emptyFrame]} pointerEvents="none">
-              <Text variant="caption" style={styles.playerText}>{`VAST 9:16 · ${text.status.noFill}`}</Text>
-            </View>
-          ) : null}
-        </View>
-      </View>
-    </SafeAreaView>
-  );
-}
-
 const styles = StyleSheet.create({
   scroll: {
     padding: spacing.lg,
@@ -178,47 +87,5 @@ const styles = StyleSheet.create({
   },
   secondary: {
     color: colors.textSecondary,
-  },
-  player: {
-    flex: 1,
-    backgroundColor: '#000000',
-  },
-  playerBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    minHeight: 56,
-    gap: spacing.md,
-  },
-  playerText: {
-    color: '#ffffff',
-    flexShrink: 1,
-  },
-  grantedText: {
-    color: colors.success,
-    flexShrink: 1,
-  },
-  closeButton: {
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  stage: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  video: {
-    borderRadius: radii.md,
-    overflow: 'hidden',
-    backgroundColor: '#111111',
-  },
-  emptyFrame: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: 'rgba(255, 255, 255, 0.4)',
-    borderRadius: radii.md,
   },
 });

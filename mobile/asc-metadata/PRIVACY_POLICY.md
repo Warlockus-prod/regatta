@@ -151,6 +151,8 @@ stores starts with `regatta.`:
   (`regatta.race.mode.v1`, `regatta.race.assists.v1`, `regatta.race-resume.v1`,
   `regatta.best-times.v1` and the shared trainer preference keys)
 - Your unit preferences - knots / m_s / Beaufort (`regatta.units.v1`)
+- In builds with the Ads section, whether it opens the showcase or the technical
+  view (`regatta.ads.view.v1`)
 - Your analytics choice (`regatta.analytics.v1`)
 - Flags that you finished the first-launch tour or saw a hint
   (`regatta.firstLaunch.v1`, `regatta.basics.hint.v1`)

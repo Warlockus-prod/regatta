@@ -12,17 +12,13 @@ import { TestPlacements } from "./TestPlacements";
 import { BoardMeter } from "./BoardMeter";
 import { boardSize } from "./board-viewability";
 import { FloatingBoard, type BoardCreative, type BoardReading } from "./FloatingBoard";
-import { ADS_BOARD_EVENT, type AdsBoardAction, type AdsBoardFeed } from "../../lib/ads-board";
+import { ADS_BOARD_EVENT, postBoardMessage, type AdsBoardFeed } from "../../lib/ads-board";
 import { adsCopy } from "../../lib/ads-copy";
 import type { AdsCameraCommand, AdsCameraDirection } from "./camera";
 import styles from "./AdsLab.module.css";
 
 const BOARD_AREAS = [128, 288] as const;
-const postToApp = (action: AdsBoardAction, id?: string) => {
-  const host = (window as Window & { ReactNativeWebView?: { postMessage(message: string): void } }).ReactNativeWebView;
-  host?.postMessage(JSON.stringify({ type: "ads.board", action, ...(id ? { id } : {}) }));
-  return Boolean(host);
-};
+const postToApp = postBoardMessage;
 
 export default function AdsLab() {
   const { lang } = useI18n();

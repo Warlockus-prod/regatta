@@ -11,6 +11,7 @@ import AnatomyPage from "../../../src/app/anatomy/page";
 import { OfflineSailingI18n } from "./i18n";
 import { readSailingEmbed, sailingSearch } from "./embed";
 import AdsLab from "../../../src/features/ads-lab/AdsLab";
+import HarbourLab from "../../../src/features/ads-lab/harbour/HarbourLab";
 import ManoeuvresApp from "../../../src/features/manoeuvres/ManoeuvresApp";
 
 function OfflineSailingApp() {
@@ -30,7 +31,9 @@ function OfflineSailingApp() {
     return () => window.removeEventListener("regatta-embed", update);
   }, []);
   const search = sailingSearch(embed.query);
-  return <OfflineSailingI18n>{embed.path === "/ads" ? <AdsLab /> : embed.path === "/manoeuvres" ? <ManoeuvresApp initialSearch={search.toString()} /> : embed.path === "/game" ? <GameClient /> : embed.path === "/simulator-v3"
+  const adsMode = search.get("mode");
+  const ads = adsMode === "harbour" || adsMode === "sponsored" ? <HarbourLab mode={adsMode} tech={search.get("tech") === "1"} /> : <AdsLab />;
+  return <OfflineSailingI18n>{embed.path === "/ads" ? ads : embed.path === "/manoeuvres" ? <ManoeuvresApp initialSearch={search.toString()} /> : embed.path === "/game" ? <GameClient /> : embed.path === "/simulator-v3"
     ? <SimulatorV3Page initialSearch={search.toString()} /> : embed.path === "/simulator" ? <SimulatorBasics />
     : embed.path === "/anatomy" ? <AnatomyPage /> : <SimulatorV2 />}</OfflineSailingI18n>;
 }
