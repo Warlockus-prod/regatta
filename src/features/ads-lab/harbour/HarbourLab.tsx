@@ -93,6 +93,12 @@ export default function HarbourLab({ mode, tech }: { mode: HarbourMode; tech: bo
   const yacht = useRef({ ...NEUTRAL_YACHT, heading: 90, mainHoisted: true });
   const world = useRef<Group>(null);
   const [view, setView] = useState<HarbourViewId>("approach");
+  // Each press of a view is a new shot, so pressing the current view brings its frame back.
+  const [shot, setShot] = useState(0);
+  const showView = useCallback((id: HarbourViewId) => { setView(id); setShot(value => value + 1); }, []);
+  // The gesture hint stays until the first turn or zoom, then gives the scene its room back.
+  const [tried, setTried] = useState(false);
+  const onFree = useCallback(() => setTried(true), []);
   const [feed, setFeed] = useState<AdsBoardFeed | null>(null);
   const channel = useRef<((readings: readonly SurfaceReading[]) => void) | null>(null);
   const pose = sponsored ? SPONSORED_POSE : HARBOUR_POSES[view];
@@ -113,7 +119,7 @@ export default function HarbourLab({ mode, tech }: { mode: HarbourMode; tech: bo
     <section className={styles.scene}>
       <RegattaScene stateRef={yacht} venue={OPEN_WATER} maxDpr={1.5} showFlow={false}
         loadingLabel={adsCopy.loading[lang]} sceneLabel={sponsored ? harbourCopy.sponsoredLabel[lang] : harbourCopy.sceneLabel[lang]} errorLabel={adsCopy.error[lang]} retryLabel={adsCopy.retry[lang]}
-        cameraRig={<HarbourCamera pose={pose} worldRef={world} />}>
+        cameraRig={<HarbourCamera pose={pose} shot={shot} worldRef={world} onFree={onFree} />}>
         {/* The sponsor's course stands outside the moving harbour (metres from the yacht) but
             inside the meter's context, so its flags are painted in the page's language. */}
         <HarbourMeter lang={lang} billboard={sponsored ? null : billboard} onReadings={onReadings} onCounted={onCounted} onImageReady={onImageReady}>
@@ -128,7 +134,8 @@ export default function HarbourLab({ mode, tech }: { mode: HarbourMode; tech: bo
       <PlacesMeter lang={lang} tech={tech} feed={feed} channelRef={channel} />
       <nav className={styles.dock} aria-label={harbourCopy.views[lang]}>
         <p><strong>{harbourCopy[view][lang]}.</strong> {harbourCopy[VIEW_TEXT[view]][lang]}</p>
-        <div className={styles.views}>{HARBOUR_VIEWS.map(id => <button type="button" key={id} aria-pressed={view === id} onClick={() => setView(id)}>{harbourCopy[id][lang]}</button>)}</div>
+        {tried ? null : <p className={styles.hint}>{harbourCopy.free[lang]}</p>}
+        <div className={styles.views}>{HARBOUR_VIEWS.map(id => <button type="button" key={id} aria-pressed={view === id} onClick={() => showView(id)}>{harbourCopy[id][lang]}</button>)}</div>
       </nav>
     </>}
   </main>;

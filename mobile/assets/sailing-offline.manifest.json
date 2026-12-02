@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "entry": "sailing-offline.html",
-  "version": "a73026254fb3",
-  "sha256": "0f8a8be016664292a8e63fe0163b7bfe0130771e53f16ea48a6d8185aa3675ea",
-  "bytes": 7791689,
+  "version": "7422ada09108",
+  "sha256": "21d353eb072555d29db5c73967773772b99b5f4de2603e77676af7cea2c27f24",
+  "bytes": 7794397,
   "routes": [
     "/simulator",
     "/simulator-v3",
@@ -1616,8 +1616,8 @@
     },
     {
       "path": "src/features/ads-lab/harbour/HarbourCamera.tsx",
-      "bytes": 1708,
-      "sha256": "72f6a4f9efda652e38ca213430af771c7b516f081799f0eb9b11e02a9d7afd06"
+      "bytes": 4533,
+      "sha256": "e7c21dd6ffe7051262ac0f927ffb09ed20622ff08f7359b3d7357ace8e0a0fb6"
     },
     {
       "path": "src/features/ads-lab/harbour/HarbourFront.tsx",
@@ -1626,13 +1626,13 @@
     },
     {
       "path": "src/features/ads-lab/harbour/HarbourLab.module.css",
-      "bytes": 2820,
-      "sha256": "9ddc9a4dd3b724c24bac299ff0ef51a44f9f87ccd9f542d701c0a242f4203257"
+      "bytes": 2847,
+      "sha256": "d0abd2725972a63336533f94dfee91267a12c37e9445b407f754a1a5ce3a1a36"
     },
     {
       "path": "src/features/ads-lab/harbour/HarbourLab.tsx",
-      "bytes": 8346,
-      "sha256": "8acf39ac35590f1632df1f2cbcdb1ac00596a49049be034f57093ad5445c328a"
+      "bytes": 8889,
+      "sha256": "9b0f78807c93d52b5e848ace62f37efdcc6b592dd356503c1d261712935f79c9"
     },
     {
       "path": "src/features/ads-lab/harbour/HarbourMeter.tsx",
@@ -1641,8 +1641,8 @@
     },
     {
       "path": "src/features/ads-lab/harbour/copy.ts",
-      "bytes": 15483,
-      "sha256": "35763084c7b25d046a0c6cf805c3fc6f45569e71b0015b3320d88fef94ff4f37"
+      "bytes": 16272,
+      "sha256": "7fecfe2e59d5d5d2eb57c7db7d6bab347f839fa61be78b50b8bb2676023fde5c"
     },
     {
       "path": "src/features/ads-lab/harbour/creatives.ts",
@@ -1651,8 +1651,8 @@
     },
     {
       "path": "src/features/ads-lab/harbour/harbour-plan.ts",
-      "bytes": 5166,
-      "sha256": "72c475a69555ea289fb2e28cb69aded4933d3a416430e719e8b85c4eff34450e"
+      "bytes": 6100,
+      "sha256": "000776393c39d702d31d669b459a55f0584a082e7fd5a1fc4c3db598e26a81ca"
     },
     {
       "path": "src/features/ads-lab/surface-probe.ts",

@@ -444,6 +444,13 @@ missing formats, all inside Settings > Ads. What exists now and what it proves:
   shops, the promenade the café, the bus and the kiosk, so all 6 places count over the 4
   views. On an upright phone the frame sees only about 30 degrees across, which is why
   the town and promenade views come close; small signs far away never pass 1.5%.
+- Free camera (owner 2026-12-02: "нельзя крутить 3D как хочу, приближать"): the four
+  views are starting shots, not the only frames. One finger turns around the point looked
+  at, two fingers zoom and move (mouse: drag, wheel, right button), the point stays over
+  the harbour (`FREE_CAMERA`, `keepInHarbour` in `harbour-plan.ts`), and a view button,
+  also the current one, glides back to its shot. The meter keeps measuring whatever the
+  camera sees, so a view counts honestly from any angle. The gesture hint in the dock
+  disappears after the first gesture.
 - Only the billboard (16:9) takes a real ad: the 640x360 in-game place through the same
   board feed as the floating board (`src/ads/useBoardFeed.ts`), trackers only on the
   page's counted view. Every other surface shows our demo creatives painted on a canvas,

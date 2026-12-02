@@ -17,6 +17,7 @@
 
 .dock{position:absolute;z-index:2;left:12px;right:12px;bottom:12px;padding:12px;border-radius:14px;background:rgba(9,28,43,.86);display:flex;flex-direction:column;gap:10px}
 .dock p{margin:0}
+.dock .hint{color:#b8c8d1}
 .views{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(min-width:600px){.views{grid-template-columns:repeat(4,1fr)}}
 .views button{min-height:44px;padding:8px 10px;border:1px solid #6e8492;border-radius:10px;background:rgba(255,255,255,.06);color:#e9f0f3;font:inherit;font-size:16px;line-height:22px;cursor:pointer;touch-action:manipulation}
