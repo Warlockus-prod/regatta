@@ -4,15 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 import { useI18n } from '../../src/i18n/context';
 import { TRAINER_NAMES } from '../../../src/lib/product/trainer-names';
 import { legacyPick } from '../../src/i18n/languages';
 import { Button, Screen, Text } from '../../src/design-system/components';
 import { colors, radii, shadow, spacing } from '../../src/design-system/tokens';
 import { AppSurface, appStackOptions } from '../../src/design-system/surface';
+import { BasicsRadar } from '../../src/simulator-basics/BasicsRadar';
 import {
-  NO_GO_HALF_DEG,
   angleToWind,
   bandFor,
   boomAngleDeg,
@@ -29,12 +28,6 @@ import {
 // ============================================================================
 
 const HINT_KEY = 'regatta.basics.hint.v1';
-
-/** Point on a circle. 0 deg = screen top (where the wind comes from), +CW. */
-function ringPoint(cx: number, cy: number, r: number, deg: number) {
-  const rad = (deg * Math.PI) / 180;
-  return { x: cx + r * Math.sin(rad), y: cy - r * Math.cos(rad) };
-}
 
 function SimulatorBasicsScreen() {
   const { tp, lang } = useI18n();
@@ -53,64 +46,11 @@ function SimulatorBasicsScreen() {
   const bandDescription = legacyPick(band, 'description', lang);
 
   // ---- scene geometry -----------------------------------------------------
+  // The picture is the site's "Learn to steer" radar (BasicsRadar, shared palette
+  // and geometry in src/lib/basics-radar.ts); the finger steers around its centre.
   const size = Math.min(winW - spacing.lg * 2, Math.max(240, winH * 0.42), 380);
   const cx = size / 2;
   const cy = size / 2;
-  const ringR = size * 0.33;
-
-  const noGoPath = useMemo(() => {
-    const a = ringPoint(cx, cy, ringR, -NO_GO_HALF_DEG);
-    const b = ringPoint(cx, cy, ringR, NO_GO_HALF_DEG);
-    return `M ${cx} ${cy} L ${a.x} ${a.y} A ${ringR} ${ringR} 0 0 1 ${b.x} ${b.y} Z`;
-  }, [cx, cy, ringR]);
-
-  const ticksPath = useMemo(() => {
-    let d = '';
-    for (let deg = 0; deg < 360; deg += 30) {
-      const len = deg % 90 === 0 ? 12 : 6;
-      const a = ringPoint(cx, cy, ringR - len, deg);
-      const b = ringPoint(cx, cy, ringR, deg);
-      d += `M ${a.x} ${a.y} L ${b.x} ${b.y} `;
-    }
-    return d;
-  }, [cx, cy, ringR]);
-
-  const windArrowPath = useMemo(() => {
-    const top = cy - ringR - 30;
-    const tip = cy - ringR - 8;
-    return `M ${cx} ${top} L ${cx} ${tip} M ${cx - 7} ${tip - 9} L ${cx} ${tip} L ${cx + 7} ${tip - 9}`;
-  }, [cx, cy, ringR]);
-
-  // Hull outline around the scene center, bow up (rotated by `heading`).
-  const hullPath = useMemo(
-    () =>
-      `M ${cx} ${cy - 32} C ${cx + 12} ${cy - 16} ${cx + 13} ${cy + 4} ${cx + 9} ${cy + 22} ` +
-      `L ${cx - 9} ${cy + 22} C ${cx - 13} ${cy + 4} ${cx - 12} ${cy - 16} ${cx} ${cy - 32} Z`,
-    [cx, cy],
-  );
-
-  // Main sail as a curved line from the mast, swung to leeward.
-  const luffing = twa <= NO_GO_HALF_DEG;
-  const sailPath = useMemo(() => {
-    const boom = boomAngleDeg(twa);
-    const br = (boom * Math.PI) / 180;
-    const side = tack === 'port' ? 1 : -1; // boom opposite the wind side
-    const mastX = cx;
-    const mastY = cy - 8;
-    const ux = side * Math.sin(br);
-    const uy = Math.cos(br);
-    const nx = side * Math.cos(br);
-    const ny = -Math.sin(br);
-    const endX = mastX + ux * 28;
-    const endY = mastY + uy * 28;
-    const ctrlX = mastX + ux * 14 + nx * 5;
-    const ctrlY = mastY + uy * 14 + ny * 5;
-    return `M ${mastX} ${mastY} Q ${ctrlX} ${ctrlY} ${endX} ${endY}`;
-  }, [cx, cy, twa, tack]);
-
-  const headingDot = ringPoint(cx, cy, ringR, heading);
-  const noGoLabelL = ringPoint(cx, cy, ringR + 14, -NO_GO_HALF_DEG);
-  const noGoLabelR = ringPoint(cx, cy, ringR + 14, NO_GO_HALF_DEG);
 
   // ---- interaction --------------------------------------------------------
   const steerTo = useCallback(
@@ -228,54 +168,20 @@ function SimulatorBasicsScreen() {
       <View style={styles.content}>
         <GestureDetector gesture={pan}>
           <View
-            style={{ width: size, height: size, alignSelf: 'center' }}
+            style={[styles.scene, { width: size, height: size }]}
             accessible
             accessibilityLabel={sceneA11yLabel}
           >
-            <Svg width={size} height={size}>
-              {/* water disc + compass ring */}
-              <Circle cx={cx} cy={cy} r={ringR} fill={colors.waterLight} fillOpacity={0.55} />
-              <Circle cx={cx} cy={cy} r={ringR * 0.62} stroke={colors.borderCyanFaint} strokeWidth={1} fill="none" />
-              <Circle cx={cx} cy={cy} r={ringR} stroke={colors.borderCyanSoft} strokeWidth={1.5} fill="none" />
-              <Path d={ticksPath} stroke={colors.borderCyanSoft} strokeWidth={1} />
-              {/* no-go wedge, +-NO_GO_HALF_DEG around the wind */}
-              <Path d={noGoPath} fill="rgba(255, 68, 68, 0.15)" stroke="rgba(255, 68, 68, 0.5)" strokeWidth={1} />
-              <SvgText x={noGoLabelL.x} y={noGoLabelL.y} fill={colors.danger} fontSize={10} textAnchor="middle">
-                {`${NO_GO_HALF_DEG}°`}
-              </SvgText>
-              <SvgText x={noGoLabelR.x} y={noGoLabelR.y} fill={colors.danger} fontSize={10} textAnchor="middle">
-                {`${NO_GO_HALF_DEG}°`}
-              </SvgText>
-              {/* wind arrow blowing from the top */}
-              <SvgText
-                x={cx}
-                y={cy - ringR - 38}
-                fill={colors.windColor}
-                fontSize={11}
-                fontWeight="700"
-                letterSpacing={2}
-                textAnchor="middle"
-              >
-                {windLabel}
-              </SvgText>
-              <Path d={windArrowPath} stroke={colors.windColor} strokeWidth={2.5} strokeLinecap="round" fill="none" />
-              {/* heading marker on the rim */}
-              <Circle cx={headingDot.x} cy={headingDot.y} r={9} fill={colors.accentCyan} fillOpacity={0.25} />
-              <Circle cx={headingDot.x} cy={headingDot.y} r={4.5} fill={colors.accentCyan} />
-              {/* the boat */}
-              <G rotation={heading} originX={cx} originY={cy}>
-                <Path d={hullPath} fill={colors.bgCardHover} stroke={colors.accentCyan} strokeWidth={1.5} />
-                <Path
-                  d={sailPath}
-                  stroke={luffing ? colors.textMuted : colors.sailColor}
-                  strokeWidth={2.5}
-                  strokeLinecap="round"
-                  strokeDasharray={luffing ? '3,3' : undefined}
-                  fill="none"
-                />
-                <Circle cx={cx} cy={cy - 8} r={2.5} fill={colors.sailColor} />
-              </G>
-            </Svg>
+            <BasicsRadar
+              size={size}
+              heading={heading}
+              twa={twa}
+              tack={tack}
+              sailDeg={boomAngleDeg(twa)}
+              speed={speedPct / 100}
+              courseColor={band.color}
+              windLabel={windLabel}
+            />
           </View>
         </GestureDetector>
 
@@ -362,6 +268,12 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: spacing.lg,
     gap: spacing.md,
+  },
+  // A top view on the paper page is a deep-water card, as in every trainer.
+  scene: {
+    alignSelf: 'center',
+    borderRadius: radii.lg,
+    overflow: 'hidden',
   },
   readoutRow: {
     flexDirection: 'row',

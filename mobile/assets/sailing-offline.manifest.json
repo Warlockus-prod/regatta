@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "entry": "sailing-offline.html",
-  "version": "ef9b5e1773fd",
-  "sha256": "e9023f4b977b78e3ef5ac01be2b809994e2b8222180913f6fb7f3c27b34bcdfb",
-  "bytes": 7728060,
+  "version": "6d824b043194",
+  "sha256": "fee2a945ffe66710116ab25574a838432cb25a81a4c6de68a063db5d8b921996",
+  "bytes": 7762357,
   "routes": [
     "/simulator",
     "/simulator-v3",
@@ -714,6 +714,7 @@
     "src/features/manoeuvres/ManoeuvresApp.tsx",
     "src/features/manoeuvres/Schematic.tsx",
     "src/features/manoeuvres/copy.ts",
+    "src/features/manoeuvres/course.ts",
     "src/features/manoeuvres/progress.ts",
     "src/features/manoeuvres/runner.ts",
     "src/features/manoeuvres/scene.ts",
@@ -909,6 +910,7 @@
     "src/lib/ads-copy.ts",
     "src/lib/ads-preview.ts",
     "src/lib/analytics-events.ts",
+    "src/lib/basics-radar.ts",
     "src/lib/best-times.ts",
     "src/lib/client-log.ts",
     "src/lib/daily-challenge.ts",
@@ -1236,8 +1238,8 @@
     },
     {
       "path": "src/app/simulator/page.tsx",
-      "bytes": 57210,
-      "sha256": "959af125f13e9b16a720d117ff29c9727d993de611e369a2f4fe9b72d11072fc"
+      "bytes": 55626,
+      "sha256": "113fd9915fb24e8acb97e359f18b8246e5f6cd6a700758851f5ea71dee8760af"
     },
     {
       "path": "src/components/AnatomyPosters.tsx",
@@ -1346,8 +1348,8 @@
     },
     {
       "path": "src/data/manoeuvres.ts",
-      "bytes": 58297,
-      "sha256": "bb1690b0418a3cefae85e6041700ba1e2f8028f8f8405826f889a0d0fcbc6e3f"
+      "bytes": 74282,
+      "sha256": "b155be9ec9f14d6a289b302ee29b6d37cb04adfe923393f50c1fca25c5278382"
     },
     {
       "path": "src/data/mission-titles.ts",
@@ -1606,28 +1608,33 @@
     },
     {
       "path": "src/features/manoeuvres/Harbour3D.tsx",
-      "bytes": 35860,
-      "sha256": "e0d0923f97659e0672e21f5f8fbfcbd2c2d4de7ee9fb3212b66d85f044ad73bb"
+      "bytes": 39863,
+      "sha256": "072f6df6b3f3d0860f1aa1a1611b17888e5e8359c0b03bc577ce3cf3cce08f5e"
     },
     {
       "path": "src/features/manoeuvres/Manoeuvres.module.css",
-      "bytes": 8820,
-      "sha256": "d59b87d612ad41a5400c283cf1012f771110992aef4b960438d5ec4f4ac07b7e"
+      "bytes": 10235,
+      "sha256": "2448f02da2515b69fad337bf3f38fcfdc28388a9da29affff4483eaced11c071"
     },
     {
       "path": "src/features/manoeuvres/ManoeuvresApp.tsx",
-      "bytes": 28036,
-      "sha256": "9b8a193d317bd17d899ee62a42278d82de1fb33b53244354a3184c51598acc5b"
+      "bytes": 34431,
+      "sha256": "7b31186eaea7ce139ca45808701c6a4e98faa7f1c69be5e9befa66f84c279941"
     },
     {
       "path": "src/features/manoeuvres/Schematic.tsx",
-      "bytes": 4758,
-      "sha256": "d45099a625f95618f6a86ea54b6b27e58d1c19e23cf0a516aa2f6f9674e4c544"
+      "bytes": 5545,
+      "sha256": "551926d0c9332dbf06574b1d0410f8f2025d4dd267b5486da33e1af39c650d14"
     },
     {
       "path": "src/features/manoeuvres/copy.ts",
-      "bytes": 21726,
-      "sha256": "3f4c5647a542f8267611ea24043f0ad2264998089da6c69e24c68e10ba61cba8"
+      "bytes": 24909,
+      "sha256": "fbd867c44eb52430d87adcf41e3b0167855c7626dc996d7ae080ef1eb66ae904"
+    },
+    {
+      "path": "src/features/manoeuvres/course.ts",
+      "bytes": 4588,
+      "sha256": "1f27bcafaea5adfd8813ba81271f2441de585cdcbac44ff10bae2b5ec88b6d91"
     },
     {
       "path": "src/features/manoeuvres/progress.ts",
@@ -1636,18 +1643,18 @@
     },
     {
       "path": "src/features/manoeuvres/runner.ts",
-      "bytes": 11782,
-      "sha256": "4de45c26a7dc75f2ad1cead01d9970da5e69f8d3140a56d8a8c08b562efc6236"
+      "bytes": 13496,
+      "sha256": "9175fcb2905055cafe6863f207ea8eb685f1d28793f16266c935c4c3230580e5"
     },
     {
       "path": "src/features/manoeuvres/scene.ts",
-      "bytes": 8718,
-      "sha256": "25b5694ef5590668edd13cadf4c802e3abd8c1c5487438b5b6594d057dffaabc"
+      "bytes": 9575,
+      "sha256": "dbdf45b66b24bb8bc34f881d31f0a069feed6f38c297ad889b36c23c0b527841"
     },
     {
       "path": "src/features/manoeuvres/scene3d.ts",
-      "bytes": 13908,
-      "sha256": "48a3f53c8856c5b626483919a2eaf70c164a3e9e15cf80ed4fe1524ce99a13cd"
+      "bytes": 16286,
+      "sha256": "4b7b19b7f60f43772a2b3cf0e99ce61655b4df87675566f74871b57946bb6ca3"
     },
     {
       "path": "src/features/race-3d/Race3DView.tsx",
@@ -2391,8 +2398,8 @@
     },
     {
       "path": "src/features/simulator-v3/ui/SceneTop.tsx",
-      "bytes": 56325,
-      "sha256": "66fb951f60449f38f764ffbe23707210206c950cb9d59751e55f9246ae689e7f"
+      "bytes": 56526,
+      "sha256": "12b65ae6268ec5117de8ba83a7810fb077de941fa46ff341432e6b1edcbbf0c0"
     },
     {
       "path": "src/features/simulator-v3/ui/TrainerBoat3D.tsx",
@@ -2501,8 +2508,8 @@
     },
     {
       "path": "src/features/trainer-controls/ControlSettingsSheet.tsx",
-      "bytes": 7124,
-      "sha256": "83581510616a19687b35bd030fcb560e25db22e9e4c8a628dbb04543c5d5a47c"
+      "bytes": 7355,
+      "sha256": "89bb79120c8605d80f0d75f37292c26d5b870b08e61b0e0caf3ff98c79bd807a"
     },
     {
       "path": "src/features/trainer-controls/GearIcon.tsx",
@@ -2603,6 +2610,11 @@
       "path": "src/lib/analytics-events.ts",
       "bytes": 11614,
       "sha256": "174bf7e96619e75293d08424088f2e826291b9a3678e84cfc4ddf57cbbf17181"
+    },
+    {
+      "path": "src/lib/basics-radar.ts",
+      "bytes": 6635,
+      "sha256": "221c82c2e183afd98a7f23e57df4a5bd42e46e6ad5d4678bb50d5282283ce56c"
     },
     {
       "path": "src/lib/best-times.ts",
