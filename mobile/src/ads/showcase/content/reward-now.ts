@@ -1,3 +1,5 @@
+import { UI_TERMS } from '../../../../../src/lib/product/catalog';
+
 /** Copy of the "reward before the start" scene (rewarded interstitial). */
 export const REWARD_NOW_TEXT = {
   title: { ru: 'Гонка в гавани', en: 'Harbour race', pl: 'Wyścig w porcie', es: 'Regata en el puerto', fr: 'Course au port', de: 'Hafenregatta', it: 'Regata nel porto' },
@@ -71,5 +73,6 @@ export const REWARD_NOW_TEXT = {
     de: 'Wettfahrt ohne Tipp.',
     it: 'Regata senza il consiglio.',
   },
-  again: { ru: 'Еще раз', en: 'Once more', pl: 'Jeszcze raz', es: 'Otra vez', fr: 'Encore une fois', de: 'Noch einmal', it: 'Ancora una volta' },
+  /** The shared word for doing it again (UI_TERMS, package 10). */
+  again: UI_TERMS.again,
 } as const;
