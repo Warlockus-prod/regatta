@@ -2266,6 +2266,7 @@ Physical emission remains OFF. Shared replay uses its own native route/host, pre
 - `src/features/ads-lab/TestPlacements.tsx` - three local front-facing test cards with explicit texture disposal; no ad network/SDK.
 - `src/features/ads-lab/FloatingBoard.tsx` - floating in-game board: the creative as a texture, five samples a second through the surface probe below, one count per creative.
 - `src/features/ads-lab/surface-probe.ts` - shared measurement of one ad surface (board or harbour sign): projected corners, screen share, angle, distance, a 5x3 ray grid against the scene's occluders.
+- `src/features/ads-lab/surface-probe.test.ts` - the probe measures a board behind the yacht's rigging without throwing (the raycaster gets the camera), ropes never count as occluders, an opaque wall hides the whole grid.
 - `src/features/ads-lab/harbour/harbour-plan.ts` - the harbour of Settings > Ads as data: 10 ad surfaces in 6 places, which surface the SSP may fill (the 16:9 billboard), four camera views, the sponsored pose, eased blends and place readings.
 - `src/features/ads-lab/harbour/harbour-plan.test.ts` - places and surfaces, the billboard's 16:9, sane poses, blends, place aggregation and seven-language copy.
 - `src/features/ads-lab/harbour/copy.ts` - seven-language words of the harbour scene, its meter, the sponsored race and the painted creatives.

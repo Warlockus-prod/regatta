@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "entry": "sailing-offline.html",
-  "version": "77485d740e83",
-  "sha256": "9f304be38b84ffe036326e590c14bb398136771fa8a3ad862d93977105dc81d6",
-  "bytes": 7791648,
+  "version": "f4171ea7c187",
+  "sha256": "3f55a8d4c324a63848013a5f34f25c2ba730ecd4c2d810538d3ce6b4eaf2c17e",
+  "bytes": 7791689,
   "routes": [
     "/simulator",
     "/simulator-v3",
@@ -1656,8 +1656,8 @@
     },
     {
       "path": "src/features/ads-lab/surface-probe.ts",
-      "bytes": 5697,
-      "sha256": "0f12236448459a5f18880a4187135959602035a627d399b0ac3e49761596963d"
+      "bytes": 6171,
+      "sha256": "ea63515a3546a186acee3f1f1d4e16654a0144273dde35b63164dbf7d8d922be"
     },
     {
       "path": "src/features/manoeuvres/Harbour3D.tsx",

@@ -20,8 +20,13 @@ export interface SurfaceMeasure extends BoardSample {
   readonly pixels: readonly [number, number];
 }
 
-/** Water, sky, wake and shadows never hide a surface. */
+/**
+ * Water, sky, wake and shadows never hide a surface, and neither do ropes: rigging and
+ * sheets are LineSegments2 (isMesh too), a few pixels wide, so a ray that grazes one
+ * would wrongly mark a whole cell of the grid as hidden.
+ */
 export function isOccluder(mesh: Mesh): boolean {
+  if ((mesh as Mesh & { isLineSegments2?: boolean }).isLineSegments2) return false;
   const material = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as Material & { isMeshBasicNodeMaterial?: boolean };
   return !material.transparent && !material.isMeshBasicNodeMaterial;
 }
@@ -83,6 +88,9 @@ export function measureSurface({ plane, width, height, camera, viewport, occlude
       const distance = target.distanceTo(origin);
       raycaster.set(origin, direction.subVectors(target, origin).normalize());
       raycaster.near = .01; raycaster.far = Math.max(.02, distance - .2);
+      // Screen-space objects (lines, sprites) need the camera to raycast; without it
+      // three.js throws and the whole measurement stops (1.7.6 (96) check, 2026-12-02).
+      raycaster.camera = camera;
       hits.length = 0;
       raycaster.intersectObjects(occluders as Mesh[], false, hits);
       probe.blocked[row * COLUMNS + column] = hits.some(hit => hit.object !== plane && shown(hit.object));
