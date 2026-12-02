@@ -22,8 +22,8 @@ import { windAt } from "./runner";
 import { focusPoint } from "./scene";
 import { gateEnds, roundingArc } from "./course";
 import {
-  HEIGHTS, MODEL_LOA, beaconPoint, berthOutline, blocksView, bollards, chaseBearing, chaseCamera, circlePoints, dashesAlong, easeAngle, harbourCamera,
-  harbourCentre, mooredInView, swellOf, toScene, yachtFromRun, type HarbourCameraMode,
+  CHASE_ELEVATION, FREE_ORBIT, HARBOUR_ELEVATION, HEIGHTS, MODEL_LOA, beaconPoint, berthOutline, blocksView, bollards, chaseBearing, chaseCamera, circlePoints, clampZoom, dashesAlong, dragOrbit, easeAngle, harbourCamera,
+  harbourCentre, mooredInView, swellOf, toScene, yachtFromRun, type HarbourCameraMode, type Orbit,
 } from "./scene3d";
 
 // ============================================================================
@@ -516,10 +516,14 @@ function PlanTrack({ exercise, swell }: { exercise: ManoeuvreExercise; swell: nu
   return <DashedPath points={exercise.plan} closed={false} color={PLAN_COLOR} swell={swell} opacity={0.6} width={0.3} dash={0.5} gap={1.6} />;
 }
 
-/** The camera: the harbour overview or behind the yacht looking at its target; drag turns the overview, the wheel or pinch zooms. */
-function HarbourCameraRig({ exercise, runRef, mode, orbitRef }: {
+/**
+ * The camera: the harbour overview or behind the yacht looking at its target.
+ * In both a drag turns the view round the boat and tilts it up and down, the
+ * wheel or a pinch zooms (owner, 2026-12-02: "turn the 3D as I like and zoom").
+ */
+function HarbourCameraRig({ exercise, runRef, mode, orbitRef, draggingRef }: {
   exercise: ManoeuvreExercise; runRef: MutableRefObject<RunState>; mode: HarbourCameraMode;
-  orbitRef: MutableRefObject<{ azimuth: number; zoom: number }>;
+  orbitRef: MutableRefObject<Orbit>; draggingRef: MutableRefObject<boolean>;
 }) {
   const yaw = useRef<number | null>(null);
   const smooth = useRef<{ p: THREE.Vector3; t: THREE.Vector3 } | null>(null);
@@ -535,13 +539,16 @@ function HarbourCameraRig({ exercise, runRef, mode, orbitRef }: {
     const bearing = chaseBearing(exercise, run) ?? (exercise.target.type === "turn" ? run.pose.heading : yaw.current ?? run.pose.heading);
     yaw.current = yaw.current === null ? bearing : easeAngle(yaw.current, bearing, 1 - Math.exp(-dt * 1.6));
     const focus = focusPoint(exercise, run);
-    const pose = mode === "chase" ? chaseCamera(run, yaw.current, orbitRef.current.zoom, Math.hypot(focus[0] - run.pose.x, focus[1] - run.pose.y))
-      : harbourCamera(exercise, run, size.width / Math.max(1, size.height), fov, orbitRef.current.azimuth, orbitRef.current.zoom);
+    const orbit = orbitRef.current;
+    const pose = mode === "chase"
+      ? chaseCamera(run, yaw.current, orbit.zoom, Math.hypot(focus[0] - run.pose.x, focus[1] - run.pose.y), orbit.azimuth, orbit.elevation ?? CHASE_ELEVATION)
+      : harbourCamera(exercise, run, size.width / Math.max(1, size.height), fov, orbit.azimuth, orbit.zoom, orbit.elevation ?? HARBOUR_ELEVATION);
     goalP.set(...pose.position);
     goalT.set(...pose.target);
     if (!smooth.current) smooth.current = { p: goalP.clone(), t: goalT.clone() };
     // The view eases towards its framing so it does not jump (as the plan did).
-    const k = 1 - Math.exp(-dt * (mode === "chase" ? 4 : 2.5));
+    // Under the learner's finger the view follows at once; on its own it eases.
+    const k = 1 - Math.exp(-dt * (draggingRef.current ? 14 : mode === "chase" ? 4 : 2.5));
     smooth.current.p.lerp(goalP, k);
     smooth.current.t.lerp(goalT, k);
     camera.position.copy(smooth.current.p);
@@ -608,8 +615,12 @@ function Ready() {
  * The harbour in 3D. `runRef` and `inputRef` are the Play loop's refs; the
  * view only reads them. `plan` shows the hint's suggested track.
  */
-export default memo(function Harbour3D({ exercise, runRef, inputRef, plan, mode, labels, windText, onFail, lite = false }: {
+export default memo(function Harbour3D({ exercise, runRef, inputRef, plan, mode, labels, windText, onFail, lite = false, viewKey = 0, onViewChange }: {
   exercise: ManoeuvreExercise;
+  /** A new value puts the view back where the camera stands by default. */
+  viewKey?: number;
+  /** Told once when the learner first turns or zooms the view after a reset (to offer "reset view"). */
+  onViewChange?: () => void;
   /** No GPU (WebGL drawn in software): no shadows, a coarser sea, no wake, one pixel per CSS pixel. */
   lite?: boolean;
   runRef: MutableRefObject<RunState>;
@@ -625,22 +636,29 @@ export default memo(function Harbour3D({ exercise, runRef, inputRef, plan, mode,
   const swell = swellOf(exercise);
   const stateRef = useRef<YachtState>({ ...NEUTRAL_YACHT });
   const still = useRef<YachtState>({ ...NEUTRAL_YACHT });
-  const orbitRef = useRef({ azimuth: 0, zoom: 1 });
+  const orbitRef = useRef<Orbit>({ ...FREE_ORBIT });
+  const draggingRef = useRef(false);
+  const turned = useRef(false);
+  const changeRef = useRef(onViewChange);
+  useEffect(() => { changeRef.current = onViewChange; }, [onViewChange]);
+  const moved = () => { if (!turned.current) { turned.current = true; changeRef.current?.(); } };
   const compassRef = useRef<HTMLDivElement | null>(null);
   const venue = useMemo(() => VENUES.find((v) => v.id === (exercise.track === "sail" ? "split" : "gocek")) ?? VENUES[0], [exercise.track]);
   const centre = toScene(harbourCentre(exercise));
   // The yachts our hull can reach come first, then the marina scenery round them.
   const boats = useMemo(() => [...exercise.obstacles, ...(exercise.scenery ?? [])].flatMap((o) => o.boat ? [o.boat] : []), [exercise]);
   const reachable = useMemo(() => exercise.obstacles.filter((o) => o.boat).length, [exercise]);
-  useEffect(() => { orbitRef.current = { azimuth: 0, zoom: 1 }; }, [mode, exercise]);
+  useEffect(() => { orbitRef.current = { ...FREE_ORBIT }; turned.current = false; }, [mode, exercise, viewKey]);
 
-  // Drag turns the overview round its framed point; the wheel and a pinch zoom (both modes).
-  const drag = useRef<{ x: number; pointers: Map<number, { x: number; y: number }>; pinch: number | null }>({ x: 0, pointers: new Map(), pinch: null });
+  // One finger or the mouse turns and tilts the view; two fingers or the wheel zoom (both modes).
+  const drag = useRef<{ x: number; y: number; pointers: Map<number, { x: number; y: number }>; pinch: number | null }>({ x: 0, y: 0, pointers: new Map(), pinch: null });
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture?.(e.pointerId);
     drag.current.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     drag.current.x = e.clientX;
+    drag.current.y = e.clientY;
     drag.current.pinch = null;
+    draggingRef.current = true;
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const d = drag.current;
@@ -649,21 +667,34 @@ export default memo(function Harbour3D({ exercise, runRef, inputRef, plan, mode,
     if (d.pointers.size >= 2) {
       const [p, q] = [...d.pointers.values()];
       const span = Math.hypot(p.x - q.x, p.y - q.y);
-      if (d.pinch) orbitRef.current.zoom = Math.max(0.45, Math.min(2.2, orbitRef.current.zoom * d.pinch / Math.max(1, span)));
+      if (d.pinch) { orbitRef.current = { ...orbitRef.current, zoom: clampZoom(orbitRef.current.zoom * d.pinch / Math.max(1, span)) }; moved(); }
       d.pinch = span;
       return;
     }
-    if (mode === "harbour") orbitRef.current.azimuth += (e.clientX - d.x) * 0.35;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
     d.x = e.clientX;
+    d.y = e.clientY;
+    if (!dx && !dy) return;
+    orbitRef.current = dragOrbit(orbitRef.current, dx, dy, mode === "chase" ? CHASE_ELEVATION : HARBOUR_ELEVATION);
+    moved();
   };
-  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => { drag.current.pointers.delete(e.pointerId); drag.current.pinch = null; };
+  const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    d.pointers.delete(e.pointerId);
+    d.pinch = null;
+    // The finger that stays down carries on turning from where it is now.
+    const rest = [...d.pointers.values()][0];
+    if (rest) { d.x = rest.x; d.y = rest.y; }
+    draggingRef.current = d.pointers.size > 0;
+  };
   const wrap = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const el = wrap.current;
     if (!el) return;
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
-      orbitRef.current.zoom = Math.max(0.45, Math.min(2.2, orbitRef.current.zoom * Math.exp(e.deltaY * 0.0012)));
+      orbitRef.current = { ...orbitRef.current, zoom: clampZoom(orbitRef.current.zoom * Math.exp(e.deltaY * 0.0012)) };
+      moved();
     };
     el.addEventListener("wheel", wheel, { passive: false });
     return () => el.removeEventListener("wheel", wheel);
@@ -713,7 +744,7 @@ export default memo(function Harbour3D({ exercise, runRef, inputRef, plan, mode,
             <OurYacht exercise={exercise} runRef={runRef} inputRef={inputRef} stateRef={stateRef} swell={swell} lite={lite} />
             <Ready />
           </Suspense>
-          <HarbourCameraRig exercise={exercise} runRef={runRef} mode={mode} orbitRef={orbitRef} />
+          <HarbourCameraRig exercise={exercise} runRef={runRef} mode={mode} orbitRef={orbitRef} draggingRef={draggingRef} />
           <WindCompass exercise={exercise} runRef={runRef} elRef={compassRef} format={windText} />
         </Canvas>
         <div ref={compassRef} aria-hidden="true" className="pointer-events-none absolute left-3 top-3 flex items-center gap-2 rounded-full px-3 py-1.5"
