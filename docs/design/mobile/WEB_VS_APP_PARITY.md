@@ -64,20 +64,15 @@ Nothing on the web is entirely missing from the app. The app additionally ships
 features the web does not have (history, replay, dedicated coach screen, daily
 challenge, settings/data tools).
 
-## Race layer: what is shared and what is native (2026-10-19)
+## Race layer: one race (updated 2026-12-01)
 
-- Shared with the web: the VPP (`@regatta/physics`), the race autopilot
-  (`raceAutopilotTurn`) and the mark-rounding logic. `mobile/src/game/race.test.ts`
-  gates them.
-- Native only (`mobile/src/game/ai-boats.ts` and the player loop in
-  `mobile/src/simulator/use-sim-loop.ts`): position integration at 6 px per
-  knot (`KN_TO_PX_PER_S` in `mobile/src/game/units.ts`; the web race uses 8
-  world units per knot-second), soft-wrap at the playfield edges instead of the
-  web's clamp, and no boat-to-boat collisions (the web repels boats closer than
-  `MIN_BOAT_SEPARATION`).
-- App race results never mix with the web boards. Whether the app race should
-  get collisions is a mobile product decision; do not refactor
-  `src/lib/race-physics.ts` for it.
+- The app's race is the web race in a WebView (`mobile/src/game/SharedRaceHost.tsx`,
+  the bundled offline site without network): the same physics, autopilot, mark
+  rounding, collisions and integration as on the site.
+- The native race loop of 2026-10-19 (its own AI boats, 6 px per knot, soft-wrap
+  at the edges, no collisions) is gone; the last of it, the native trainer loop
+  and its pixel scale `game/units.ts`, was removed with audit finding 23.
+- App race results never mix with the web boards.
 
 ## Kept finding: native 3D
 

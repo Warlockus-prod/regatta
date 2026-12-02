@@ -6,6 +6,7 @@ import type { CameraView } from "../../simulator-3d/camera";
 import type { RegattaScene } from "../../simulator-3d/RegattaScene";
 type RegattaSceneProps = React.ComponentProps<typeof RegattaScene>;
 import { createRuntimeState } from "../runtime/create-runtime-state";
+import { resolveBoatView } from "../runtime/deep-link";
 import { FREE_TRAINER_UI, type SimulationModel, type TpFn } from "./shared";
 import { BoatViewPresets } from "./pods/ViewPod";
 import TrainerBoat3D from "./TrainerBoat3D";
@@ -41,10 +42,14 @@ describe("reserved trainer camera controls", () => {
     }
   });
 
-  it("keeps the rig closeup restricted to an actual rig lesson", () => {
+  it("keeps the rig closeup restricted to an actual rig lesson or a lesson picture link", () => {
     for (const rig of [false, true]) {
+      // The page resolves the camera (resolveBoatView); the 3D view draws what it gets.
+      expect(resolveBoatView("mainsheet", rig, false)).toBe(rig ? "mainsheet" : "sails");
+      expect(resolveBoatView("mainsheet", rig, true)).toBe("mainsheet");
+      expect(resolveBoatView("deck", rig, false)).toBe("deck");
       const session = createRuntimeState({ ui: { ...FREE_TRAINER_UI, ...(rig ? { mainTrim: { workingLength: 9, traveler: 0 } } : {}) }, params: getBoatParams() });
-      renderToStaticMarkup(<TrainerBoat3D sim={{ session } as unknown as SimulationModel} tp={tp} view="mainsheet" />);
+      renderToStaticMarkup(<TrainerBoat3D sim={{ session } as unknown as SimulationModel} tp={tp} view={resolveBoatView("mainsheet", rig, false)} />);
       expect(captured.scene?.view).toBe(rig ? "mainsheet" : "sails");
       const presets = renderToStaticMarkup(<BoatViewPresets view="sails" onSelect={vi.fn()} mainTrim={rig} tp={tp} />);
       expect(presets.includes(">Mainsheet</button>")).toBe(rig);

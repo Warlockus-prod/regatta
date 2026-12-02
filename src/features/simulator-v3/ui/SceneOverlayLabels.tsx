@@ -1,9 +1,9 @@
 'use client';
 
-import { type SimulationModel, type TpFn, type UiState } from './shared';
+import { paceColor, type SimulationModel, type TpFn, type UiState } from './shared';
 
 // ---------------------------------------------------------------------------
-// Trim score, point of sail and tack. Rendered ABOVE the scene, never over it:
+// Potential (percent of the best speed), point of sail and tack. Rendered ABOVE the scene, never over it:
 // the boat and its wind marks stay uncovered (owner, 2026-10-21).
 // ---------------------------------------------------------------------------
 
@@ -15,12 +15,7 @@ export function SceneOverlayLabels(args: {
   tp: TpFn;
 }) {
   const { ui, sim, pointLabel, tackLabel, tp } = args;
-  const trimColor =
-    sim.trimScore > 80
-      ? 'var(--success)'
-      : sim.trimScore > 55
-      ? 'var(--accent-cyan)'
-      : 'var(--warning)';
+  const trimColor = paceColor(sim, 'var(--text-primary)');
 
   if (ui.view !== 'top' || ui.mainTrim) return null;
 
@@ -36,7 +31,7 @@ export function SceneOverlayLabels(args: {
           }}
         >
           <span style={{ color: 'var(--text-muted)' }}>
-            {tp('Трим', 'Trim', 'Trym', { es: 'Trim', fr: 'Trim', de: 'Trimm', it: 'Trim' })}
+            {tp('Потенциал', 'Potential', 'Potencjał', { es: 'Potencial', fr: 'Potentiel', de: 'Potenzial', it: 'Potenziale' })}
           </span>
           <span style={{ color: trimColor }}>{sim.trimScore}%</span>
           <span style={{ color: 'var(--text-muted)' }}>·</span>

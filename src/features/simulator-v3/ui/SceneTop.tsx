@@ -15,6 +15,7 @@ import {
   type SimulationModel,
   type UiState,
 } from './shared';
+import { TOP_SEA } from '@/lib/basics-radar';
 
 // ---------------------------------------------------------------------------
 // Scene: top view with all layered overlays
@@ -632,7 +633,6 @@ function BoatTop(args: {
     hasMain,
     hasJib,
     jibOpacity,
-    mainShadowOnJib,
     mainVisualScale,
     windIntensity,
     mainStalled,
@@ -1065,10 +1065,12 @@ function Arrow(props: {
 // ---------------------------------------------------------------------------
 
 /** Fixed sea and label colours of the top view, the same in both app themes.
- * Meaning is unchanged: cyan wind, green drive, amber side force, red no-go. */
+ * Meaning is unchanged: cyan wind, green drive, amber side force, red no-go.
+ * The water is every trainer's top view (src/lib/basics-radar.ts): "Learn to
+ * steer" and the app's offline Basics screen stand on the same sea. */
 export const SEA = Object.freeze({
-  centre: '#14456e',
-  edge: '#08213b',
+  centre: TOP_SEA.centre,
+  edge: TOP_SEA.edge,
   halo: 'rgba(3, 14, 28, 0.92)',
   compass: '#cfe2ee',
   noGo: '#ff8a8a',

@@ -1,5 +1,6 @@
 import type { UiState, ReefLevel } from "../ui/shared";
 import type { CameraView } from "../../simulator-3d/camera";
+import { HIGHLIGHT_IDS, type HighlightId } from "../../simulator-3d/highlight";
 import {
   DRILLS,
   SCENARIO_PRESETS,
@@ -47,7 +48,7 @@ export function resolveWindObservationEntry(params: URLSearchParams): { boatView
   return { boatView: "whole" };
 }
 
-const LINK_CAMERAS: readonly CameraView[] = ["whole", "sails", "main", "jib", "stern", "deck"];
+const LINK_CAMERAS: readonly CameraView[] = ["whole", "sails", "main", "jib", "stern", "deck", "mainsheet", "course", "turn", "chart", "lead", "winch", "boom", "vang", "helm"];
 
 /**
  * `?camera=<view>` opens the 3D boat on that view: a lesson, or the script that takes the
@@ -57,6 +58,21 @@ const LINK_CAMERAS: readonly CameraView[] = ["whole", "sails", "main", "jib", "s
 export function readTrainerCameraFromSearch(search: string): CameraView | null {
   const value = new URLSearchParams(search).get("camera");
   return LINK_CAMERAS.find(view => view === value) ?? null;
+}
+
+/**
+ * The camera the 3D boat shows. The mainsheet close-up belongs to the rig
+ * lesson; a free trainer falls back to the sails, unless a `?camera=` link
+ * (a lesson picture) asked for it.
+ */
+export function resolveBoatView(view: CameraView, rigLesson: boolean, linked: boolean): CameraView {
+  return view === "mainsheet" && !rigLesson && !linked ? "sails" : view;
+}
+
+/** `?highlight=winch,clutch` rings those details of the 3D boat (lesson pictures only). */
+export function readTrainerHighlightFromSearch(search: string): HighlightId[] {
+  const value = new URLSearchParams(search).get("highlight") ?? "";
+  return value.split(",").filter((id): id is HighlightId => (HIGHLIGHT_IDS as readonly string[]).includes(id)).slice(0, 3);
 }
 
 export function readTrainerSetupFromSearch(search: string): Partial<UiState> | null {

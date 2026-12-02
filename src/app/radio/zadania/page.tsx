@@ -17,9 +17,6 @@ import { GROUP_LABEL, PRACTICAL_TASKS, type TaskGroup } from './tasks';
 
 const CYAN = 'var(--accent-cyan)';
 const GROUP_ORDER: TaskGroup[] = ['device', 'voice', 'dsc', 'epirb-sart'];
-const GROUP_ICON: Record<TaskGroup, string> = {
-  device: '🎛️', voice: '🎙️', dsc: '📟', 'epirb-sart': '🛟',
-};
 
 export default function RadioTasksPage() {
   const { rt: radioText } = useRadioI18n();
@@ -32,7 +29,7 @@ export default function RadioTasksPage() {
   return (
     <div id="radio-zadania">
       <h1 className="mb-1 text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-        📋 {radioText(tl({ pl: '26 zadań praktycznych egzaminu', ru: '26 практических заданий экзамена', en: '26 practical exam tasks', es: '26 tareas prácticas del examen', fr: "26 exercices pratiques de l'examen", de: '26 praktische Prüfungsaufgaben', it: "26 prove pratiche d'esame" }))}
+        {radioText(tl({ pl: '26 zadań praktycznych egzaminu', ru: '26 практических заданий экзамена', en: '26 practical exam tasks', es: '26 tareas prácticas del examen', fr: "26 exercices pratiques de l'examen", de: '26 praktische Prüfungsaufgaben', it: "26 prove pratiche d'esame" }))}
       </h1>
       <p className="mb-5 text-sm" style={{ color: 'var(--text-secondary)' }}>
         {radioText(tl({
@@ -49,7 +46,7 @@ export default function RadioTasksPage() {
       <div className="mb-6 flex flex-wrap gap-2 text-xs" style={{ color: 'var(--text-muted)' }}>
         {GROUP_ORDER.map((g) => (
           <a key={g} href={`#grp-${g}`} className="flex min-h-[44px] items-center rounded-full px-3 py-1" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}>
-            {radioText(GROUP_ICON[g])} {radioText(showRu ? GROUP_LABEL[g].ru : GROUP_LABEL[g].pl)} ({radioText(PRACTICAL_TASKS.filter((t) => t.group === g).length)})
+            {radioText(showRu ? GROUP_LABEL[g].ru : GROUP_LABEL[g].pl)} ({radioText(PRACTICAL_TASKS.filter((t) => t.group === g).length)})
           </a>
         ))}
       </div>
@@ -59,7 +56,7 @@ export default function RadioTasksPage() {
         return (
           <section key={g} id={`grp-${g}`} className="mb-8 scroll-mt-24">
             <h2 className="mb-3 text-lg font-bold" style={{ color: 'var(--text-primary)' }}>
-              {radioText(GROUP_ICON[g])} {radioText(showRu ? GROUP_LABEL[g].ru : GROUP_LABEL[g].pl)}
+              {radioText(showRu ? GROUP_LABEL[g].ru : GROUP_LABEL[g].pl)}
             </h2>
             <div className="space-y-3">
               {tasks.map((t) => (
@@ -78,12 +75,12 @@ export default function RadioTasksPage() {
                         <div className="mt-3 flex flex-wrap gap-2">
                           {t.scenario && (
                             <Link href={`/radio/symulator?scenario=${t.scenario}`} className="inline-flex min-h-[44px] items-center rounded-lg px-3 text-xs font-semibold" style={{ background: 'rgba(0,212,255,0.12)', color: CYAN }}>
-                              🎙️ {radioText(tp('Отработать в симуляторе', 'Practise in the simulator', 'Przećwicz w symulatorze'))}
+                              {radioText(tp('Отработать в симуляторе', 'Practise in the simulator', 'Przećwicz w symulatorze'))}
                             </Link>
                           )}
                           {t.guide && (
                             <Link href={`/radio/obsluga#${t.guide}`} className="inline-flex min-h-[44px] items-center rounded-lg px-3 text-xs font-semibold" style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)' }}>
-                              🛠️ {radioText(tp('Интерактивный курс', 'Interactive course', 'Kurs interaktywny'))}
+                              {radioText(tp('Интерактивный курс', 'Interactive course', 'Kurs interaktywny'))}
                             </Link>
                           )}
                         </div>
@@ -98,7 +95,7 @@ export default function RadioTasksPage() {
       })}
 
       <div className="mt-6 rounded-2xl p-4 text-sm" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', color: 'var(--text-secondary)' }}>
-        💡 {radioText(tp(
+        {radioText(tp(
           'На экзамене вытягиваешь карточку с несколькими заданиями из этого списка (0-5 баллов за каждое, минимум 12 из 20). Задания по рации и DSC отрабатывай в симуляторе, EPIRB/SART - выучи процедуру выше.',
           'At the exam you draw a card with several tasks from this list (0-5 points each, minimum 12 of 20). Practise the radio and DSC tasks in the simulator; for EPIRB/SART, learn the procedure above.',
           'Na egzaminie losujesz kartę z kilkoma zadaniami z tej listy (0-5 pkt każde, minimum 12 z 20). Zadania radiowe i DSC ćwicz w symulatorze, EPIRB/SART - naucz się procedury powyżej.',

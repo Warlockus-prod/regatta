@@ -108,7 +108,7 @@ export default function RadioGuidePage() {
   return (
     <div id="radio-guide">
       <h1 className="mb-1 text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-        🛠️ {radioText(tp('Путеводитель по рации: что, зачем и как обслуживать', 'Radio guide: what, why and how to maintain it', 'Poradnik radia: co, po co i jak obsługiwać'))}
+        {radioText(tp('Путеводитель по рации: что, зачем и как обслуживать', 'Radio guide: what, why and how to maintain it', 'Poradnik radia: co, po co i jak obsługiwać'))}
       </h1>
       <p className="mb-5 text-sm" style={{ color: 'var(--text-secondary)' }}>
         {radioText(tp(
@@ -349,9 +349,9 @@ export default function RadioGuidePage() {
           </Card>
           <Card title={radioText("Dokąd dalej / Куда дальше")}>
             <div className="flex flex-col gap-2">
-              <Link href="/radio" className="text-sm" style={{ color: CYAN }}>📻 {radioText(tl({ pl: 'Świadectwo SRC i egzamin', ru: 'Сертификат SRC и экзамен', en: 'SRC certificate and exam', es: 'Certificado SRC y examen', fr: 'Certificat SRC et examen', de: 'SRC-Zeugnis und Prüfung', it: 'Certificato SRC ed esame' }))}</Link>
-              <Link href="/radio/symulator" className="text-sm" style={{ color: CYAN }}>🎙️ {radioText(tp('Симулятор ICOM (голос, DSC, MAYDAY)', 'ICOM simulator (voice, DSC, MAYDAY)', 'Symulator ICOM (głos, DSC, MAYDAY)'))}</Link>
-              <Link href="/radio/test" className="text-sm" style={{ color: CYAN }}>✅ {radioText(tl({ pl: 'Trening po bazie pytań egzaminacyjnych', ru: 'Тренажёр по базе экзаменационных вопросов', en: 'Exam question trainer', es: 'Entrenador de preguntas de examen', fr: "Entraînement aux questions d'examen", de: 'Prüfungsfragen-Training', it: "Allenamento sulle domande d'esame" }))}</Link>
+              <Link href="/radio" className="text-sm" style={{ color: CYAN }}>{radioText(tl({ pl: 'Świadectwo SRC i egzamin', ru: 'Сертификат SRC и экзамен', en: 'SRC certificate and exam', es: 'Certificado SRC y examen', fr: 'Certificat SRC et examen', de: 'SRC-Zeugnis und Prüfung', it: 'Certificato SRC ed esame' }))}</Link>
+              <Link href="/radio/symulator" className="text-sm" style={{ color: CYAN }}>{radioText(tp('Симулятор ICOM (голос, DSC, MAYDAY)', 'ICOM simulator (voice, DSC, MAYDAY)', 'Symulator ICOM (głos, DSC, MAYDAY)'))}</Link>
+              <Link href="/radio/test" className="text-sm" style={{ color: CYAN }}>{radioText(tl({ pl: 'Pytania egzaminacyjne SRC', ru: 'Вопросы экзамена SRC', en: 'SRC exam questions', es: 'Preguntas del examen SRC', fr: "Questions de l'examen SRC", de: 'SRC-Prüfungsfragen', it: "Domande dell'esame SRC" }))}</Link>
             </div>
           </Card>
         </div>

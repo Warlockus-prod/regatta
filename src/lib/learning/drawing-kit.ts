@@ -60,11 +60,38 @@ export function topBoat(x: number, y: number, angle: number, p: Palette, scale =
     path('M0-67C-27-37-30 10-23 55H23C30 10 27-37 0-67Z', p.muted, 1.5) +
     path('M-15 24V57H15V24Z', p.muted, 2, '', p.bg) +
     path('M0-33V8', p.muted, 2) +
+    (boom === null ? '' : topSails(boom, p)) +
     (boom === null
       ? ''
       : path(`M0 0L${fmt(Math.sin((boom * Math.PI) / 180) * 62)} ${fmt(Math.cos((boom * Math.PI) / 180) * 62)}`, p.ink, 5) + circle(0, 0, 5, p.blue)) +
     '</g>'
   );
+}
+
+/**
+ * The two sails of the top-view yacht (audit 2026-11-28: the lesson drawings showed a hull and a
+ * boom, and no sail). The mainsail runs from the mast along the boom, the jib from the bow to its
+ * clew by the shrouds, each filled with the leeward belly a sail has; with the boom on the
+ * centreline (head to wind) both lie flat along it. One group, so a check against the kit's
+ * sail-less exports can leave it out (mobile/__tests__/lesson-graphics.test.ts).
+ */
+export function topSails(boom: number, p: Palette): string {
+  const side = boom === 0 ? 0 : Math.sign(boom);
+  const open = Math.min(1, Math.abs(boom) / 70);
+  const sail = (ax: number, ay: number, bx: number, by: number, belly: number) => {
+    const len = Math.hypot(bx - ax, by - ay) || 1;
+    // The normal on the side the sail is sheeted to (leeward).
+    let nx = -(by - ay) / len, ny = (bx - ax) / len;
+    if (nx * side < 0) { nx = -nx; ny = -ny; }
+    const cx = fmt((ax + bx) / 2 + nx * belly * side * side), cy = fmt((ay + by) / 2 + ny * belly * side * side);
+    // The sail is the lightest shape on the deck with an ink edge, so it reads against the hull.
+    return path(`M${fmt(ax)} ${fmt(ay)}Q${cx} ${cy} ${fmt(bx)} ${fmt(by)}Z`, p.ink, 2.2, '', p.bg);
+  };
+  const b = (boom * Math.PI) / 180;
+  return '<g class="sails">' +
+    sail(0, -84, side * (10 + 30 * open), -6 + 8 * open, 15) +
+    sail(0, 0, Math.sin(b) * 62, Math.cos(b) * 62, 18) +
+    '</g>';
 }
 
 /** Yacht seen from the side, bow to the right, stern to the left. */

@@ -215,7 +215,7 @@ describe("SailFlow wiring", () => {
   it("is mounted only when switched on, in place of the 3D wind arrows, fed by the single race's setting and its Pro trim advice, never in multiplayer or replay", () => {
     const scene = source("src/features/race-scene/RaceScene.tsx");
     expect(scene).toMatch(/const windLayers = raceWindLayers\(showWind, sailFlow\);/);
-    expect(scene).toMatch(/<Player boatsRef=\{boatsRef\} windDirRef=\{windDirRef\} showWind=\{windLayers\.arrows\} \/>/);
+    expect(scene).toMatch(/<Player boatsRef=\{boatsRef\} windDirRef=\{windDirRef\} showWind=\{windLayers\.arrows\} detail=\{profile\.yachtDetail\} \/>/);
     expect(scene).toMatch(/\{windLayers\.ribbons && <SailFlow boatsRef=\{boatsRef\} windDirRef=\{windDirRef\} coachRef=\{sailFlowCoachRef\} ownTrim=\{sailFlowOwnTrim\} \/>\}/);
     const game = source("src/app/game/GameClient.tsx");
     expect(game).toMatch(/<RaceScene [^>]*sailFlow=\{playingPrefs\.sailFlow === true\} sailFlowCoachRef=\{sailFlowCoachRef\} sailFlowOwnTrim=\{playingPrefs\.mode === "pro"\}/);

@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { render } from "@testing-library/react-native";
-import { Image, StyleSheet } from "react-native";
+import { Dimensions, Image, StyleSheet } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 jest.mock("@react-native-async-storage/async-storage", () => require("@react-native-async-storage/async-storage/jest/async-storage-mock"));
@@ -22,7 +22,7 @@ jest.mock("expo-localization", () => ({ getLocales: () => [{ languageTag: "en-US
 jest.mock("../src/api/daily", () => ({ fetchDaily: () => Promise.resolve({ ok: false }) }));
 
 import { I18nProvider } from "../src/i18n/context";
-import { HUB_SCENE_RATIO, ProductHub, RACE_SCENE_RATIO } from "../src/navigation/ProductHub";
+import { HUB_SCENE_RATIO, ProductHub } from "../src/navigation/ProductHub";
 
 /** Width and height from a JPEG's frame header (SOF0-SOF2), no image library. */
 function jpegSize(file: string): { width: number; height: number } {
@@ -39,15 +39,17 @@ function jpegSize(file: string): { width: number; height: number } {
 const metrics = { insets: { top: 47, bottom: 34, left: 0, right: 0 }, frame: { x: 0, y: 0, width: 390, height: 844 } };
 
 it("the frame has the file's proportion, so the whole picture shows", () => {
-  const { width, height } = jpegSize(join(__dirname, "../assets/design/race-scene.jpg"));
-  expect(RACE_SCENE_RATIO).toBeCloseTo(width / height, 3);
+  // Audit 2026-11-28, finding 6: the Race tab has its own 2:1 frame, like the other tabs.
+  const { width, height } = jpegSize(join(__dirname, "../assets/design/hub-race.jpg"));
+  expect(HUB_SCENE_RATIO).toBeCloseTo(width / height, 3);
 });
 
 it("the frame sizes the picture and the picture never falls back to the file's size", async () => {
   const view = render(<SafeAreaProvider initialMetrics={metrics}><I18nProvider initialLang="en"><ProductHub section="race" /></I18nProvider></SafeAreaProvider>);
   const frame = await view.findByTestId("race-hub-scene");
-  expect(StyleSheet.flatten(frame.props.style)).toMatchObject({ width: "100%", aspectRatio: RACE_SCENE_RATIO, overflow: "hidden" });
+  expect(StyleSheet.flatten(frame.props.style)).toMatchObject({ width: "100%", aspectRatio: HUB_SCENE_RATIO, overflow: "hidden" });
   const picture = frame.findByType(Image);
+  expect(picture.props.accessibilityLabel).toMatch(/close-hauled to the mark/);
   // Both set explicitly: a missing height is what let the file's 688 through.
   expect(StyleSheet.flatten(picture.props.style)).toMatchObject({ width: "100%", height: "100%" });
 });
@@ -63,4 +65,17 @@ it.each([["learn", "hub-learn.jpg"], ["practice", "hub-practice.jpg"], ["library
   expect(StyleSheet.flatten(picture.props.style)).toMatchObject({ width: "100%", height: "100%" });
   expect(picture.props.accessibilityLabel.length).toBeGreaterThan(10);
   expect(view.queryByTestId("race-hub-scene")).toBeNull();
+});
+
+// Audit 2026-11-28, finding 8: the Learn list had no pictures while the lessons of "From scratch" had them.
+it("the Learn tab shows a picture in each sailing course row and none in the exam rows", async () => {
+  // The test renderer reports fontScale 2 (the largest text hides the tile); a phone at the default text size.
+  const dims = jest.spyOn(Dimensions, "get").mockReturnValue({ width: 390, height: 844, scale: 3, fontScale: 1 });
+  const view = render(<SafeAreaProvider initialMetrics={metrics}><I18nProvider initialLang="en"><ProductHub section="learn" /></I18nProvider></SafeAreaProvider>);
+  await view.findByTestId("hub-scene");
+  expect(view.getAllByTestId("list-row-thumb")).toHaveLength(6);
+  const practice = render(<SafeAreaProvider initialMetrics={metrics}><I18nProvider initialLang="en"><ProductHub section="practice" /></I18nProvider></SafeAreaProvider>);
+  await practice.findByTestId("hub-scene");
+  expect(practice.queryAllByTestId("list-row-thumb")).toHaveLength(0);
+  dims.mockRestore();
 });

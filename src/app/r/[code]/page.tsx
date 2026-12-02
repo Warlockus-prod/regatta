@@ -10,7 +10,7 @@ function LoadingReplay() {
   const { tp } = useI18n();
   return (
     <div className="min-h-[60vh] flex items-center justify-center text-sm text-[var(--text-muted)]">
-      {tp('Загрузка replay...', 'Loading replay...', 'Ładowanie powtórki...', { es: 'Cargando la repetición...', fr: 'Chargement du replay...', de: 'Replay wird geladen...', it: 'Caricamento del replay...' })}
+      {tp('Загрузка повтора...', 'Loading replay...', 'Ładowanie powtórki...', { es: 'Cargando la repetición...', fr: 'Chargement du replay...', de: 'Replay wird geladen...', it: 'Caricamento del replay...' })}
     </div>
   );
 }
@@ -25,7 +25,7 @@ export default function ReplayPage() {
   return (
     <>
       <span className="sr-only">
-        {tp('Загрузка replay', 'Loading replay', 'Ładowanie powtórki', { es: 'Cargando la repetición', fr: 'Chargement du replay', de: 'Replay wird geladen', it: 'Caricamento del replay' })}
+        {tp('Загрузка повтора', 'Loading replay', 'Ładowanie powtórki', { es: 'Cargando la repetición', fr: 'Chargement du replay', de: 'Replay wird geladen', it: 'Caricamento del replay' })}
       </span>
       <ReplayViewer />
     </>

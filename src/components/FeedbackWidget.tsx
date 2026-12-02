@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useI18n } from '@/lib/i18n';
 import { feedbackHiddenOn } from '@/lib/feedback-routes';
+import { tuckStyle, useTuckOnScroll } from '@/lib/use-tuck-on-scroll';
 
 type Tab = 'ai' | 'feedback';
 type Kind = 'feedback' | 'bug';
@@ -37,6 +38,10 @@ export default function FeedbackWidget({ hideOn = [] }: Props) {
   useEffect(() => {
     setEmbed(new URLSearchParams(window.location.search).get('embed') === '1');
   }, []);
+
+  // At phone width the button steps aside while the reader scrolls down and comes back on the
+  // way up (audit 2026-11-28, finding 22: it covered row arrows, diagram numbers and text).
+  const tucked = useTuckOnScroll();
 
   // Feedback tab state
   const [kind, setKind] = useState<Kind>('feedback');
@@ -172,10 +177,13 @@ export default function FeedbackWidget({ hideOn = [] }: Props) {
 
   return (
     <>
+      {/* Room under the page's last lines for the button on a phone. */}
+      <div aria-hidden="true" className="h-20 sm:hidden" />
       {/* Floating trigger */}
       {!open && (
         <button
           onClick={() => setOpen(true)}
+          tabIndex={tucked ? -1 : undefined}
           aria-label={tp('Открыть ассистента', 'Open assistant', 'Otwórz asystenta',
             { es: 'Abrir asistente', fr: 'Ouvrir l\'assistant', de: 'Assistent öffnen', it: 'Apri assistente' })}
           className="fixed bottom-4 right-4 z-40 w-12 h-12 rounded-full shadow-lg flex items-center justify-center transition hover:scale-105 active:scale-95"
@@ -185,6 +193,7 @@ export default function FeedbackWidget({ hideOn = [] }: Props) {
             border: '1px solid var(--border-subtle)',
             boxShadow: 'none',
             bottom: 'calc(var(--bootcamp-footer-h, 0px) + 16px)',
+            ...tuckStyle(tucked),
           }}
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -289,7 +298,7 @@ export default function FeedbackWidget({ hideOn = [] }: Props) {
                             { es: '¿Cómo empiezo a dar bordos?', fr: 'Comment commencer à louvoyer ?', de: 'Wie fange ich mit dem Kreuzen an?', it: 'Come si inizia a bordeggiare?' }),
                           tp('Что такое фордевинд?', 'What is a dead run?', 'Co to jest fordewind?',
                             { es: '¿Qué es el rumbo de popa?', fr: 'Qu\'est-ce que le vent arrière ?', de: 'Was ist ein Vorwindkurs?', it: 'Cos\'è l\'andatura di poppa?' }),
-                          tp('Что такое apparent wind?', 'What is apparent wind?', 'Co to jest wiatr pozorny?',
+                          tp('Что такое вымпельный ветер?', 'What is apparent wind?', 'Co to jest wiatr pozorny?',
                             { es: '¿Qué es el viento aparente?', fr: 'Qu\'est-ce que le vent apparent ?', de: 'Was ist der scheinbare Wind?', it: 'Cos\'è il vento apparente?' }),
                         ]).map((q) => (
                           <button

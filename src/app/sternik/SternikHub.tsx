@@ -53,7 +53,7 @@ function StatTile({ value, label, accent }: { value: string; label: string; acce
 }
 
 export default function SternikHub({ data }: { data: SternikHubData }) {
-  const { tp, lang } = useI18n();
+  const { tp, tl, lang } = useI18n();
   const { bankSize, examPoolSize, categories, catTotals, idCat, exam } = data;
   const [progress, setProgress] = useState<SternikProgress | null>(null);
 
@@ -98,8 +98,8 @@ export default function SternikHub({ data }: { data: SternikHubData }) {
         </h1>
         <p className="mt-2 max-w-2xl" style={{ color: 'var(--text-secondary)' }}>
           {tp(
-            'Подготовка к экзамену на патент судоводителя моторной лодки: теория со схемами, тренажёр вопросов и пробный экзамен. Вопросы по-польски (как на экзамене), пояснения по-русски.',
-            'Preparation for the motorboat helmsman licence exam: theory with diagrams, a question trainer and a mock exam.',
+            'Подготовка к экзамену на патент судоводителя моторной лодки: теория со схемами, вопросы экзамена с разбором и пробный экзамен. Вопросы по-польски (как на экзамене), пояснения по-русски.',
+            'Preparation for the motorboat helmsman licence exam: theory with diagrams, exam questions with explanations and a mock exam.',
             'Przygotowanie do państwowego egzaminu na patent sternika motorowodnego: teoria ze schematami, trening pytań i próbny egzamin.',
           )}
         </p>
@@ -210,7 +210,7 @@ export default function SternikHub({ data }: { data: SternikHubData }) {
           style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
         >
           <div className="font-semibold" style={{ color: 'var(--text-primary)' }}>
-            {tp('Тренажёр вопросов', 'Question trainer', 'Trening pytań')}
+            {tl({ ru: 'Вопросы экзамена', en: 'Exam questions', pl: 'Pytania egzaminacyjne', es: 'Preguntas del examen', fr: "Questions d'examen", de: 'Prüfungsfragen', it: "Domande d'esame" })}
           </div>
           <p className="mt-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
             {tp(
@@ -248,7 +248,6 @@ export default function SternikHub({ data }: { data: SternikHubData }) {
           className="flex flex-col gap-1 rounded-2xl p-5 transition hover:-translate-y-0.5 sm:flex-row sm:items-center sm:gap-4"
           style={{ background: 'linear-gradient(140deg, var(--bg-card), rgba(0,212,255,0.10))', border: '1px solid var(--border-subtle)' }}
         >
-          <div className="text-3xl">📻</div>
           <div className="flex-1">
             <div className="font-semibold" style={{ color: 'var(--text-primary)' }}>
               {tp('Рация и сертификат SRC', 'Radio and the SRC certificate', 'Radio i świadectwo SRC')}
@@ -270,7 +269,7 @@ export default function SternikHub({ data }: { data: SternikHubData }) {
       {/* Categories overview */}
       <section className="mb-8">
         <h2 className="mb-3 text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
-          🗂️ {tp('Категории вопросов', 'Question categories', 'Kategorie pytań')}
+          {tp('Категории вопросов', 'Question categories', 'Kategorie pytań')}
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {catStats.map(({ cat, total, seen, mastered }) => (
@@ -280,7 +279,7 @@ export default function SternikHub({ data }: { data: SternikHubData }) {
               className="flex items-center gap-3 rounded-xl px-4 py-3 transition hover:opacity-90"
               style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)' }}
             >
-              <span className="text-xl">{cat.icon}</span>
+              <span aria-hidden="true" className="h-9 w-1 shrink-0 rounded-full" style={{ background: cat.color }} />
               <span className="min-w-0 flex-1">
                 <span lang="pl" className="block truncate text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
                   {cat.pl}
@@ -319,12 +318,12 @@ export default function SternikHub({ data }: { data: SternikHubData }) {
         style={{ background: 'var(--bg-secondary)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)' }}
       >
         <div className="mb-1 font-semibold" style={{ color: 'var(--accent-cyan)' }}>
-          💡 {tp('Стратегия подготовки', 'Study strategy', 'Strategia nauki')}
+          {tp('Стратегия подготовки', 'Study strategy', 'Strategia nauki')}
         </div>
         {tp(
-          'Порог высокий: максимум 10 ошибок из 75. Больше всего баллов теряют на правилах расхождения и знаках - учи их до автоматизма. Прорешай тренажёр по категориям, добей «вопросы на повтор» до нуля, затем пройди 2-3 пробных экзамена подряд с результатом 70+.',
-          'The pass mark is high: at most 10 mistakes out of 75. Most points are lost on right-of-way rules and marks - drill them until automatic. Work through the trainer by category, clear your review queue, then pass 2-3 mock exams in a row with 70+.',
-          'Próg jest wysoki: maksymalnie 10 błędów na 75. Najwięcej punktów traci się na przepisach i znakach. Przerób trening kategoriami, wyzeruj powtórki, potem zdaj 2-3 próbne egzaminy z wynikiem 70+.',
+          'Порог высокий: максимум 10 ошибок из 75. Больше всего баллов теряют на правилах расхождения и знаках - учи их до автоматизма. Прорешай вопросы по категориям, добей «вопросы на повтор» до нуля, затем пройди 2-3 пробных экзамена подряд с результатом 70+.',
+          'The pass mark is high: at most 10 mistakes out of 75. Most points are lost on right-of-way rules and marks - drill them until automatic. Work through the questions by category, clear your review queue, then pass 2-3 mock exams in a row with 70+.',
+          'Próg jest wysoki: maksymalnie 10 błędów na 75. Najwięcej punktów traci się na przepisach i znakach. Przerób pytania kategoriami, wyzeruj powtórki, potem zdaj 2-3 próbne egzaminy z wynikiem 70+.',
         )}
       </section>
 

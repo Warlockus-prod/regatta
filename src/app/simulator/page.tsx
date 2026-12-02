@@ -13,6 +13,9 @@ import { TRAINER_NAMES } from '@/lib/product/trainer-names';
 // Shared no-go half-angle (42 deg) from the VPP engine so Basics, Trainer
 // and the 3D boat all teach the same cone.
 import { NO_GO_HALF_DEG } from '@/lib/sailing-physics';
+// One top view for every trainer and for the app's offline Basics screen: colours and
+// sizes of this canvas live in the shared module, the canvas only draws them.
+import { BASICS_RADAR as RADAR, RADAR_GEOMETRY as G, hullCurves, sailShapes } from '@/lib/basics-radar';
 import {
   ControlDock,
   ControlSettingsSheet,
@@ -44,24 +47,7 @@ const subscribeDesktop = (onChange: () => void) => {
 const readDesktop = () => window.matchMedia(DESKTOP_QUERY).matches;
 const serverDesktop = () => true;
 
-const COLORS = {
-  bgPrimary: '#0a1628',
-  bgCard: '#152540',
-  accentCyan: '#00d4ff',
-  textPrimary: '#e8f4f8',
-  textSecondary: '#8ba7b8',
-  textMuted: '#7593a6', // same as the --text-muted token (was a darker one-off)
-  danger: '#ff4444',
-  water1: '#0b1e38',
-  water2: '#081830',
-  water3: '#0d2445',
-  hullDark: '#1a2d4d',
-  hullLight: '#243a5c',
-  deckColor: '#2a4570',
-  boomColor: '#8899aa',
-};
-
-// Package 11: DOM text reads the theme tokens (the canvas keeps COLORS). On the
+// Package 11: DOM text reads the theme tokens (the canvas keeps the radar palette). On the
 // paper theme the ocean colours above were 1.2-1.7:1 on cream; the point-of-sail
 // and tack colours are mixed toward the text colour so they keep their hue at 4.5:1.
 const TEXT = { primary: 'var(--text-primary)', secondary: 'var(--text-secondary)', muted: 'var(--text-muted)', accent: 'var(--accent-cyan)' };
@@ -347,13 +333,10 @@ export default function SimulatorPage() {
       const boatRad = degToRad(smoothAngleRef.current);
 
       // ===== BACKGROUND =====
-      ctx.fillStyle = COLORS.water1;
-      ctx.fillRect(0, 0, w, h);
-
-      // Subtle wave gradient
+      // The water of every top view (src/lib/basics-radar.ts TOP_SEA).
       const grd = ctx.createRadialGradient(cx, cy, 0, cx, cy, w * 0.7);
-      grd.addColorStop(0, COLORS.water3);
-      grd.addColorStop(1, COLORS.water2);
+      grd.addColorStop(0, RADAR.waterCentre);
+      grd.addColorStop(1, RADAR.waterEdge);
       ctx.fillStyle = grd;
       ctx.fillRect(0, 0, w, h);
 
@@ -362,7 +345,7 @@ export default function SimulatorPage() {
       for (const dot of dotsRef.current) {
         const px = dot.x + Math.sin(t * dot.speed + dot.phase) * 3;
         const py = dot.y + Math.cos(t * dot.speed * 0.7 + dot.phase) * 2;
-        ctx.fillStyle = 'rgba(80, 160, 220, 0.5)';
+        ctx.fillStyle = RADAR.waveDot;
         ctx.beginPath();
         ctx.arc(px, py, dot.r, 0, Math.PI * 2);
         ctx.fill();
@@ -370,7 +353,7 @@ export default function SimulatorPage() {
       ctx.globalAlpha = 1;
 
       // Animated wave lines
-      ctx.strokeStyle = 'rgba(60, 140, 200, 0.08)';
+      ctx.strokeStyle = RADAR.waveLine;
       ctx.lineWidth = 1;
       for (let i = 0; i < 8; i++) {
         const yOff = (h / 8) * i + 20;
@@ -392,18 +375,18 @@ export default function SimulatorPage() {
       // Convert compass bearings (north = 0) to canvas angles (right = 0).
       const sectorStartRad = degToRad(windDirRef.current - NO_GO_HALF_DEG - 90);
       const sectorEndRad = degToRad(windDirRef.current + NO_GO_HALF_DEG - 90);
-      ctx.arc(0, 0, w * 0.45, sectorStartRad, sectorEndRad);
+      ctx.arc(0, 0, w * G.noGo, sectorStartRad, sectorEndRad);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(255, 50, 50, 0.08)';
+      ctx.fillStyle = RADAR.noGoFill;
       ctx.fill();
 
       // No-go zone border lines
-      ctx.strokeStyle = 'rgba(255, 80, 80, 0.25)';
+      ctx.strokeStyle = RADAR.noGoEdge;
       ctx.lineWidth = 1;
       ctx.setLineDash([6, 6]);
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      const len = w * 0.45;
+      const len = w * G.noGo;
       ctx.lineTo(Math.cos(sectorStartRad) * len, Math.sin(sectorStartRad) * len);
       ctx.moveTo(0, 0);
       ctx.lineTo(Math.cos(sectorEndRad) * len, Math.sin(sectorEndRad) * len);
@@ -423,12 +406,12 @@ export default function SimulatorPage() {
           ctx.beginPath();
           ctx.moveTo(0, 0);
           if (side === 1) {
-            ctx.arc(0, 0, w * 0.42, aStart, aEnd);
+            ctx.arc(0, 0, w * G.sectors, aStart, aEnd);
           } else {
-            ctx.arc(0, 0, w * 0.42, aEnd, aStart);
+            ctx.arc(0, 0, w * G.sectors, aEnd, aStart);
           }
           ctx.closePath();
-          ctx.fillStyle = p.color + '08';
+          ctx.fillStyle = p.color + RADAR.sectorAlphaHex;
           ctx.fill();
         }
       }
@@ -437,18 +420,18 @@ export default function SimulatorPage() {
       // ===== COMPASS RING =====
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.strokeStyle = 'rgba(0, 212, 255, 0.08)';
+      ctx.strokeStyle = RADAR.ring;
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.arc(0, 0, w * 0.42, 0, Math.PI * 2);
+      ctx.arc(0, 0, w * G.ring, 0, Math.PI * 2);
       ctx.stroke();
 
       // Degree ticks
       for (let deg = 0; deg < 360; deg += 10) {
         const r = degToRad(deg - 90);
-        const inner = deg % 30 === 0 ? w * 0.39 : w * 0.41;
-        const outer = w * 0.42;
-        ctx.strokeStyle = deg % 30 === 0 ? 'rgba(0, 212, 255, 0.2)' : 'rgba(0, 212, 255, 0.08)';
+        const inner = deg % 30 === 0 ? w * G.tickMajorInner : w * G.tickMinorInner;
+        const outer = w * G.ring;
+        ctx.strokeStyle = deg % 30 === 0 ? RADAR.tickMajor : RADAR.tickMinor;
         ctx.lineWidth = deg % 30 === 0 ? 1.5 : 0.5;
         ctx.beginPath();
         ctx.moveTo(Math.cos(r) * inner, Math.sin(r) * inner);
@@ -466,10 +449,10 @@ export default function SimulatorPage() {
       ctx.font = `bold ${Math.max(10, w * 0.02)}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(0, 212, 255, 0.3)';
+      ctx.fillStyle = RADAR.cardinal;
       for (const c of cardinals) {
         const r = degToRad(c.deg - 90);
-        const dist = w * 0.45;
+        const dist = w * G.cardinals;
         ctx.fillText(c.label, Math.cos(r) * dist, Math.sin(r) * dist);
       }
       ctx.restore();
@@ -479,8 +462,8 @@ export default function SimulatorPage() {
       ctx.translate(cx, cy);
       // The arrow runs inward from the wind source toward the boat.
       const windArrowRad = degToRad(windDirRef.current - 90); // point from which wind comes
-      const arrowFromDist = w * 0.38;
-      const arrowLen = w * 0.15;
+      const arrowFromDist = w * G.windFrom;
+      const arrowLen = w * G.windLength;
       const ax1 = Math.cos(windArrowRad) * arrowFromDist;
       const ay1 = Math.sin(windArrowRad) * arrowFromDist;
       const ax2 = Math.cos(windArrowRad) * (arrowFromDist - arrowLen);
@@ -492,7 +475,7 @@ export default function SimulatorPage() {
         const px = lerp(ax1, ax2, frac);
         const py = lerp(ay1, ay2, frac);
         const alpha = Math.sin(frac * Math.PI) * 0.4;
-        ctx.fillStyle = `rgba(0, 229, 255, ${alpha})`;
+        ctx.fillStyle = `rgba(${RADAR.windRgb}, ${alpha})`;
         ctx.beginPath();
         ctx.arc(px, py, 2, 0, Math.PI * 2);
         ctx.fill();
@@ -500,8 +483,8 @@ export default function SimulatorPage() {
 
       // Main arrow shaft
       const gradient = ctx.createLinearGradient(ax1, ay1, ax2, ay2);
-      gradient.addColorStop(0, 'rgba(0, 229, 255, 0.7)');
-      gradient.addColorStop(1, 'rgba(0, 229, 255, 0.3)');
+      gradient.addColorStop(0, `rgba(${RADAR.windRgb}, 0.7)`);
+      gradient.addColorStop(1, `rgba(${RADAR.windRgb}, 0.3)`);
       ctx.strokeStyle = gradient;
       ctx.lineWidth = 2.5;
       ctx.beginPath();
@@ -510,9 +493,9 @@ export default function SimulatorPage() {
       ctx.stroke();
 
       // Arrowhead
-      const headSize = w * 0.025;
+      const headSize = w * G.windHead;
       const headAngle = Math.atan2(ay2 - ay1, ax2 - ax1);
-      ctx.fillStyle = 'rgba(0, 229, 255, 0.8)';
+      ctx.fillStyle = `rgba(${RADAR.windRgb}, 0.8)`;
       ctx.beginPath();
       ctx.moveTo(ax2, ay2);
       ctx.lineTo(ax2 - Math.cos(headAngle - 0.4) * headSize, ay2 - Math.sin(headAngle - 0.4) * headSize);
@@ -523,16 +506,15 @@ export default function SimulatorPage() {
       // "WIND" label
       ctx.font = `bold ${Math.max(9, w * 0.02)}px sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(0, 229, 255, 0.6)';
-      const labelDist = arrowFromDist + w * 0.04;
-      // Bilingual "<local> / WIND" everywhere the local word differs from EN
-      // (DE "WIND" is spelled the same, so it collapses to a single word).
+      ctx.fillStyle = `rgba(${RADAR.windRgb}, 0.6)`;
+      const labelDist = arrowFromDist + w * G.windLabelGap;
+      // One word in the reader's language (audit 2026-11-28, finding 14: "ВЕТЕР / WIND").
       ctx.fillText(
-        lang === 'ru' ? 'ВЕТЕР / WIND'
-          : lang === 'pl' ? 'WIATR / WIND'
-          : lang === 'es' ? 'VIENTO / WIND'
-          : lang === 'fr' ? 'VENT / WIND'
-          : lang === 'it' ? 'VENTO / WIND'
+        lang === 'ru' ? 'ВЕТЕР'
+          : lang === 'pl' ? 'WIATR'
+          : lang === 'es' ? 'VIENTO'
+          : lang === 'fr' ? 'VENT'
+          : lang === 'it' ? 'VENTO'
           : 'WIND', // en + de
         Math.cos(windArrowRad) * labelDist,
         Math.sin(windArrowRad) * labelDist,
@@ -545,8 +527,8 @@ export default function SimulatorPage() {
       if (smoothSpeedRef.current > 0.3) {
         const spawnRate = smoothSpeedRef.current / MAX_SPEED_KTS;
         if (Math.random() < spawnRate * 0.6) {
-          const sternX = cx - Math.sin(boatRad) * (w * 0.06);
-          const sternY = cy + Math.cos(boatRad) * (w * 0.06);
+          const sternX = cx - Math.sin(boatRad) * (w * G.wakeFrom);
+          const sternY = cy + Math.cos(boatRad) * (w * G.wakeFrom);
           const spread = (Math.random() - 0.5) * 8;
           wakeRef.current.push({
             x: sternX + Math.cos(boatRad) * spread,
@@ -568,7 +550,7 @@ export default function SimulatorPage() {
         if (p.age >= p.maxAge) return false;
         const alpha = (1 - p.age / p.maxAge) * 0.3;
         const size = p.size * (1 + p.age * 0.5);
-        ctx.fillStyle = `rgba(160, 210, 255, ${alpha})`;
+        ctx.fillStyle = `rgba(${RADAR.wakeRgb}, ${alpha})`;
         ctx.beginPath();
         ctx.arc(p.x, p.y, size, 0, Math.PI * 2);
         ctx.fill();
@@ -581,16 +563,16 @@ export default function SimulatorPage() {
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(boatRad);
-        ctx.strokeStyle = `rgba(160, 210, 255, ${wakeAlpha})`;
+        ctx.strokeStyle = `rgba(${RADAR.wakeRgb}, ${wakeAlpha})`;
         ctx.lineWidth = 1;
-        const wakeLen = w * 0.12 * (smoothSpeedRef.current / MAX_SPEED_KTS);
+        const wakeLen = w * G.wakeLength * (smoothSpeedRef.current / MAX_SPEED_KTS);
         ctx.beginPath();
-        ctx.moveTo(0, w * 0.06);
-        ctx.lineTo(-wakeLen * 0.5, w * 0.06 + wakeLen);
+        ctx.moveTo(0, w * G.wakeFrom);
+        ctx.lineTo(-wakeLen * 0.5, w * G.wakeFrom + wakeLen);
         ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(0, w * 0.06);
-        ctx.lineTo(wakeLen * 0.5, w * 0.06 + wakeLen);
+        ctx.moveTo(0, w * G.wakeFrom);
+        ctx.lineTo(wakeLen * 0.5, w * G.wakeFrom + wakeLen);
         ctx.stroke();
         ctx.restore();
       }
@@ -600,84 +582,73 @@ export default function SimulatorPage() {
       ctx.translate(cx, cy);
       ctx.rotate(boatRad);
 
-      const boatLen = w * 0.14;
-      const boatWid = w * 0.035;
+      const boatLen = w * G.boatLength;
+      const boatWid = w * G.boatWidth;
 
       // Hull shadow
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+      ctx.fillStyle = RADAR.hullShadow;
       ctx.beginPath();
-      drawHull(ctx, boatLen, boatWid, 3, 3);
+      drawHull(ctx, boatLen, boatWid, G.shadowOffsetPx, G.shadowOffsetPx);
       ctx.fill();
 
       // Hull
       const hullGrad = ctx.createLinearGradient(-boatWid, 0, boatWid, 0);
-      hullGrad.addColorStop(0, COLORS.hullDark);
-      hullGrad.addColorStop(0.5, COLORS.hullLight);
-      hullGrad.addColorStop(1, COLORS.hullDark);
+      hullGrad.addColorStop(0, RADAR.hullDark);
+      hullGrad.addColorStop(0.5, RADAR.hullLight);
+      hullGrad.addColorStop(1, RADAR.hullDark);
       ctx.fillStyle = hullGrad;
       ctx.beginPath();
       drawHull(ctx, boatLen, boatWid, 0, 0);
       ctx.fill();
 
       // Hull outline
-      ctx.strokeStyle = 'rgba(0, 212, 255, 0.25)';
+      ctx.strokeStyle = RADAR.hullOutline;
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       drawHull(ctx, boatLen, boatWid, 0, 0);
       ctx.stroke();
 
       // Deck detail
-      ctx.fillStyle = COLORS.deckColor;
+      ctx.fillStyle = RADAR.deck;
       ctx.beginPath();
-      drawHull(ctx, boatLen * 0.85, boatWid * 0.7, 0, boatLen * 0.02);
+      drawHull(ctx, boatLen * G.deckLength, boatWid * G.deckWidth, 0, boatLen * G.deckShift);
       ctx.fill();
 
       // Cockpit
-      const cockpitY = boatLen * 0.2;
-      ctx.fillStyle = 'rgba(10, 22, 40, 0.6)';
+      const cockpitY = boatLen * G.cockpit;
+      ctx.fillStyle = RADAR.cockpit;
       ctx.beginPath();
-      ctx.ellipse(0, cockpitY, boatWid * 0.45, boatLen * 0.1, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, cockpitY, boatWid * G.cockpitHalfWidth, boatLen * G.cockpitHalfLength, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(0, 212, 255, 0.15)';
+      ctx.strokeStyle = RADAR.cockpitEdge;
       ctx.lineWidth = 0.5;
       ctx.stroke();
 
-      // Mast position (slightly forward of center)
-      const mastY = -boatLen * 0.08;
-      const mastR = w * 0.005;
-
-      // ===== SAILS =====
-      // Calculate sail angle based on point of sail
+      // Sails, boom and mast from the shared shapes (src/lib/basics-radar.ts), the
+      // same ones the app's offline Basics screen draws.
       const sailDeg = currentPOS.sailAngle;
       const tackSign = getTackSide(smoothAngleRef.current, windDirRef.current) === 'port' ? 1 : -1;
-      const sailRad = degToRad(sailDeg * tackSign);
+      const rig = sailShapes(boatLen, boatWid, sailDeg, tackSign);
+      const mastY = rig.mast;
+      const mastR = w * G.mastRadius;
+      const jibTack = boatLen * G.jibTack;
+      const mainFoot = rig.main.foot[1];
 
+      // ===== SAILS =====
       // Jib (foresail) - forward triangle
       if (currentPOS.id !== 'in-irons') {
-        const jibTip = -boatLen * 0.48; // bow
-        const jibFoot = mastY;
-        const jibSpread = boatWid * (0.6 + sailDeg / 120);
-
+        const [jibCurveX, jibCurveY] = rig.jib.curve;
         ctx.save();
         ctx.beginPath();
-        ctx.moveTo(0, jibTip); // head of jib at bow
-        ctx.moveTo(0, mastY); // tack at mast
-        // Curve for the jib
-        const jibCurveX = Math.sin(sailRad) * jibSpread * 0.7;
-        const jibCurveY = (jibTip + jibFoot) / 2;
-        ctx.quadraticCurveTo(
-          jibCurveX,
-          jibCurveY,
-          0,
-          jibTip,
-        );
+        ctx.moveTo(rig.jib.from[0], rig.jib.from[1]); // tack at mast
+        ctx.quadraticCurveTo(...rig.jib.curve);
 
-        const jibGrad = ctx.createLinearGradient(0, jibTip, jibCurveX, jibCurveY);
-        jibGrad.addColorStop(0, `rgba(232, 238, 244, ${0.5 + currentPOS.speedFactor * 0.3})`);
-        jibGrad.addColorStop(1, `rgba(176, 196, 216, ${0.3 + currentPOS.speedFactor * 0.3})`);
+        const jibGrad = ctx.createLinearGradient(0, jibTack, jibCurveX, jibCurveY);
+        jibGrad.addColorStop(0, `rgba(${RADAR.sailLightRgb}, ${0.5 + currentPOS.speedFactor * 0.3})`);
+        jibGrad.addColorStop(1, `rgba(${RADAR.sailDarkRgb}, ${0.3 + currentPOS.speedFactor * 0.3})`);
         ctx.fillStyle = jibGrad;
         ctx.fill();
-        ctx.strokeStyle = 'rgba(200, 220, 240, 0.5)';
+        ctx.strokeStyle = RADAR.sailEdge;
         ctx.lineWidth = 0.8;
         ctx.stroke();
         ctx.restore();
@@ -687,8 +658,8 @@ export default function SimulatorPage() {
         ctx.save();
         ctx.beginPath();
         ctx.moveTo(0, mastY);
-        ctx.quadraticCurveTo(flutter, (mastY + (-boatLen * 0.48)) / 2, 0, -boatLen * 0.48);
-        ctx.strokeStyle = 'rgba(200, 220, 240, 0.3)';
+        ctx.quadraticCurveTo(flutter, (mastY + jibTack) / 2, 0, jibTack);
+        ctx.strokeStyle = RADAR.sailLuffing;
         ctx.lineWidth = 0.8;
         ctx.stroke();
         ctx.restore();
@@ -696,57 +667,38 @@ export default function SimulatorPage() {
 
       // Mainsail
       if (currentPOS.id !== 'in-irons') {
-        const mainHead = mastY;
-        const mainFoot = mastY + boatLen * 0.45;
-        const mainSpread = boatWid * (0.8 + sailDeg / 100);
-
         ctx.save();
         ctx.beginPath();
-        ctx.moveTo(0, mainHead); // head (top of mast)
-
-        // Curved sail shape
-        const mainCurveX = Math.sin(sailRad) * mainSpread;
-        const mainMidY = (mainHead + mainFoot) / 2;
-
-        // Leech (trailing edge curve)
-        ctx.quadraticCurveTo(
-          mainCurveX * 1.1,
-          mainMidY - boatLen * 0.05,
-          mainCurveX * 0.8,
-          mainFoot,
-        );
-        // Foot back to boom
-        ctx.lineTo(0, mainFoot);
+        ctx.moveTo(rig.main.from[0], rig.main.from[1]); // head (top of mast)
+        ctx.quadraticCurveTo(...rig.main.leech); // leech (trailing edge curve)
+        ctx.lineTo(rig.main.foot[0], rig.main.foot[1]); // foot back to the boom
         ctx.closePath();
 
-        const mainGrad = ctx.createLinearGradient(0, mainHead, mainCurveX, mainMidY);
-        mainGrad.addColorStop(0, `rgba(232, 238, 244, ${0.55 + currentPOS.speedFactor * 0.3})`);
-        mainGrad.addColorStop(1, `rgba(176, 196, 216, ${0.35 + currentPOS.speedFactor * 0.2})`);
+        const mainGrad = ctx.createLinearGradient(0, mastY, rig.main.belly, (mastY + mainFoot) / 2);
+        mainGrad.addColorStop(0, `rgba(${RADAR.sailLightRgb}, ${0.55 + currentPOS.speedFactor * 0.3})`);
+        mainGrad.addColorStop(1, `rgba(${RADAR.sailDarkRgb}, ${0.35 + currentPOS.speedFactor * 0.2})`);
         ctx.fillStyle = mainGrad;
         ctx.fill();
-        ctx.strokeStyle = 'rgba(200, 220, 240, 0.5)';
+        ctx.strokeStyle = RADAR.sailEdge;
         ctx.lineWidth = 0.8;
         ctx.stroke();
 
         // Batten lines on mainsail
-        ctx.strokeStyle = 'rgba(180, 200, 220, 0.15)';
+        ctx.strokeStyle = RADAR.batten;
         ctx.lineWidth = 0.5;
-        for (let i = 1; i <= 3; i++) {
-          const frac = i / 4;
-          const bY = lerp(mainHead, mainFoot, frac);
-          const bX = Math.sin(sailRad) * mainSpread * (1 - frac * 0.3) * frac;
+        for (const batten of rig.main.battens) {
           ctx.beginPath();
-          ctx.moveTo(0, bY);
-          ctx.lineTo(bX * 0.9, bY);
+          ctx.moveTo(0, batten.y);
+          ctx.lineTo(batten.x, batten.y);
           ctx.stroke();
         }
 
         // Boom
-        ctx.strokeStyle = COLORS.boomColor;
+        ctx.strokeStyle = RADAR.spar;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.moveTo(0, mastY);
-        ctx.lineTo(mainCurveX * 0.8, mainFoot);
+        ctx.moveTo(rig.boom.from[0], rig.boom.from[1]);
+        ctx.lineTo(rig.boom.to[0], rig.boom.to[1]);
         ctx.stroke();
 
         ctx.restore();
@@ -756,14 +708,13 @@ export default function SimulatorPage() {
         ctx.save();
         ctx.beginPath();
         ctx.moveTo(0, mastY);
-        const mainFoot = mastY + boatLen * 0.45;
         ctx.quadraticCurveTo(flutter, (mastY + mainFoot) / 2, 0, mainFoot);
-        ctx.strokeStyle = 'rgba(200, 220, 240, 0.3)';
+        ctx.strokeStyle = RADAR.sailLuffing;
         ctx.lineWidth = 0.8;
         ctx.stroke();
 
         // Boom limp
-        ctx.strokeStyle = COLORS.boomColor;
+        ctx.strokeStyle = RADAR.spar;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(0, mastY);
@@ -773,32 +724,32 @@ export default function SimulatorPage() {
       }
 
       // Mast dot
-      ctx.fillStyle = COLORS.boomColor;
+      ctx.fillStyle = RADAR.spar;
       ctx.beginPath();
       ctx.arc(0, mastY, mastR, 0, Math.PI * 2);
       ctx.fill();
 
       // Forestay line (mast to bow)
-      ctx.strokeStyle = 'rgba(150, 170, 190, 0.3)';
+      ctx.strokeStyle = RADAR.forestay;
       ctx.lineWidth = 0.7;
       ctx.beginPath();
       ctx.moveTo(0, mastY);
-      ctx.lineTo(0, -boatLen * 0.48);
+      ctx.lineTo(0, jibTack);
       ctx.stroke();
 
       // Backstay line (mast to stern)
-      ctx.strokeStyle = 'rgba(150, 170, 190, 0.2)';
+      ctx.strokeStyle = RADAR.backstay;
       ctx.lineWidth = 0.5;
       ctx.beginPath();
       ctx.moveTo(0, mastY);
-      ctx.lineTo(0, boatLen * 0.45);
+      ctx.lineTo(0, boatLen * G.mainFoot);
       ctx.stroke();
 
       // Bow direction indicator dot
-      ctx.fillStyle = COLORS.accentCyan;
+      ctx.fillStyle = RADAR.bow;
       ctx.globalAlpha = 0.6 + Math.sin(t * 2) * 0.2;
       ctx.beginPath();
-      ctx.arc(0, -boatLen * 0.52, 3, 0, Math.PI * 2);
+      ctx.arc(0, boatLen * G.bowDot, G.bowDotPx, 0, Math.PI * 2);
       ctx.fill();
       ctx.globalAlpha = 1;
 
@@ -809,11 +760,11 @@ export default function SimulatorPage() {
       ctx.translate(cx, cy);
       ctx.rotate(boatRad);
       ctx.setLineDash([4, 8]);
-      ctx.strokeStyle = 'rgba(0, 212, 255, 0.15)';
+      ctx.strokeStyle = RADAR.headingLine;
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(0, -boatLen * 0.55);
-      ctx.lineTo(0, -w * 0.42);
+      ctx.moveTo(0, boatLen * G.headingFrom);
+      ctx.lineTo(0, -w * G.ring);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();
@@ -821,10 +772,10 @@ export default function SimulatorPage() {
       // ===== WIND ANGLE ARC =====
       ctx.save();
       ctx.translate(cx, cy);
-      const arcR = w * 0.18;
+      const arcR = w * G.angleArc;
       const windScreenRad = degToRad(windDirRef.current - 90);
       const boatScreenRad = degToRad(smoothAngleRef.current - 90);
-      ctx.strokeStyle = currentPOS.color + '60';
+      ctx.strokeStyle = currentPOS.color + RADAR.arcAlphaHex;
       ctx.lineWidth = 2;
       ctx.beginPath();
       // Draw arc from wind direction to boat heading (shorter path)
@@ -1150,7 +1101,7 @@ export default function SimulatorPage() {
         <div className="card p-4">
           <div className="text-xs font-medium tracking-wider mb-3"
                style={{ color: TEXT.muted }}>
-            {tp('КУРСЫ / COURSES', 'COURSES', 'KURSY / COURSES', { es: 'RUMBOS', fr: 'ALLURES', de: 'KURSE', it: 'ANDATURE' })}
+            {tp('КУРСЫ', 'COURSES', 'KURSY', { es: 'RUMBOS', fr: 'ALLURES', de: 'KURSE', it: 'ANDATURE' })}
           </div>
           <div className="flex flex-col gap-1.5">
             {pointsOfSail.map((p) => (
@@ -1355,36 +1306,9 @@ function drawHull(
   offsetX: number,
   offsetY: number,
 ) {
-  const bow = -length * 0.5 + offsetY;
-  const stern = length * 0.5 + offsetY;
-  const midY = offsetY;
-  const halfW = width + offsetX;
-
-  // Start at bow (pointed)
-  ctx.moveTo(offsetX, bow);
-  // Port side curve (left when looking from stern)
-  ctx.bezierCurveTo(
-    -halfW * 0.3 + offsetX, bow + length * 0.15,  // control 1 near bow
-    -halfW + offsetX, midY - length * 0.1,           // control 2 widest point
-    -halfW * 0.9 + offsetX, midY + length * 0.15,   // widest aft point
-  );
-  // Stern port side
-  ctx.bezierCurveTo(
-    -halfW * 0.85 + offsetX, stern - length * 0.15,
-    -halfW * 0.5 + offsetX, stern - length * 0.05,
-    offsetX, stern,  // stern center (slightly rounded)
-  );
-  // Stern starboard side (mirror)
-  ctx.bezierCurveTo(
-    halfW * 0.5 + offsetX, stern - length * 0.05,
-    halfW * 0.85 + offsetX, stern - length * 0.15,
-    halfW * 0.9 + offsetX, midY + length * 0.15,
-  );
-  // Starboard side curve back to bow
-  ctx.bezierCurveTo(
-    halfW + offsetX, midY - length * 0.1,
-    halfW * 0.3 + offsetX, bow + length * 0.15,
-    offsetX, bow,
-  );
+  // The outline is shared with the app's offline Basics screen (src/lib/basics-radar.ts).
+  const { start, curves } = hullCurves(length, width, offsetX, offsetY);
+  ctx.moveTo(start[0], start[1]);
+  for (const c of curves) ctx.bezierCurveTo(...c);
   ctx.closePath();
 }

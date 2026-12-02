@@ -1814,13 +1814,13 @@
       "descriptionIt": "Al lasco le vele lavorano ancora in portanza, come di bolina; solo in poppa piena il vento spinge semplicemente le vele da dietro.",
       "tips": [
         {
-          "ru": "Часто выгоднее идти бакштагом (VMG) чем чистым фордевинд",
-          "en": "Often better to sail broad reach (VMG) than dead run",
-          "pl": "Często bardziej opłaca się płynąć baksztagiem (VMG) niż czystym fordewindem",
-          "es": "A menudo compensa más navegar a un largo (VMG) que en popa cerrada",
-          "fr": "Il est souvent plus payant de naviguer au grand largue (VMG) que plein vent arrière",
-          "de": "Raumer Wind (VMG) bringt oft mehr als platt vor dem Wind",
-          "it": "Spesso conviene andare al lasco (VMG) invece che in poppa piena"
+          "ru": "Часто выгоднее идти бакштагом, чем чистым фордевиндом: к знаку под ветром так быстрее, это и есть скорость к цели (VMG)",
+          "en": "A broad reach often beats a dead run: you get to the leeward mark sooner, which is the velocity made good (VMG)",
+          "pl": "Często bardziej opłaca się baksztag niż czysty fordewind: szybciej dotrzesz do znaku z wiatrem, to jest prędkość do celu (VMG)",
+          "es": "A menudo compensa más navegar a un largo que en popa cerrada: llegas antes a la baliza de sotavento, es la velocidad útil (VMG)",
+          "fr": "Il est souvent plus payant de naviguer au grand largue qu'au plein vent arrière : on atteint plus vite la bouée sous le vent, c'est la vitesse utile (VMG)",
+          "de": "Raumer Wind bringt oft mehr als platt vor dem Wind: Du bist schneller an der Leetonne, das ist die Geschwindigkeit zum Ziel (VMG)",
+          "it": "Spesso conviene andare al lasco invece che in poppa piena: arrivi prima alla boa di poppa, è la velocità utile (VMG)"
         },
         {
           "ru": "Используй спинакер на полных курсах",

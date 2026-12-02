@@ -14,7 +14,8 @@ export function QuestionPhoto({ photo, alt }: { photo: string; alt?: string }) {
       className="mb-3 overflow-hidden rounded-xl"
       style={{ background: 'var(--bg-secondary)', border: '1px solid var(--border-subtle)' }}
     >
-      {/* plain img: served same-origin from public/, lazy, fixed aspect */}
+      {/* plain img: served same-origin from public/, lazy, fixed aspect; the offline bundle has no image optimizer */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={`/sternik/clouds/${photo}.jpg`}
         alt={alt || 'photo'}

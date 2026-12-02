@@ -49,13 +49,16 @@ export interface SceneQuality {
   cameraShake: boolean;
   /** Glow on sun glints and foam (M3-6, materials.ts), 0 builds none: no bloom pass on any profile. */
   glow: number;
+  /** Telltales, battens, lead cars and the mainsheet tackle on the player's yacht (Yacht `detail`).
+   * Too small to read from the chase camera on a slow device, where they cost about a fifth of the frame. */
+  yachtDetail: boolean;
 }
 
 /** "high" is the picture the scene had before profiles existed. */
 export const QUALITY_PROFILES: Readonly<Record<QualityId, SceneQuality>> = {
-  high: { id: "high", waterSegments: 200, waterDetail: true, clouds: true, treeShare: 1, rivalFarPx: 36, spray: 1, cameraShake: true, glow: 1 },
-  medium: { id: "medium", waterSegments: 150, waterDetail: true, clouds: true, treeShare: 0.6, rivalFarPx: 60, spray: 0.6, cameraShake: true, glow: 0.6 },
-  low: { id: "low", waterSegments: 110, waterDetail: false, clouds: false, treeShare: 0.35, rivalFarPx: 96, spray: 0, cameraShake: false, glow: 0 },
+  high: { id: "high", waterSegments: 200, waterDetail: true, clouds: true, treeShare: 1, rivalFarPx: 36, spray: 1, cameraShake: true, glow: 1, yachtDetail: true },
+  medium: { id: "medium", waterSegments: 150, waterDetail: true, clouds: true, treeShare: 0.6, rivalFarPx: 60, spray: 0.6, cameraShake: true, glow: 0.6, yachtDetail: true },
+  low: { id: "low", waterSegments: 110, waterDetail: false, clouds: false, treeShare: 0.35, rivalFarPx: 96, spray: 0, cameraShake: false, glow: 0, yachtDetail: false },
 };
 
 export interface QualityStep { quality: QualityId; dpr: number }

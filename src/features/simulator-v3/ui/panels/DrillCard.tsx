@@ -3,9 +3,13 @@ import type { Lang } from '@/lib/languages';
 
 import {
   type DrillDefinition,
+  type DrillGroup,
   DRILLS,
   pickText,
 } from '../../runtime/scenario-presets';
+
+/** Trim drills first, then the steering drills (audit 2026-11-28, finding 10). */
+const DRILL_GROUPS: readonly DrillGroup[] = ['sails', 'helm'];
 import { type TpFn } from '../shared';
 import type { DrillOutcome } from '../../runtime/drill-clock';
 import { TRAINER_TERMS } from '@/lib/product/trainer-terms';
@@ -14,7 +18,7 @@ import { drillVisuals } from '@/data/sailing-visuals';
 
 // ---------------------------------------------------------------------------
 // DrillCard - shown when mode === 'drill'. Two states:
-// - picker: no active drill, show the 3 drill cards to choose from
+// - picker: no active drill, show the drill cards to choose from, sails then helm
 // - in progress: show title, goal, timer, hold-progress, win/fail result
 // "Show me" (package 13 stage D) lets the auto-trim set the sails; the
 // attempt then ends as "shown", never as a pass (runtime/drill-clock.ts).
@@ -66,30 +70,39 @@ export function DrillCard({
             it: 'Scegli un esercizio',
           })}
         </div>
-        <div className="grid gap-2">
-          {DRILLS.map((d) => (
-            <button
-              key={d.id}
-              onClick={() => onStart(d)}
-              className="text-left p-2 rounded-md border transition hover:bg-[rgba(0,212,255,0.06)]"
-              style={{
-                borderColor: 'rgba(139, 167, 184, 0.2)',
-              }}
-            >
-              <div
-                className="text-xs font-bold"
-                style={{ color: 'var(--accent-cyan)' }}
-              >
-                {pickText(d.title, lang)}
-              </div>
-              <div className="text-xs text-[var(--text-secondary)] mt-0.5 leading-snug">
-                {pickText(d.goal, lang)}
-              </div>
-              {/* Package 32: every exercise shows what it practises, schematic and picture. */}
-              <SubjectThumbs visuals={drillVisuals(d.id)} />
-            </button>
-          ))}
-        </div>
+        {DRILL_GROUPS.map((group) => (
+          <div key={group} className="space-y-1.5">
+            <div className="text-xs font-semibold text-[var(--text-secondary)]">
+              {group === 'sails'
+                ? tp('Паруса', 'Sails', 'Żagle', { es: 'Velas', fr: 'Voiles', de: 'Segel', it: 'Vele' })
+                : tp('Руль', 'Helm', 'Ster', { es: 'Timón', fr: 'Barre', de: 'Ruder', it: 'Timone' })}
+            </div>
+            <div className="grid gap-2">
+              {DRILLS.filter((d) => d.group === group).map((d) => (
+                <button
+                  key={d.id}
+                  onClick={() => onStart(d)}
+                  className="text-left p-2 rounded-md border transition hover:bg-[rgba(0,212,255,0.06)]"
+                  style={{
+                    borderColor: 'rgba(139, 167, 184, 0.2)',
+                  }}
+                >
+                  <div
+                    className="text-xs font-bold"
+                    style={{ color: 'var(--accent-cyan)' }}
+                  >
+                    {pickText(d.title, lang)}
+                  </div>
+                  <div className="text-xs text-[var(--text-secondary)] mt-0.5 leading-snug">
+                    {pickText(d.goal, lang)}
+                  </div>
+                  {/* Package 32: every exercise shows what it practises, schematic and picture. */}
+                  <SubjectThumbs visuals={drillVisuals(d.id)} />
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
     );
   }

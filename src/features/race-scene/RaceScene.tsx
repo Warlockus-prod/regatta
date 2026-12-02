@@ -219,10 +219,12 @@ function WaterGuidance({ boatsRef, windDirRef, originRef, guidance, model }: {
 }
 
 /** The player's yacht, its pose shared with the camera and the water. */
-function Player({ boatsRef, windDirRef, showWind }: {
+function Player({ boatsRef, windDirRef, showWind, detail }: {
   boatsRef: MutableRefObject<Race3DBoat[]>;
   windDirRef: MutableRefObject<number>;
   showWind: boolean;
+  /** The quality profile's `yachtDetail`. */
+  detail: boolean;
 }) {
   const state = useBoatPose(boatsRef, windDirRef, null);
   const readWind = useCallback(() => {
@@ -233,7 +235,7 @@ function Player({ boatsRef, windDirRef, showWind }: {
     return reading?.apparentFrom != null && reading.apparentKnots != null
       ? { from: reading.apparentFrom, knots: reading.apparentKnots } : null;
   }, [boatsRef, windDirRef]);
-  return <><Yacht stateRef={state} />{showWind && <WindFlow stateRef={state} readWind={readWind} />}</>;
+  return <><Yacht stateRef={state} detail={detail} />{showWind && <WindFlow stateRef={state} readWind={readWind} />}</>;
 }
 
 /**
@@ -563,7 +565,7 @@ export const RaceScene = memo(function RaceScene({ boatsRef, courseRef, windDirR
           {guidance && <WaterGuidance boatsRef={boatsRef} windDirRef={windDirRef} originRef={originRef} guidance={guidance} model={tactics} />}
           {!stage && <TacticalOverlay boatsRef={boatsRef} courseRef={courseRef} windDirRef={windDirRef} originRef={originRef} model={tactics} arrowRef={arrowRef} hintRef={hintRef} copyRef={arrowCopyRef} />}
           <Suspense fallback={null}>
-            <Player boatsRef={boatsRef} windDirRef={windDirRef} showWind={windLayers.arrows} />
+            <Player boatsRef={boatsRef} windDirRef={windDirRef} showWind={windLayers.arrows} detail={profile.yachtDetail} />
             <BowSpray boatsRef={boatsRef} profileRef={profileRef} />
             {windLayers.ribbons && <SailFlow boatsRef={boatsRef} windDirRef={windDirRef} coachRef={sailFlowCoachRef} ownTrim={sailFlowOwnTrim} />}
             {rivals.map((r) => <Rival key={r.id} id={r.id} color={r.color} label={stage ? "" : r.label} boatsRef={boatsRef} windDirRef={windDirRef} originRef={originRef} farPxRef={farPxRef} />)}

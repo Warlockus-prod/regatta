@@ -4,8 +4,9 @@ import { Image, Pressable, ScrollView, StyleSheet, TextInput, View } from "react
 import Svg, { Circle, Path } from "react-native-svg";
 import { destinations, searchDestinations, sections, type Destination, type Section } from "../../../src/lib/product/catalog";
 import { copy } from "../../../src/lib/product/copy";
-import { HUB_SCENES } from "../../../src/lib/product/hub-scenes";
+import { HUB_SCENES, learnRowThumb } from "../../../src/lib/product/hub-scenes";
 import { sailLessons } from "../../../src/data/sailing-lab/course";
+import { SUBJECT_PICTURE_ASSETS } from "../learning/subject-pictures.generated";
 import { useI18n } from "../i18n/context";
 import { Button, ListRow, Screen, Text } from "../design-system/components";
 import { colors, radii, shadow } from "../design-system/tokens";
@@ -25,14 +26,12 @@ import { readHubSetup, writeHubSetup } from "../persistence/race-hub-setup";
 import { raceCopy } from "../game/copy";
 import { RACE_INTRO_TITLE } from "../../../src/data/race-intro-title";
 
-/** Package 9: a still of the real race scene (the website uses the same frame). */
-const raceScene = require("../../assets/design/race-scene.jpg");
-/** Package 32, stage C: the frames of the other tabs (src/lib/product/hub-scenes.ts; the website shows the same ones). */
-const hubScenes = { learn: require("../../assets/design/hub-learn.jpg"), practice: require("../../assets/design/hub-practice.jpg"), library: require("../../assets/design/hub-menu.jpg") };
+/** Package 32, stage C: the frame of each tab (src/lib/product/hub-scenes.ts; the website shows the same ones).
+ * Audit 2026-11-28, finding 6: Race has its own 2:1 frame like the others, with no unexplained pink sector,
+ * and the shorter frame keeps the mode's note above the pinned Play on a phone. */
+const hubScenes = { learn: require("../../assets/design/hub-learn.jpg"), practice: require("../../assets/design/hub-practice.jpg"), race: require("../../assets/design/hub-race.jpg"), library: require("../../assets/design/hub-menu.jpg") };
 /** Width over height of the hub frames; mobile/__tests__/race-hub-scene.test.tsx reads the files. */
 export const HUB_SCENE_RATIO = 960 / 480;
-/** Width over height of race-scene.jpg; mobile/__tests__/race-hub-scene.test.tsx reads the file and fails if they part. */
-export const RACE_SCENE_RATIO = 960 / 688;
 /** F5: the race page opened only for its intro (raceEntryQuery forwards the flag). */
 export const RACE_INTRO_HREF = "/game?intro=1";
 
@@ -98,8 +97,13 @@ export function ProductHub({ section }: { section: Exclude<Section, "home">; men
     { id: "sailing", title: copy.sailing[lang], entries: visible.filter(d => !d.certificate) },
     { id: "exam", title: copy.exam[lang], entries: visible.filter(d => d.certificate) },
   ] : [{ id: section, title: "", entries: visible }];
+  // Audit 2026-11-28, finding 8: on the Learn tab each sailing course has its picture, like the lessons inside.
+  const thumbOf = (entry: Destination) => {
+    const picture = section === "learn" ? learnRowThumb(entry.id) : null;
+    return picture ? SUBJECT_PICTURE_ASSETS[picture.subject] : undefined;
+  };
   const row = (entry: Destination, index: number, count: number) => <ListRow key={entry.id} noBorder={index === count - 1}
-    title={entry.title[lang]} caption={entry.detail?.[lang]}
+    title={entry.title[lang]} caption={entry.detail?.[lang]} thumb={thumbOf(entry)}
     badge={entry.online ? copy.online[lang] : undefined} onPress={() => router.push(entry.native as Href)} />;
   return <Screen>
     <Stack.Screen options={{ title, headerShown: false, animation: "fade" }} />
@@ -117,7 +121,7 @@ export function ProductHub({ section }: { section: Exclude<Section, "home">; men
             React Native puts a required asset's own width and height before the style, so an
             Image with only width and aspectRatio came out 688 pt tall and ran off the right edge. */}
         <View style={styles.sceneFrame} testID="race-hub-scene">
-          <Image source={raceScene} style={styles.scene} resizeMode="cover" accessible accessibilityRole="image" accessibilityLabel={homeCopy.sceneAlt[lang]} accessibilityIgnoresInvertColors />
+          <Image source={hubScenes.race} style={styles.scene} resizeMode="cover" accessible accessibilityRole="image" accessibilityLabel={HUB_SCENES.race.alt[lang]} accessibilityIgnoresInvertColors />
         </View>
         <View style={styles.summaryRow}>
           <Text style={styles.summary} testID="race-hub-summary">{setupLine}</Text>
@@ -209,8 +213,8 @@ const styles = StyleSheet.create({
   startInner: { maxWidth: 780, width: "100%", alignSelf: "center" },
   title: { minHeight: 40 },
   play: { gap: 10 },
-  // The frame has the file's own proportion (race-scene.jpg is 960x688), so nothing is cropped.
-  sceneFrame: { width: "100%", aspectRatio: RACE_SCENE_RATIO, borderRadius: radii.card, overflow: "hidden", backgroundColor: colors.sand },
+  // The frame has the file's own proportion (hub-race.jpg is 960x480), so nothing is cropped.
+  sceneFrame: { width: "100%", aspectRatio: HUB_SCENE_RATIO, borderRadius: radii.card, overflow: "hidden", backgroundColor: colors.sand },
   hubScene: { width: "100%", aspectRatio: HUB_SCENE_RATIO, borderRadius: radii.card, overflow: "hidden", backgroundColor: colors.sand, marginBottom: 16 },
   scene: { width: "100%", height: "100%" },
   summaryRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 12 },

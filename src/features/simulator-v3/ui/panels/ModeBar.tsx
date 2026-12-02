@@ -25,7 +25,9 @@ export function ModeBar({
       key={m}
       aria-pressed={active === m}
       onClick={() => onChange(m)}
-      className="flex-1 min-w-0 min-h-11 px-1 py-2 text-xs font-bold uppercase tracking-wider rounded-md border transition"
+      // Each tab takes the width its word needs (flex-auto, not three equal thirds): in the
+      // narrow desktop column "Упражнения", "Scenariusze" and "Escenarios" were cut off.
+      className="flex-auto min-w-0 min-h-11 px-1.5 py-2 text-xs font-bold uppercase tracking-wide whitespace-nowrap rounded-md border transition"
       style={{
         borderColor:
           active === m ? 'var(--accent-cyan)' : 'rgba(139, 167, 184, 0.22)',

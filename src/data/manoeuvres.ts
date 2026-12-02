@@ -25,7 +25,14 @@ export type ManoeuvreGoal =
   /** Sail through each gate (pair of buoys) in order. */
   | { type: "gates"; gates: [string, string][] }
   /** Stay within radius of a mark for this many seconds in a row. */
-  | { type: "station"; markId: string; radius: number; seconds: number };
+  | { type: "station"; markId: string; radius: number; seconds: number }
+  /** A sailed course: its legs in order (src/features/manoeuvres/course.ts counts them). */
+  | { type: "course"; legs: CourseLeg[] };
+
+/** One leg of a course: through a gate of two buoys, or round a mark leaving it to port or starboard. */
+export type CourseLeg =
+  | { kind: "gate"; a: string; b: string }
+  | { kind: "round"; mark: string; side: "port" | "starboard" };
 
 export interface ManoeuvreExercise {
   id: string;
@@ -41,6 +48,13 @@ export interface ManoeuvreExercise {
   /** Visible part of the harbour, [minX, minY, maxX, maxY]. */
   bounds: [number, number, number, number];
   obstacles: SceneObstacle[];
+  /**
+   * The rest of the marina round the exercise: quays, pontoons, piles and
+   * moored yachts the hull cannot reach (behind a pontoon, a quay or a row of
+   * moored yachts). Drawn in 3D, never collided with: anything the boat could
+   * reach is an obstacle instead.
+   */
+  scenery?: SceneObstacle[];
   /** Lines made fast at the start, cast off with a button. */
   lines?: MooringLine[];
   target: ManoeuvreGoal;
@@ -86,15 +100,50 @@ function moored(id: string, x: number, y: number, heading: number, loa = 12, bea
 // Alongside berth on the south side of an east-west pontoon (edge at y = 0).
 const ALONGSIDE_Y = -(HALF_BEAM + FENDER);
 const alongsidePontoon = pontoon("pontoon", 0, 1, 90, 2);
+/** The piles the pontoon is held by, at both ends: a boat can reach them, so they are obstacles. */
+const pontoonEndPiles = [pile("pile-west", -45.6, 0.3), pile("pile-east", 45.6, 0.3)];
+
+// A floating pontoon alone in open water read as a plank at sea (audit
+// 2026-11-28): the marina round it. Yachts alongside the pontoon's north face,
+// its guide piles between them, the gangway to a quay 31 m north and a row of
+// yachts stern-to that quay. All of it is behind the pontoon, out of reach.
+const pontoonMarina: SceneObstacle[] = [
+  ...[-36, -22, -8, 8, 22, 36].map((x, i) => moored(`north-${i}`, x, 2 + FENDER + HALF_BEAM, i % 2 ? 90 : 270)),
+  ...[-29, -15, 15, 29].map((x, i) => pile(`guide-${i}`, x, 2.3)),
+  pontoon("gangway", -44, 17, 2.4, 30),
+  quay("shore", 0, 41, 180, 18),
+  ...Array.from({ length: 17 }, (_, i) => moored(`quay-${i}`, -36.8 + i * 4.6, 32 - 1 - HALF_LOA, 180)),
+];
 
 // Stern-to and bow-to berths off an east-west quay (face at y = 0).
 const BERTH_Y = -(HALF_LOA + 1);
 const quayNorth = quay("quay", 0, 6, 120, 12);
+/** The rest of a stern-to row along the quay, out to its ends: within reach, so obstacles. */
+const quayRow = (from: number, step: number, count: number, y: number, heading: number, prefix: string) =>
+  Array.from({ length: count }, (_, i) => [moored(`${prefix}-w${i}`, -(from + i * step), y, heading), moored(`${prefix}-e${i}`, from + i * step, y, heading)]).flat();
+/** Across the basin from a quay: a pontoon with yachts stern-to it, beyond the exercise's water but within reach, so obstacles. */
+const basinOpposite = (y: number): SceneObstacle[] => [
+  pontoon("opposite", 0, y - 1, 110, 2),
+  ...Array.from({ length: 19 }, (_, i) => moored(`opposite-${i}`, -41.4 + i * 4.6, y + 1 + HALF_LOA, 0)),
+];
 
 // Narrow fairway between two rows of stern-to yachts.
 const fairwayRows: SceneObstacle[] = [-30, -18, -6, 6, 18, 30].flatMap((x, i) => [
   moored(`north-${i}`, x, 18, 180), moored(`south-${i}`, x, -18, 0),
 ]);
+/** The quays the two rows lie stern-to: a boat could slip between the yachts, so they are obstacles. */
+const fairwayQuays = [quay("quay-north", 0, 32, 76, 16), quay("quay-south", 0, -32, 76, 16)];
+
+/**
+ * Time limit and three-star time of the courses, from the reference runs in runner.test.ts
+ * (a skipper's line sailed by an autopilot): par is about a quarter above it, the limit
+ * well above twice it. The test fails if a reference run no longer makes par.
+ */
+export const COURSE_LIMITS = {
+  "beam-run": { timeLimit: 150, parTime: 75 },
+  "windward-return": { timeLimit: 420, parTime: 200 },
+  "tack-twice": { timeLimit: 300, parTime: 140 },
+} as const;
 
 const ALL: ManoeuvreExercise[] = [
   {
@@ -115,7 +164,8 @@ const ALL: ManoeuvreExercise[] = [
     wind: { speed: 10, direction: 180, gust: 0 },
     start: { x: -40, y: -9, heading: 90, speedKn: 0 },
     bounds: [-50, -22, 45, 6],
-    obstacles: [alongsidePontoon, moored("astern", -26, -2.4, 90), moored("ahead", 26, -2.4, 90)],
+    obstacles: [alongsidePontoon, ...pontoonEndPiles, moored("astern", -26, -2.4, 90), moored("ahead", 26, -2.4, 90)],
+    scenery: pontoonMarina,
     target: { type: "berth", x: 0, y: ALONGSIDE_Y, heading: 90, posTol: 2.5, headingTol: 12, maxSpeedKn: 0.3, hold: 3 },
     plan: [[-40, -9], [-16, -8.5], [-2, -5.5], [0, ALONGSIDE_Y]],
     criteria: { timeLimit: 150, parTime: 75, gentleKn: 0.6, allowed: ["pontoon"] },
@@ -138,7 +188,8 @@ const ALL: ManoeuvreExercise[] = [
     wind: { speed: 10, direction: 0, gust: 0.15 },
     start: { x: -36, y: -24, heading: 60, speedKn: 0 },
     bounds: [-45, -30, 45, 6],
-    obstacles: [alongsidePontoon, moored("astern", -17, -2.4, 90), moored("ahead", 17, -2.4, 90)],
+    obstacles: [alongsidePontoon, ...pontoonEndPiles, moored("astern", -17, -2.4, 90), moored("ahead", 17, -2.4, 90)],
+    scenery: pontoonMarina,
     target: { type: "berth", x: 0, y: ALONGSIDE_Y, heading: 90, posTol: 2, headingTol: 15, maxSpeedKn: 0.4, hold: 2 },
     plan: [[-36, -24], [-12, -8], [-2, -3], [0, ALONGSIDE_Y]],
     criteria: { timeLimit: 150, parTime: 70, gentleKn: 0.6, allowed: ["pontoon"] },
@@ -161,7 +212,8 @@ const ALL: ManoeuvreExercise[] = [
     wind: { speed: 12, direction: 180, gust: 0.1 },
     start: { x: 0, y: ALONGSIDE_Y, heading: 90, speedKn: 0 },
     bounds: [-40, -32, 40, 6],
-    obstacles: [alongsidePontoon, moored("astern", -15.5, -2.4, 90), moored("ahead", 15.5, -2.4, 90)],
+    obstacles: [alongsidePontoon, ...pontoonEndPiles, moored("astern", -15.5, -2.4, 90), moored("ahead", 15.5, -2.4, 90)],
+    scenery: pontoonMarina,
     lines: [{ id: "bow-spring", cleat: [HALF_LOA - 0.8, -(HALF_BEAM - 0.7)], anchor: [-2, 0], length: 8.4 }],
     target: { type: "leave", zone: rect(0, -26, 160, 20) },
     plan: [[0, ALONGSIDE_Y], [-6, -8], [-10, -16], [-8, -24]],
@@ -186,7 +238,8 @@ const ALL: ManoeuvreExercise[] = [
     wind: { speed: 8, direction: 270, gust: 0.1 },
     start: { x: -28, y: -30, heading: 90, speedKn: 2 },
     bounds: [-36, -40, 36, 4],
-    obstacles: [quayNorth, moored("left-1", -5.6, BERTH_Y + 0.9, 180), moored("right-1", 5.6, BERTH_Y + 0.9, 180), moored("left-2", -11.2, BERTH_Y + 0.9, 180), moored("right-2", 11.2, BERTH_Y + 0.9, 180)],
+    obstacles: [quayNorth, moored("left-1", -5.6, BERTH_Y + 0.9, 180), moored("right-1", 5.6, BERTH_Y + 0.9, 180), moored("left-2", -11.2, BERTH_Y + 0.9, 180), moored("right-2", 11.2, BERTH_Y + 0.9, 180),
+      ...quayRow(16.8, 5.6, 7, BERTH_Y + 0.9, 180, "row"), ...basinOpposite(-60)],
     target: { type: "berth", x: 0, y: BERTH_Y, heading: 180, posTol: 1.2, headingTol: 10, maxSpeedKn: 0.3, hold: 3 },
     plan: [[-28, -30], [4, -30], [2, -20], [0, BERTH_Y]],
     criteria: { timeLimit: 180, parTime: 90, gentleKn: 0.5, allowed: [] },
@@ -213,6 +266,10 @@ const ALL: ManoeuvreExercise[] = [
       quayNorth,
       pile("pile-left", -3.25, -13.5), pile("pile-right", 3.25, -13.5), pile("pile-left-2", -9.75, -13.5), pile("pile-right-2", 9.75, -13.5),
       moored("left", -6.5, -7, 0, 12, 3.6), moored("right", 6.5, -7, 0, 12, 3.6),
+      // The rest of the bow-to row along the quay, each yacht between its pair of piles.
+      ...[13, 19.5, 26, 32.5, 39, 45.5].flatMap((x, i) => [moored(`row-w${i}`, -x, -7, 0, 12, 3.6), moored(`row-e${i}`, x, -7, 0, 12, 3.6)]),
+      ...[16.25, 22.75, 29.25, 35.75, 42.25, 48.75].flatMap((x, i) => [pile(`row-pile-w${i}`, -x, -13.5), pile(`row-pile-e${i}`, x, -13.5)]),
+      ...basinOpposite(-72),
     ],
     target: { type: "berth", x: 0, y: BERTH_Y, heading: 0, posTol: 1.2, headingTol: 10, maxSpeedKn: 0.3, hold: 3 },
     plan: [[-12, -45], [-2, -30], [0, -16], [0, BERTH_Y]],
@@ -236,7 +293,10 @@ const ALL: ManoeuvreExercise[] = [
     wind: { speed: 12, direction: 0, gust: 0.1 },
     start: { x: -14, y: -60, heading: 20, speedKn: 0 },
     bounds: [-40, -68, 40, 14],
-    obstacles: [buoy("buoy", 0, 0), moored("moored-1", -24, -4, 0), buoy("buoy-1", -24, 4.5), moored("moored-2", 22, 6, 0), buoy("buoy-2", 22, 14.5)],
+    obstacles: [buoy("buoy", 0, 0), moored("moored-1", -24, -4, 0), buoy("buoy-1", -24, 4.5), moored("moored-2", 22, 6, 0), buoy("buoy-2", 22, 14.5),
+      // The rest of the mooring field and the harbour wall north of it, within reach.
+      moored("field-1", -46, 10, 0), buoy("field-1-buoy", -46, 18.5), moored("field-2", 46, -6, 0), buoy("field-2-buoy", 46, 2.5),
+      moored("field-3", 2, 30, 0), buoy("field-3-buoy", 2, 38.5), quay("wall", 0, 58, 200, 12)],
     target: { type: "pickup", targetId: "buoy", reach: 1.5, at: "bow", maxSpeedKn: 0.6, neutral: false },
     plan: [[-14, -60], [-2, -35], [0, -12], [0, -2]],
     criteria: { timeLimit: 150, parTime: 70, gentleKn: 0.6, allowed: ["buoy"] },
@@ -259,7 +319,7 @@ const ALL: ManoeuvreExercise[] = [
     wind: { speed: 10, direction: 0, gust: 0.15 },
     start: { x: -26, y: 0, heading: 90, speedKn: 1.5 },
     bounds: [-38, -26, 38, 26],
-    obstacles: [...fairwayRows, quay("end", 42, 0, 8, 60)],
+    obstacles: [...fairwayRows, ...fairwayQuays, quay("end", 42, 0, 8, 60)],
     target: { type: "turn", heading: 270, headingTol: 20, zone: rect(0, 0, 76, 22), maxSpeedKn: 1.5, hold: 2 },
     plan: [[-26, 0], [-4, 0], [2, 2], [-6, 0]],
     criteria: { timeLimit: 150, parTime: 80, gentleKn: 0.5, allowed: [] },
@@ -336,10 +396,84 @@ const ALL: ManoeuvreExercise[] = [
     plan: [[-50, -50], [-15, -15], [15, 5], [-15, 5]],
     criteria: { timeLimit: 240, parTime: 110, gentleKn: 0, allowed: [] },
   },
+  // The three marks courses of the app's old native trainer (removed with audit finding 23),
+  // sailed here on the shared session like the two exercises above (owner 2026-12-01).
+  {
+    id: "beam-run",
+    track: "sail",
+    difficulty: 1,
+    title: t7("Галфвинд через канал", "Beam reach across the channel", "Półwiatrem w poprzek kanału", "De través cruzando el canal", "Traversée du chenal au travers", "Mit halbem Wind über den Kanal", "Traversata del canale al traverso"),
+    goal: t7("Пройди трое ворот по прямой на галфвинде, не задев буи.", "Sail through three gates in a straight line on a beam reach without touching the buoys.", "Przepłyń półwiatrem przez trzy bramki w linii prostej, nie dotykając boi.", "Pasa de través por tres puertas en línea recta sin tocar las boyas.", "Passe au travers trois portes en ligne droite sans toucher les bouées.", "Segle mit halbem Wind geradeaus durch drei Tore, ohne die Tonnen zu berühren.", "Passa al traverso tre porte in linea retta senza toccare le boe."),
+    explain: t7(
+      "Ветер дует поперек канала, поэтому курс к воротам это галфвинд, самый быстрый и самый спокойный курс. Держи нос ровно на следующие ворота: прямая короче всего, а каждая лишняя змейка стоит секунд.",
+      "The wind blows across the channel, so the course to the gates is a beam reach, the fastest and steadiest point of sail. Keep the bow on the next gate: a straight line is the shortest, and every wiggle costs seconds.",
+      "Wiatr wieje w poprzek kanału, więc kurs do bramek to półwiatr, najszybszy i najspokojniejszy kurs. Trzymaj dziób prosto na następną bramkę: prosta jest najkrótsza, a każdy zygzak kosztuje sekundy.",
+      "El viento sopla de través al canal, así que el rumbo hacia las puertas es un través, el rumbo más rápido y estable. Mantén la proa en la siguiente puerta: la línea recta es la más corta y cada zigzag cuesta segundos.",
+      "Le vent souffle en travers du chenal, donc la route vers les portes est un travers, l'allure la plus rapide et la plus stable. Garde l'étrave sur la porte suivante : la ligne droite est la plus courte et chaque zigzag coûte des secondes.",
+      "Der Wind weht quer zum Kanal, also ist der Kurs zu den Toren halber Wind, der schnellste und ruhigste Kurs. Halte den Bug auf das nächste Tor: die Gerade ist am kürzesten, und jede Schlangenlinie kostet Sekunden.",
+      "Il vento soffia di traverso al canale, quindi la rotta verso le porte è un traverso, l'andatura più veloce e stabile. Tieni la prua sulla porta successiva: la linea retta è la più corta e ogni zigzag costa secondi."),
+    hint: t7("Не крути руль без нужды: маленькие поправки, и лодка сама держит курс.", "Do not overcorrect: small helm movements, and the boat holds her course.", "Nie kręć sterem bez potrzeby: małe poprawki, a jacht sam trzyma kurs.", "No corrijas de más: pequeños movimientos de timón y el barco mantiene el rumbo.", "Ne surcorrige pas : de petits coups de barre, et le bateau tient son cap.", "Nicht übersteuern: kleine Ruderbewegungen, dann hält das Boot den Kurs.", "Non correggere troppo: piccoli movimenti di timone e la barca tiene la rotta."),
+    wind: { speed: 12, direction: 0, gust: 0 },
+    start: { x: 0, y: 0, heading: 90, speedKn: 5 },
+    bounds: [-10, -30, 260, 30],
+    obstacles: [
+      buoy("c1a", 80, 8, 0.6), buoy("c1b", 80, -8, 0.6), buoy("c2a", 160, 8, 0.6), buoy("c2b", 160, -8, 0.6), buoy("c3a", 240, 8, 0.6), buoy("c3b", 240, -8, 0.6),
+    ],
+    target: { type: "course", legs: [{ kind: "gate", a: "c1a", b: "c1b" }, { kind: "gate", a: "c2a", b: "c2b" }, { kind: "gate", a: "c3a", b: "c3b" }] },
+    plan: [[0, 0], [80, 0], [160, 0], [250, 0]],
+    criteria: { timeLimit: COURSE_LIMITS["beam-run"].timeLimit, parTime: COURSE_LIMITS["beam-run"].parTime, gentleKn: 0, allowed: [] },
+  },
+  {
+    id: "windward-return",
+    track: "sail",
+    difficulty: 2,
+    title: t7("Обогни верхний знак", "Round the windward mark", "Okrąż znak nawietrzny", "Rodea la baliza de barlovento", "Contourne la bouée au vent", "Runde die Luvtonne", "Gira la boa di bolina"),
+    goal: t7("Пересеки линию старта, лавируй к верхнему знаку, обогни его, оставив слева, и вернись через ту же линию.", "Cross the start line, beat up to the windward mark, round it leaving it to port and come back through the same line.", "Przetnij linię startu, halsuj do znaku nawietrznego, okrąż go, zostawiając po lewej burcie, i wróć przez tę samą linię.", "Cruza la línea de salida, ciñe hasta la baliza de barlovento, rodéala dejándola por babor y vuelve por la misma línea.", "Coupe la ligne de départ, remonte au près jusqu'à la bouée au vent, contourne-la en la laissant à bâbord et reviens par la même ligne.", "Überquere die Startlinie, kreuze zur Luvtonne, runde sie an Backbord und komm durch dieselbe Linie zurück.", "Taglia la linea di partenza, risali di bolina fino alla boa, girala lasciandola a sinistra e torna dalla stessa linea."),
+    explain: t7(
+      "Прямо против ветра лодка не идет, поэтому к знаку лавируют: бейдевинд одним галсом, поворот оверштаг, бейдевинд другим. Поворачивай, когда знак окажется на траверзе: другим галсом ты возьмешь его без лишних поворотов. Обогни знак по широкой дуге, оставив его слева, и уваливайся на попутный курс к финишу.",
+      "A boat cannot sail straight into the wind, so you beat to the mark: close-hauled on one tack, tack, close-hauled on the other. Tack when the mark is abeam: the other tack then fetches it without extra tacks. Round it in a wide arc, leaving it to port, and bear away onto a downwind course to the finish.",
+      "Prosto pod wiatr jacht nie płynie, więc do znaku się halsuje: bajdewind na jednym halsie, zwrot przez sztag, bajdewind na drugim. Rób zwrot, gdy znak znajdzie się na trawersie: drugim halsem dojdziesz do niego bez dodatkowych zwrotów. Okrąż znak szerokim łukiem, zostawiając go po lewej burcie, i odpadnij na kurs z wiatrem do mety.",
+      "Un velero no navega directamente contra el viento, así que a la baliza se llega ciñendo: un bordo de ceñida, virada y otro bordo. Vira cuando la baliza quede por el través: con el otro bordo la alcanzarás sin viradas de más. Rodéala con un arco amplio dejándola por babor y arriba a un rumbo portante hacia la llegada.",
+      "Un voilier ne remonte pas droit dans le vent, alors on tire des bords jusqu'à la bouée : au près sur un bord, virement, au près sur l'autre. Vire quand la bouée est par le travers : l'autre bord t'y amène sans virement de plus. Contourne-la en large arc en la laissant à bâbord et abats vers une allure portante jusqu'à l'arrivée.",
+      "Direkt gegen den Wind segelt kein Boot, also kreuzt man zur Tonne: hoch am Wind auf einem Bug, Wende, hoch am Wind auf dem anderen. Wende, wenn die Tonne querab steht: auf dem anderen Bug holst du sie ohne zusätzliche Wenden. Runde sie in weitem Bogen an Backbord und fall auf einen raumen Kurs zum Ziel ab.",
+      "Una barca non naviga dritta controvento, quindi alla boa si arriva bolinando: bolina su un bordo, virata, bolina sull'altro. Vira quando la boa è al traverso: con l'altro bordo la prendi senza virate in più. Girala con un arco largo lasciandola a sinistra e poggia su un'andatura portante verso l'arrivo."),
+    hint: t7("На повороте не держи руль на борту долго: как только паруса наполнились на новом галсе, выровняй руль.", "In a tack do not hold the helm over too long: once the sails fill on the new tack, straighten the wheel.", "W zwrocie nie trzymaj steru wychylonego zbyt długo: gdy żagle napełnią się na nowym halsie, wyprostuj ster.", "En la virada no mantengas el timón metido demasiado: en cuanto las velas se llenen en el nuevo bordo, endereza la rueda.", "Dans le virement, ne garde pas la barre à fond trop longtemps : dès que les voiles portent sur le nouveau bord, redresse la barre.", "Halte das Ruder in der Wende nicht zu lange gelegt: sobald die Segel auf dem neuen Bug ziehen, Ruder mittschiffs.", "Nella virata non tenere il timone a fondo troppo a lungo: appena le vele si gonfiano sul nuovo bordo, raddrizza la ruota."),
+    wind: { speed: 10, direction: 0, gust: 0 },
+    start: { x: -18, y: -25, heading: 45, speedKn: 4 },
+    bounds: [-90, -40, 90, 160],
+    obstacles: [buoy("line-a", -20, 0, 0.6), buoy("line-b", 20, 0, 0.6), buoy("windward", 0, 120, 0.8)],
+    target: { type: "course", legs: [{ kind: "gate", a: "line-a", b: "line-b" }, { kind: "round", mark: "windward", side: "port" }, { kind: "gate", a: "line-a", b: "line-b" }] },
+    plan: [[-18, -25], [0, 0], [40, 40], [-30, 90], [10, 132], [-10, 132], [0, 0], [0, -20]],
+    criteria: { timeLimit: COURSE_LIMITS["windward-return"].timeLimit, parTime: COURSE_LIMITS["windward-return"].parTime, gentleKn: 0, allowed: [] },
+  },
+  {
+    id: "tack-twice",
+    track: "sail",
+    difficulty: 3,
+    title: t7("Лавировка до знака", "Tack twice to the mark", "Dwa zwroty do znaku", "Dos viradas hasta la baliza", "Deux virements jusqu'à la bouée", "Zweimal wenden bis zur Tonne", "Due virate fino alla boa"),
+    goal: t7("Обогни левый знак, оставив его справа, правый знак, оставив его слева, и пройди финишные ворота наверху.", "Round the left mark leaving it to starboard, the right mark leaving it to port, and sail through the finish gate at the top.", "Okrąż lewy znak, zostawiając go po prawej burcie, prawy, zostawiając go po lewej, i przepłyń przez bramkę mety na górze.", "Rodea la baliza izquierda dejándola por estribor, la derecha dejándola por babor y pasa la puerta de llegada arriba.", "Contourne la bouée de gauche en la laissant à tribord, celle de droite en la laissant à bâbord, puis passe la porte d'arrivée en haut.", "Runde die linke Tonne an Steuerbord, die rechte an Backbord und segle oben durch das Zieltor.", "Gira la boa di sinistra lasciandola a dritta, quella di destra lasciandola a sinistra e passa la porta d'arrivo in alto."),
+    explain: t7(
+      "Все три отрезка идут против ветра, и у каждого знака лодка меняет галс: поворот оверштаг вокруг знака. Подходи к знаку в бейдевинд с запасом в пару корпусов, начинай поворот, когда знак поравнялся с мачтой, и не теряй ход: лодка, вставшая носом к ветру, не слушается руля.",
+      "All three legs go upwind, and at each mark the boat changes tack: a tack round the mark. Come to the mark close-hauled with a couple of boat lengths to spare, start the tack as the mark comes level with the mast, and keep your speed: a boat stopped head to wind does not answer the helm.",
+      "Wszystkie trzy odcinki prowadzą pod wiatr, a przy każdym znaku jacht zmienia hals: zwrot przez sztag wokół znaku. Podchodź do znaku bajdewindem z zapasem paru długości kadłuba, zaczynaj zwrot, gdy znak zrówna się z masztem, i nie trać prędkości: jacht stojący dziobem do wiatru nie słucha steru.",
+      "Los tres tramos van contra el viento y en cada baliza el barco cambia de amura: una virada alrededor de la baliza. Llega ciñendo con un par de esloras de margen, empieza a virar cuando la baliza quede a la altura del mástil y no pierdas velocidad: un barco parado proa al viento no obedece al timón.",
+      "Les trois bords remontent au vent et à chaque bouée le bateau change d'amure : un virement autour de la bouée. Arrive au près avec deux longueurs de marge, commence à virer quand la bouée arrive à hauteur du mât et garde ta vitesse : un bateau arrêté face au vent n'obéit plus à la barre.",
+      "Alle drei Schläge gehen gegen den Wind, und an jeder Tonne wechselt das Boot den Bug: eine Wende um die Tonne. Lauf die Tonne hoch am Wind mit ein paar Bootslängen Reserve an, beginne die Wende, wenn die Tonne auf Höhe des Masts ist, und halte die Fahrt: ein Boot, das im Wind steht, gehorcht dem Ruder nicht.",
+      "Tutti e tre i lati vanno controvento e a ogni boa la barca cambia mura: una virata attorno alla boa. Arriva di bolina con un paio di lunghezze di margine, inizia la virata quando la boa è all'altezza dell'albero e non perdere velocità: una barca ferma prua al vento non risponde al timone."),
+    hint: t7("Начинай поворот чуть раньше, чем кажется нужным: под парусом лодка разворачивается по дуге в несколько корпусов.", "Start each tack a little earlier than seems necessary: under sail the boat turns on an arc several hull lengths wide.", "Zaczynaj zwrot trochę wcześniej, niż się wydaje: pod żaglami jacht obraca się po łuku szerokim na kilka długości.", "Empieza cada virada un poco antes de lo que parece: a vela el barco gira en un arco de varias esloras.", "Commence chaque virement un peu plus tôt qu'il ne semble : à la voile le bateau tourne sur un arc de plusieurs longueurs.", "Beginne jede Wende etwas früher, als es nötig scheint: unter Segeln dreht das Boot auf einem Bogen von mehreren Bootslängen.", "Inizia ogni virata un po' prima di quanto sembri: a vela la barca gira su un arco di diverse lunghezze."),
+    wind: { speed: 10, direction: 0, gust: 0 },
+    start: { x: 0, y: 0, heading: 310, speedKn: 4 },
+    bounds: [-100, -20, 80, 200],
+    obstacles: [buoy("left", -60, 50, 0.8), buoy("right", 40, 134, 0.8), buoy("finish-a", -32, 184, 0.6), buoy("finish-b", -8, 184, 0.6)],
+    target: { type: "course", legs: [{ kind: "round", mark: "left", side: "starboard" }, { kind: "round", mark: "right", side: "port" }, { kind: "gate", a: "finish-a", b: "finish-b" }] },
+    plan: [[0, 0], [-66, 52], [-56, 62], [42, 128], [48, 138], [-20, 188]],
+    criteria: { timeLimit: COURSE_LIMITS["tack-twice"].timeLimit, parTime: COURSE_LIMITS["tack-twice"].parTime, gentleKn: 0, allowed: [] },
+  },
 ];
 
 /** Track order: each exercise unlocks the next one in its track. */
-const ORDER = ["alongside-onshore", "buoy-engine", "alongside-offshore", "leave-onshore", "mob-engine", "stern-to", "piles-bow-to", "turn-fairway", "gates-sail", "station-sail"];
+/** New exercises go after the old ones of their track, so the stars someone already has keep the same doors open. */
+const ORDER = ["alongside-onshore", "buoy-engine", "alongside-offshore", "leave-onshore", "mob-engine", "stern-to", "piles-bow-to", "turn-fairway", "gates-sail", "station-sail", "beam-run", "windward-return", "tack-twice"];
 export const MANOEUVRES: ManoeuvreExercise[] = ORDER.map(id => ALL.find(e => e.id === id)!);
 
 export const MANOEUVRE_TRACKS: { id: ManoeuvreExercise["track"]; title: Text7 }[] = [

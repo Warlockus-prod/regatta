@@ -113,7 +113,10 @@ export function RadioWorkspace({
             title={radioText(exitTitle)}
             className={styles.barButton}
           >
-            <span aria-hidden="true">‹</span><span className={styles.barLabel}>{tl({ ru: "Назад", en: "Back", pl: "Wstecz", es: "Atrás", fr: "Retour", de: "Zurück", it: "Indietro" })}</span>
+            {/* A drawn chevron and a word that stay on a phone: the old "‹" glyph
+                was a 13 px speck once the label hid (audit 2026-11-28, finding 12). */}
+            <svg width="11" height="18" viewBox="0 0 10 17" fill="none" aria-hidden="true"><path d="M8.5 1.5 1.5 8.5l7 7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            <span>{tl({ ru: "Назад", en: "Back", pl: "Wstecz", es: "Atrás", fr: "Retour", de: "Zurück", it: "Indietro" })}</span>
           </button>
           <div className={styles.barStatus} data-testid="radio-workspace-status">{status}</div>
           <div className={styles.barActions}>
@@ -155,6 +158,12 @@ export function InspectToggle({ on, onToggle, testId }: { on: boolean; onToggle:
       className={styles.barButton}
       style={on ? { background: 'var(--accent-cyan)', color: 'var(--accent-ink)', borderColor: 'var(--accent-cyan)' } : undefined}
     >
+      {/* The icon carries the button on a phone, where the label hides: it
+          used to be an empty white square there (audit 2026-11-28, finding 12). */}
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="m15.5 15.5 5 5M10.5 8v5M10.5 7h.01" />
+      </svg>
       <span className={styles.barLabel}>{radioText(tp('Изучить радио', 'Explore controls', 'Poznaj przyciski'))}</span>
     </button>
   );

@@ -42,7 +42,7 @@ export function MainTrimPod({ ui, setUi, sim, tp, children, goal, studyActive = 
     <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm tabular-nums text-[var(--text-primary)]">
       <dt>{tp("Гик", "Boom", "Bom", { es: "Botavara", fr: "Bôme", de: "Baum", it: "Boma" })}</dt><dd>{Math.abs(rig.pose.yaw).toFixed(1)}°</dd>
       <dt>{tp("Подъем гика", "Boom rise", "Uniesienie bomu", { es: "Elevación", fr: "Montée", de: "Anstieg", it: "Salita" })}</dt><dd>{rig.pose.rise.toFixed(1)}°</dd>
-      <dt>{tp("Раскрытие верха (twist)", "Top opening (twist)", "Otwarcie góry (twist)", { es: "Apertura alta (torsión)", fr: "Ouverture haute (vrillage)", de: "Öffnung oben (Twist)", it: "Apertura alta (svergolamento)" })}</dt><dd>{(rig.twist * 20).toFixed(1)}°</dd>
+      <dt>{tp("Раскрытие верха (твист)", "Top opening (twist)", "Otwarcie góry (twist)", { es: "Apertura alta (torsión)", fr: "Ouverture haute (vrillage)", de: "Öffnung oben (Twist)", it: "Apertura alta (svergolamento)" })}</dt><dd>{(rig.twist * 20).toFixed(1)}°</dd>
       <dt>{tp("Слабина", "Slack", "Luz", { es: "Holgura", fr: "Mou", de: "Lose", it: "Imbando" })}</dt><dd>{`${rig.slack.toFixed(2)} ${metres}`}</dd>
     </dl>
     {children}

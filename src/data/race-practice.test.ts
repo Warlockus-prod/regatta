@@ -47,7 +47,7 @@ describe("race mistake -> practice mapping", () => {
 
   it("an unknown id is caught", () => {
     expect(exists({ kind: "rule", id: "no-such-card" })).toBe(false);
-    expect(exists({ kind: "drill", id: "noGo" })).toBe(false); // a native-only drill, not in the web trainer
+    expect(exists({ kind: "drill", id: "tackTwice" })).toBe(false); // a mission of the removed native trainer
     expect(exists({ kind: "lesson", id: "no-such-lesson" })).toBe(false);
   });
 

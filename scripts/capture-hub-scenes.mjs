@@ -1,9 +1,12 @@
-// Package 32, stage C: the frame of the real 3D scene at the top of the Learn, Practice and Menu
-// tabs (src/lib/product/hub-scenes.ts), for the site and the app.
-//   BASE_URL=http://localhost:3000 node scripts/capture-hub-scenes.mjs [--only learn,practice,menu]
-// Learn and Practice are the sail trim trainer in a named state (its own deep link), the Menu is
-// the race scene with a fleet at the start line (the development stage, src/app/dev/race-stage:
-// `npm run dev` only). Writes public/design-v3/hub-<id>.webp (1200x600) and
+// Package 32, stage C: the frame of the real 3D scene at the top of the Learn, Practice, Race and
+// Menu tabs (src/lib/product/hub-scenes.ts), for the site and the app.
+//   BASE_URL=http://localhost:3000 node scripts/capture-hub-scenes.mjs [--only learn,practice,race,menu]
+// Learn and Practice are the sail trim trainer in a named state (its own deep link): Learn the whole
+// boat on a beam reach, Practice the crew at the wheel from above (audit 2026-11-28, finding 7: the
+// view from astern showed a tilted mast and little of the boat). Race and the Menu are the race
+// scene on the development stage (src/app/dev/race-stage, `npm run dev` only): Race a fleet
+// close-hauled to the windward mark (finding 6: no tactical overlay in the frame), the Menu a fleet
+// at the start line. Writes public/design-v3/hub-<id>.webp (1200x600) and
 // mobile/assets/design/hub-<id>.jpg (960x480). Headless on the machine's GPU, like the other
 // capture scripts; GL=swiftshader falls back to the software renderer.
 import { chromium } from "@playwright/test";
@@ -16,7 +19,8 @@ const SIZE = { width: 1200, height: 600 };
 
 export const HUB_FRAMES = {
   learn: { trainer: "twa=90&tws=12&camera=whole" },
-  practice: { trainer: "twa=60&tws=16&main=14&jib=16&camera=stern" },
+  practice: { trainer: "twa=55&tws=10&main=10&jib=14&camera=deck" },
+  race: { stage: "boats=400,700,318,6~374,724,318,6~426,726,320,6~452,676,42,6&mark=350,600&look=392,676&view=125,9,70" },
   menu: { stage: "boats=404,646,320,5~366,656,318,5~444,640,316,5~426,676,45,4~480,668,322,5&line=340,604,460,604&look=410,640&view=196,15,88" },
 };
 

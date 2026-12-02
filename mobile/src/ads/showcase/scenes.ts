@@ -175,7 +175,7 @@ export const SHOWCASE_SCENES: readonly ShowcaseScene[] = [
     id: 'inGame',
     group: 'game',
     route: '/ads/in-game',
-    image: require('../../../assets/design/race-scene.jpg'),
+    image: require('../../../assets/design/hub-race.jpg'),
     fit: 'cover',
     title: { ru: 'Щит на воде в 3D', en: 'Board on the water in 3D', pl: 'Tablica na wodzie w 3D', es: 'Valla en el agua en 3D', fr: "Panneau sur l'eau en 3D", de: 'Tafel auf dem Wasser in 3D', it: "Cartellone sull'acqua in 3D" },
     format: {

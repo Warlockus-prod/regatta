@@ -61,19 +61,19 @@ const STEPS: TourStep[] = [
     titleDe: 'Optimum-Geist',
     titleIt: 'Fantasma dell\'ottimo',
     bodyRu:
-      'Пунктирные зелёные силуэты - где паруса ДОЛЖНЫ стоять на этом курсе и ветре. Твои паруса должны лечь точно на них - тогда трим 100%.',
+      'Пунктирные зелёные силуэты - где паруса ДОЛЖНЫ стоять на этом курсе и ветре. Твои паруса должны лечь точно на них - тогда потенциал 100%.',
     bodyEn:
-      'The dashed green silhouettes show where the sails SHOULD sit for this course and wind. Match them and trim hits 100%.',
+      'The dashed green silhouettes show where the sails SHOULD sit for this course and wind. Match them and the potential hits 100%.',
     bodyPl:
-      'Zielone przerywane sylwetki pokazują, gdzie żagle POWINNY stać na tym kursie i przy tym wietrze. Ustaw na nich swoje żagle, a trym dojdzie do 100%.',
+      'Zielone przerywane sylwetki pokazują, gdzie żagle POWINNY stać na tym kursie i przy tym wietrze. Ustaw na nich swoje żagle, a potencjał dojdzie do 100%.',
     bodyEs:
-      'Las siluetas verdes punteadas muestran dónde DEBERÍAN estar las velas con este rumbo y este viento. Coloca tus velas encima y el trim llegará al 100%.',
+      'Las siluetas verdes punteadas muestran dónde DEBERÍAN estar las velas con este rumbo y este viento. Coloca tus velas encima y el potencial llegará al 100%.',
     bodyFr:
-      'Les silhouettes vertes pointillées montrent où les voiles DEVRAIENT être pour cette allure et ce vent. Superpose tes voiles dessus et le trim monte à 100%.',
+      'Les silhouettes vertes pointillées montrent où les voiles DEVRAIENT être pour cette allure et ce vent. Superpose tes voiles dessus et le potentiel monte à 100%.',
     bodyDe:
-      'Die gestrichelten grünen Umrisse zeigen, wo die Segel bei diesem Kurs und Wind stehen SOLLTEN. Legst du deine Segel genau darauf, steht der Trimm bei 100%.',
+      'Die gestrichelten grünen Umrisse zeigen, wo die Segel bei diesem Kurs und Wind stehen SOLLTEN. Legst du deine Segel genau darauf, steht das Potenzial bei 100%.',
     bodyIt:
-      'Le sagome verdi tratteggiate mostrano dove DOVREBBERO stare le vele per questa andatura e questo vento. Allinea le tue vele e il trim arriva al 100%.',
+      'Le sagome verdi tratteggiate mostrano dove DOVREBBERO stare le vele per questa andatura e questo vento. Allinea le tue vele e il potenziale arriva al 100%.',
   },
   {
     titleRu: 'Поехали',
@@ -84,19 +84,19 @@ const STEPS: TourStep[] = [
     titleDe: 'Leinen los',
     titleIt: 'Si salpa',
     bodyRu:
-      'Начни с режима СВОБОДНО. Покрути слайдеры, посмотри как меняется трим. Потом в УПРАЖНЕНИЯ - "Держи трим" выдаёт первую цель. Помощь - кнопка "?" наверху.',
+      'Начни с режима СВОБОДНО. Покрути слайдеры, посмотри, как меняется потенциал. Потом в УПРАЖНЕНИЯ - "Держи трим" выдаёт первую цель. Помощь - кнопка "?" наверху.',
     bodyEn:
-      'Start in Free Sail. Move sliders, watch trim change. Then try Drills - "Hold trim" gives you your first goal. Help button "?" is at the top any time.',
+      'Start in Free Sail. Move sliders, watch the potential change. Then try Drills - "Hold trim" gives you your first goal. Help button "?" is at the top any time.',
     bodyPl:
-      'Zacznij od trybu SWOBODNIE. Poruszaj suwakami i zobacz, jak zmienia się trym. Potem przejdź do ĆWICZEŃ: "Utrzymaj trym" to pierwszy cel. Pomoc jest zawsze pod przyciskiem "?" na górze.',
+      'Zacznij od trybu SWOBODNIE. Poruszaj suwakami i zobacz, jak zmienia się potencjał. Potem przejdź do ĆWICZEŃ: "Utrzymaj trym" to pierwszy cel. Pomoc jest zawsze pod przyciskiem "?" na górze.',
     bodyEs:
-      'Empieza en LIBRE. Mueve los controles y mira cómo cambia el trim. Luego prueba EJERCICIOS: "Mantén el trim" es tu primer objetivo. El botón de ayuda "?" está siempre arriba.',
+      'Empieza en LIBRE. Mueve los controles y mira cómo cambia el potencial. Luego prueba EJERCICIOS: "Mantén el trim" es tu primer objetivo. El botón de ayuda "?" está siempre arriba.',
     bodyFr:
-      'Commence en LIBRE. Bouge les curseurs et regarde le trim changer. Ensuite, EXERCICES : "Maintiens le trim" te donne ton premier objectif. Le bouton d\'aide "?" est toujours en haut.',
+      'Commence en LIBRE. Bouge les curseurs et regarde le potentiel changer. Ensuite, EXERCICES : "Maintiens le trim" te donne ton premier objectif. Le bouton d\'aide "?" est toujours en haut.',
     bodyDe:
-      'Starte im Modus FREI. Bewege die Regler und beobachte, wie sich der Trimm ändert. Dann ÜBUNGEN: "Halte den Trimm" ist dein erstes Ziel. Die Hilfe "?" findest du jederzeit oben.',
+      'Starte im Modus FREI. Bewege die Regler und beobachte, wie sich das Potenzial ändert. Dann ÜBUNGEN: "Halte den Trimm" ist dein erstes Ziel. Die Hilfe "?" findest du jederzeit oben.',
     bodyIt:
-      'Inizia in modalità LIBERA. Muovi i cursori e guarda come cambia il trim. Poi prova ESERCIZI: "Tieni il trim" è il tuo primo obiettivo. Il pulsante di aiuto "?" è sempre in alto.',
+      'Inizia in modalità LIBERA. Muovi i cursori e guarda come cambia il potenziale. Poi prova ESERCIZI: "Tieni il trim" è il tuo primo obiettivo. Il pulsante di aiuto "?" è sempre in alto.',
   },
 ];
 

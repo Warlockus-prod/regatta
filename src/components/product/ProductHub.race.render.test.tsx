@@ -11,7 +11,7 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("@/lib/i18n", () => ({ useI18n: () => ({ lang: "ru" }) }));
 import ProductHub from "./ProductHub";
-import { SCENE_STILL_WEB } from "@/lib/product/home-entry";
+import { HUB_SCENES } from "@/lib/product/hub-scenes";
 
 beforeEach(() => vi.stubGlobal("React", React));
 afterEach(() => vi.unstubAllGlobals());
@@ -25,7 +25,7 @@ describe("website Race hub", () => {
     expect(html).toContain(">Играть<");
     expect(html).toMatch(/<a href="\/game\?difficulty=easy&amp;wind=medium"[^>]*>Изменить<\/a>/);
     expect(html).toContain("Лёгкий · средний ветер · Простой");
-    expect(html).toContain(`src="${SCENE_STILL_WEB}"`);
+    expect(html).toContain(`src="${HUB_SCENES.race.web}"`);
     expect(html).not.toContain('href="/game"');
     expect(html).toContain('href="/multiplayer"');
     expect(html).toContain('href="/leaderboard"');
@@ -34,6 +34,6 @@ describe("website Race hub", () => {
   it("keeps the other hubs as lists without a Play", () => {
     const html = renderToStaticMarkup(<ProductHub section="practice" />);
     expect(html).not.toContain('data-action="primary"');
-    expect(html).not.toContain(SCENE_STILL_WEB);
+    expect(html).not.toContain(HUB_SCENES.race.web);
   });
 });

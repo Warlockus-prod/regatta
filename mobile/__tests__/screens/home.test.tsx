@@ -31,7 +31,8 @@ beforeEach(async () => { await AsyncStorage.clear(); mockPush.mockClear(); });
 
 describe("Home entry flows (package 9)", () => {
   it("the app home follows the website's words", () => {
-    for (const key of ["value", "valueDetail", "startFromScratch", "straightToRace", "sceneCaption", "sceneAlt", "examQuestion"] as const) expect(homeCopy[key]).toBe(homeEntryCopy[key]);
+    for (const key of ["value", "valueDetail", "startFromScratch", "straightToRace", "examQuestion"] as const) expect(homeCopy[key]).toBe(homeEntryCopy[key]);
+    expect(homeCopy.heroAlt).toBe(homeEntryCopy.photoAlt);
   });
 
   it("a new learner: value line, one Start from scratch to the first lesson, a quieter Go straight to a race", async () => {
