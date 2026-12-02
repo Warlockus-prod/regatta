@@ -34,6 +34,9 @@ import { MINI_GAME_TEXT } from "../src/ads/showcase/content/mini-game";
 import { RESORTS_TEXT, SHOWCASE_RESORTS, resortsInMonth } from "../src/ads/showcase/content/resorts";
 import { SHOWCASE_SPOTS, spotForTimeZone } from "../src/ads/showcase/content/spots";
 import { WEATHER_TEXT } from "../src/ads/showcase/content/weather";
+import { APP_OPEN_TEXT } from "../src/ads/showcase/content/app-open";
+import { PAUSE_TEXT } from "../src/ads/showcase/content/pause";
+import { REWARD_NOW_TEXT } from "../src/ads/showcase/content/reward-now";
 import { SHOWCASE_SCENES } from "../src/ads/showcase/scenes";
 import { setTechMode } from "../src/ads/showcase/tech-mode";
 import { SHOWCASE_TEXT } from "../src/ads/showcase/text";
@@ -72,7 +75,7 @@ beforeEach(() => {
 
 it("has every showcase string in all seven languages, with the project typography", () => {
   const all = leaves(
-    { SHOWCASE_TEXT, WEATHER_TEXT, MARINAS_TEXT, ANATOMY_TEXT, RESORTS_TEXT, BOATS_TEXT, FINISH_TEXT, MINI_GAME_TEXT, SHOWCASE_SCENES, SHOWCASE_SPOTS, SHOWCASE_RESORTS, BOAT_STORIES, FINISH_BOATS },
+    { SHOWCASE_TEXT, WEATHER_TEXT, MARINAS_TEXT, ANATOMY_TEXT, RESORTS_TEXT, BOATS_TEXT, FINISH_TEXT, MINI_GAME_TEXT, PAUSE_TEXT, APP_OPEN_TEXT, REWARD_NOW_TEXT, SHOWCASE_SCENES, SHOWCASE_SPOTS, SHOWCASE_RESORTS, BOAT_STORIES, FINISH_BOATS },
     "copy",
   );
   expect(all.length).toBeGreaterThan(150);

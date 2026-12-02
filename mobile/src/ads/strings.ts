@@ -27,13 +27,13 @@ export function useAdsText() {
         it: 'Il modulo nativo VOX non è in questa build (Android o Expo Go). Gli spazi mostrano solo il layout.',
       }),
       settingsHint: tl({
-        ru: 'Витрина: восемь экранов приложения с рекламой',
-        en: 'Showcase: eight app screens with ads',
-        pl: 'Witryna: osiem ekranów aplikacji z reklamami',
-        es: 'Escaparate: ocho pantallas de la app con anuncios',
-        fr: "Vitrine : huit écrans de l'app avec publicités",
-        de: 'Schaufenster: acht App-Bildschirme mit Werbung',
-        it: "Vetrina: otto schermate dell'app con pubblicità",
+        ru: 'Витрина: экраны приложения и игры с рекламой',
+        en: 'Showcase: app and game screens with ads',
+        pl: 'Witryna: ekrany aplikacji i gry z reklamami',
+        es: 'Escaparate: pantallas de la app y del juego con anuncios',
+        fr: "Vitrine : écrans de l'app et du jeu avec publicités",
+        de: 'Schaufenster: App- und Spielbildschirme mit Werbung',
+        it: "Vetrina: schermate dell'app e del gioco con pubblicità",
       }),
       /** Settings row caption while the technical view is on (the catalogue opens). */
       settingsHintTechnical: tl({

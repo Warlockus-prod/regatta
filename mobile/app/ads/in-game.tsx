@@ -1,13 +1,10 @@
-import { useEffect, useMemo } from "react";
-import { Dimensions, Linking } from "react-native";
-import { createBoardFeed, readImageAsDataUrl } from "../../src/ads/board-feed";
-import { boardDevice } from "../../src/ads/board-device";
-import { useI18n } from "../../src/i18n/context";
 import { useAdsText } from "../../src/ads/strings";
-import { VOX_APP_PAGE_URL, placement } from "../../src/ads/vox-placements";
+import { useBoardFeed } from "../../src/ads/useBoardFeed";
+import { placement } from "../../src/ads/vox-placements";
 import { SimWebView } from "../../src/simulator/SimWebView";
 
 const OFFLINE_SAILING = require("../../assets/sailing-offline.html");
+const PLACES = [placement("inGameBoard640x360").placeId, placement("inGame970x250").placeId];
 
 /**
  * In-game format: the bundled 3D yacht scene (web route /ads) with a floating
@@ -16,12 +13,7 @@ const OFFLINE_SAILING = require("../../assets/sailing-offline.html");
  */
 export default function AdsInGameScreen() {
   const text = useAdsText();
-  const { lang } = useI18n();
-  const feed = useMemo(() => createBoardFeed([placement("inGameBoard640x360").placeId, placement("inGame970x250").placeId], { fetch: (...args) => fetch(...args), readImage: readImageAsDataUrl, openUrl: url => Linking.openURL(url), browser: () => {
-    const { width, height } = Dimensions.get("screen");
-    return { url: VOX_APP_PAGE_URL, referrer: "", language: lang, timezoneOffset: new Date().getTimezoneOffset(), screenWidth: Math.round(width), screenHeight: Math.round(height) };
-  }, device: boardDevice }), [lang]);
-  useEffect(() => () => feed.dispose(), [feed]);
+  const feed = useBoardFeed(PLACES);
   return <SimWebView path="/ads" title="Ads" offlineSource={OFFLINE_SAILING}
     fallbackRoute="/ads" fallbackLabel={text.backToFormats}
     onOfflineMessage={(message, inject) => { feed.handle(message, inject); }} />;

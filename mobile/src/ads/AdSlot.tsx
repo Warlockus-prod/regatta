@@ -45,6 +45,7 @@ export function AdSlot({
   variant = 'technical',
   house = 'course',
   markTone = 'paper',
+  onSheet,
 }: {
   placement: VoxPlacement;
   /** Width available for the slot. Banners keep their real width when it fits and are scaled down otherwise. */
@@ -56,10 +57,16 @@ export function AdSlot({
   house?: HouseAdKind;
   /** Showcase: mark on paper or over a photo. */
   markTone?: 'paper' | 'photo';
+  /** Showcase: the technical sheet opened or closed, so a screen that closes by itself can wait. */
+  onSheet?: (open: boolean) => void;
 }) {
   const showcase = variant === 'showcase';
   const techMode = useTechMode();
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheetOpen] = useState(false);
+  const setSheet = (open: boolean) => {
+    setSheetOpen(open);
+    onSheet?.(open);
+  };
   const sdk = useAdSdk();
   const { lang } = useI18n();
   const width = placement.kind === 'banner' ? Math.min(available, placement.width) : available;

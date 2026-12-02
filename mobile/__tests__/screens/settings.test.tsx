@@ -86,11 +86,11 @@ describe('Settings screen', () => {
   it('describes the Ads entry by its view: showcase or technical formats', async () => {
     mockAdsDemo = true;
     const view = renderWithProviders(<Settings />);
-    await waitFor(() => view.getByText('Showcase: eight app screens with ads'));
+    await waitFor(() => view.getByText('Showcase: app and game screens with ads'));
     act(() => setTechMode(true));
     expect(view.getByText(/^VOX SDK 1 ad formats/)).toBeTruthy();
     act(() => setTechMode(false));
-    expect(view.getByText('Showcase: eight app screens with ads')).toBeTruthy();
+    expect(view.getByText('Showcase: app and game screens with ads')).toBeTruthy();
   });
   it('has no Ads entry in a store build (EXPO_PUBLIC_ADS_DEMO unset)', async () => {
     mockAdsDemo = false;

@@ -61,7 +61,7 @@ it("opens every showcase scene from the hub and keeps ids off it", () => {
   const path = require("path") as typeof import("path");
   const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
   const view = render(<SafeAreaProvider initialMetrics={metrics}><AdsShowcase /></SafeAreaProvider>);
-  expect(SHOWCASE_SCENES).toHaveLength(8);
+  expect(SHOWCASE_SCENES).toHaveLength(13);
   for (const scene of SHOWCASE_SCENES) {
     mockPush.mockClear();
     fireEvent.press(view.getByRole("button", { name: scene.title.en }));

@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, router } from 'expo-router';
 import { Image, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { FormatCatalog } from '../../src/ads/FormatCatalog';
-import { SHOWCASE_SCENES } from '../../src/ads/showcase/scenes';
+import { SHOWCASE_GROUPS, SHOWCASE_SCENES } from '../../src/ads/showcase/scenes';
 import { useTechMode } from '../../src/ads/showcase/tech-mode';
 import { useShowcaseText } from '../../src/ads/showcase/text';
 import { ViewSwitch } from '../../src/ads/showcase/ViewSwitch';
@@ -25,7 +25,7 @@ export default function AdsScreen() {
 }
 
 /**
- * The showcase: eight scenes of the app, each with one ad format where it would live; no
+ * The showcase: scenes of the app and of the game, each with one ad format where it would live; no
  * ids or SDK details on screen (a long press on an «Ad» mark opens them). Settings at the
  * end: the "Technical view" switch and a row to the format catalogue. This screen sends
  * no ad request: requests go out only from an open scene.
@@ -51,35 +51,40 @@ function AdsShowcase() {
         </View>
         <Text variant="body" style={styles.intro}>{text.hub.intro}</Text>
 
-        <View style={styles.grid}>
-          {SHOWCASE_SCENES.map((scene) => {
-            const title = tl(scene.title);
-            const format = tl(scene.format);
-            return (
-              <Pressable
-                key={scene.id}
-                onPress={() => router.push(scene.route)}
-                accessibilityRole="button"
-                accessibilityLabel={title}
-                accessibilityHint={format}
-                style={({ pressed }) => [styles.card, { width: cardWidth }, pressed && styles.pressed]}
-              >
-                <View style={[styles.thumb, { height: thumbHeight }, scene.fit === 'contain' && styles.thumbPaper]}>
-                  <Image
-                    source={scene.image}
-                    style={{ width: cardWidth, height: scene.fit === 'contain' ? thumbHeight - spacing.sm * 2 : thumbHeight }}
-                    resizeMode={scene.fit}
-                    accessibilityIgnoresInvertColors
-                  />
-                </View>
-                <View style={styles.cardText}>
-                  <Text variant="subtitle" style={styles.cardTitle}>{title}</Text>
-                  <Text variant="caption" style={styles.secondary}>{format}</Text>
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
+        {SHOWCASE_GROUPS.map((group) => (
+          <View key={group} style={styles.group}>
+            <Text variant="muted" style={styles.sectionLabel} accessibilityRole="header">{text.hub.groups[group].toUpperCase()}</Text>
+            <View style={styles.grid}>
+              {SHOWCASE_SCENES.filter((scene) => scene.group === group).map((scene) => {
+                const title = tl(scene.title);
+                const format = tl(scene.format);
+                return (
+                  <Pressable
+                    key={scene.id}
+                    onPress={() => router.push(scene.route)}
+                    accessibilityRole="button"
+                    accessibilityLabel={title}
+                    accessibilityHint={format}
+                    style={({ pressed }) => [styles.card, { width: cardWidth }, pressed && styles.pressed]}
+                  >
+                    <View style={[styles.thumb, { height: thumbHeight }, scene.fit === 'contain' && styles.thumbPaper]}>
+                      <Image
+                        source={scene.image}
+                        style={{ width: cardWidth, height: scene.fit === 'contain' ? thumbHeight - spacing.sm * 2 : thumbHeight }}
+                        resizeMode={scene.fit}
+                        accessibilityIgnoresInvertColors
+                      />
+                    </View>
+                    <View style={styles.cardText}>
+                      <Text variant="subtitle" style={styles.cardTitle}>{title}</Text>
+                      <Text variant="caption" style={styles.secondary}>{format}</Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ))}
 
         <View style={styles.settings}>
           <Text variant="muted" style={styles.sectionLabel}>{text.view.section.toUpperCase()}</Text>
@@ -129,6 +134,9 @@ const styles = StyleSheet.create({
   },
   intro: {
     color: colors.textSecondary,
+  },
+  group: {
+    marginTop: spacing.sm,
   },
   grid: {
     flexDirection: 'row',
