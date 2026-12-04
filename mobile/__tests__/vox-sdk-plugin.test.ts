@@ -22,3 +22,26 @@ it("leaves the ad pods out without the Ads section and links VOX SDK 1 only with
 
   expect(() => patchPodfile("target 'X' do\nend\n", false)).toThrow("use_expo_modules! not found");
 });
+
+const BUILD_GRADLE = "buildscript {\n  repositories {\n    google()\n  }\n}\n\nallprojects {\n  repositories {\n    google()\n    mavenCentral()\n  }\n}\n";
+const SETTINGS_GRADLE = "plugins {\n  id(\"expo-autolinking-settings\")\n}\nexpoAutolinking.useExpoModules()\n\ninclude ':app'\n";
+
+it("adds the vendored VOX SDK for Android to the app's repositories only with the Ads section", () => {
+  const { patchAndroidBuildGradle } = require("../plugins/with-vox-sdk");
+  expect(patchAndroidBuildGradle(BUILD_GRADLE, false)).toBe(BUILD_GRADLE);
+  const ads = patchAndroidBuildGradle(BUILD_GRADLE, true);
+  expect(ads).toContain("allprojects {\n  repositories {\n    // VOX SDK for Android (plugins/with-vox-sdk.js)\n    maven { url \"$rootDir/../modules/vox-ads/android/maven\" }\n    google()");
+  // Only the app's repositories, not the build script's.
+  expect(ads.indexOf("vox-ads/android/maven")).toBeGreaterThan(ads.indexOf("allprojects"));
+  expect(patchAndroidBuildGradle(ads, true)).toBe(ads);
+  expect(() => patchAndroidBuildGradle("buildscript {}\n", true)).toThrow("allprojects { repositories { not found");
+});
+
+it("leaves the ad modules out of Android autolinking without the Ads section", () => {
+  const { patchAndroidSettings } = require("../plugins/with-vox-sdk");
+  expect(patchAndroidSettings(SETTINGS_GRADLE, true)).toBe(SETTINGS_GRADLE);
+  const store = patchAndroidSettings(SETTINGS_GRADLE, false);
+  expect(store).toContain("expoAutolinking.exclude = ['vox-ads', 'vox-prebid']\nexpoAutolinking.useExpoModules()");
+  expect(patchAndroidSettings(store, false)).toBe(store);
+  expect(() => patchAndroidSettings("include ':app'\n", false)).toThrow("useExpoModules() not found");
+});

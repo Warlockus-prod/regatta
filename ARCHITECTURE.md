@@ -172,6 +172,10 @@ I/O). Его используют Основы (`/simulator`), Тренажер 
 тот же HTML. Мост между WebView и RN описан в
 `src/features/sailing-lab/runtime/storage-protocol.ts` (произвольные ключи,
 URL и удаление со страницы не принимаются).
+В релизной Android-сборке эти HTML лежат в `res/raw`: WebView открывает их как
+`file:///android_res/raw/...` (`mobile/src/webview/bundled-html.ts`), а курсы,
+которые читают HTML как текст, берут копию из кэша через `expo-asset`
+(`mobile/src/course/local-course-asset.ts`). Сборка APK: `docs/design/mobile/ANDROID.md`.
 
 ### 3.7 Тема
 
@@ -2327,3 +2331,12 @@ Physical emission remains OFF. Shared replay uses its own native route/host, pre
 - `docs/audits/2026-10-27/checks/native69-delivery.json` - immutable runtime source, IPA/native/Hermes digests, generated18/archive36/IPA38, Apple import VALID and independent exact Self/eight-note reads. No current69Simulator UI/microphone acceptance is asserted.
 - `docs/audits/2026-10-27/checks/release69-browser.json` - exact2ea82first-attempt downloaded/digest-verified predeploy report; publication/deploy skipped, unwired physical API excluded.
 - `docs/audits/2026-10-27/acceptance69.md` - qualified69delta over the immutable65-ID acceptance68 matrix, preserving all unresolved work and owner-led radio checks.
+
+## Android APK (2026-12-04)
+
+- `docs/design/mobile/ANDROID.md` - Android APK для раздачи файлом: отличия от iOS, где и как собирать, подпись, проверка.
+- `mobile/src/webview/bundled-html.ts` - адрес упакованной HTML-страницы для WebView; на Android-релизе `file:///android_res/raw/<имя>.html`.
+- `mobile/modules/vox-ads/android/` - мост к VOX SDK для Android (`VoxAdsModule.kt`, `VoxAdView.kt`, `VoxBridge.kt`), SDK лежит локальным Maven-репозиторием в `android/maven/`.
+- `mobile/plugins/with-vox-sdk.js` - на Android добавляет этот репозиторий (с разделом Ads) или исключает `vox-ads` из автолинковки (без него).
+- `mobile/plugins/with-android-release-signing.js` - подпись релиза ключом, который назван в `~/.gradle/gradle.properties` машины сборки; ключа в репозитории нет.
+- `mobile/__tests__/android-build.test.ts` - сторожит эти файлы: адрес страниц, minSdk и архитектуры, разрешения, подпись, мост рекламы.
