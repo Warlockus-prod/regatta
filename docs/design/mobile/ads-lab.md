@@ -428,3 +428,45 @@ all show our creatives. Rewarded is not in that list. Two defects stay open:
 Build 1.7.3 (82) carries this to TestFlight Self, `mobile/app.json` is raised there. It is not
 checked on a real iPhone here, and the bundle id stays a label for our own test campaigns, not
 for real advertisers' money, until Hybrid's server takes real app identity.
+
+## Harbour, sponsored race and four more formats (2026-12-02)
+
+Owner 2026-12-01/02: build the harbour concept (canvas of 2026-12-01) and the four
+missing formats, all inside Settings > Ads. What exists now and what it proves:
+
+- Harbour in 3D (`mobile/app/ads/harbour.tsx`, page `src/features/ads-lab/harbour/`):
+  10 ad surfaces in 6 places (bridge, rooftop billboard, shop signs, café, buses, kiosk).
+  Each surface is measured five times a second by the floating board's rule
+  (`surface-probe.ts`, `board-viewability.ts`): at least 1.5% of the screen, up to 55
+  degrees, a 5x3 ray grid for occlusion, five positive samples in a row; one count per
+  surface and creative. Rendered check at 390x760 from the offline bundle: the approach
+  counts the bridge, the bridge view the bridge, the town view the billboard and the
+  shops, the promenade the café, the bus and the kiosk, so all 6 places count over the 4
+  views. On an upright phone the frame sees only about 30 degrees across, which is why
+  the town and promenade views come close; small signs far away never pass 1.5%.
+- Free camera (owner 2026-12-02: "нельзя крутить 3D как хочу, приближать"): the four
+  views are starting shots, not the only frames. One finger turns around the point looked
+  at, two fingers zoom and move (mouse: drag, wheel, right button), the point stays over
+  the harbour (`FREE_CAMERA`, `keepInHarbour` in `harbour-plan.ts`), and a view button,
+  also the current one, glides back to its shot. The meter keeps measuring whatever the
+  camera sees, so a view counts honestly from any angle. The gesture hint in the dock
+  disappears after the first gesture.
+- Only the billboard (16:9) takes a real ad: the 640x360 in-game place through the same
+  board feed as the floating board (`src/ads/useBoardFeed.ts`), trackers only on the
+  page's counted view. Every other surface shows our demo creatives painted on a canvas,
+  in the app language, with no network.
+- Sponsored race (`sponsored.tsx`): the same harbour in a made-up sponsor's colours
+  ('Puchar "Bryza"'), its banner on the bridge, three marks, a countdown. A direct deal
+  ships with the race, so the screen sends no request.
+- Race paused (`pause.tsx`): 300x250 only on the pause screen; the slot unmounts on
+  Resume, so no request runs while the boat is steered.
+- App launch (`app-open.tsx`): App Open drawn as a 320x480 place under the app's icon
+  and name, closes after 5 s (held while the technical sheet is open, and in the
+  technical view). Opens from a button only; a real launch of the app shows no ad.
+- Reward before the start (`reward-now.tsx`): a rewarded interstitial. The reward is
+  named first, the video starts after 5 s unless the player starts without it, and the
+  tip opens only on the SDK's completion event.
+
+Not proven here: a real fill on the harbour billboard in the app (needs a device or
+simulator build), and frame rates on a phone; SwiftShader in the container renders at
+about 10 fps, where five samples 200 ms apart can be cut by a slow frame.

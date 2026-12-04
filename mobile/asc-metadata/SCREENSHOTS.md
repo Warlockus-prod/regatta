@@ -1,6 +1,36 @@
 # App Store screenshots
 
-## Current set for 1.7.5 (uploaded to version 1.7.5 on 2026-11-24, both passes applied and read back)
+## Current set for 1.7.6 (uploaded to version 1.7.6 on 2026-12-01, read back 8/8 and 7/7 COMPLETE)
+
+The 1.7.5 set below with Manoeuvres in 3D: iPhone `06-manoeuvre` is replaced
+and the iPad set gains `07-manoeuvre`, placed fourth, after
+`03-lesson-telltales`. Every other frame is the 1.7.5 file, unchanged.
+
+Captured from the Release simulator build of 1.7.6 (95), source
+`claude/app-next` `0f8edd17`, English UI, status bar 9:41, on iPhone 18 Pro
+Max (iOS 27, 1320 x 2868) and iPad Pro 13-inch M5 (iOS 27, 2064 x 2752):
+"Alongside: onshore wind" a few seconds after the start, camera behind the
+yacht, Slow ahead, the dashed berth ahead by the pontoon. Caption as in 1.7.5:
+MANOEUVRES, "Master mooring / in the wind".
+
+Framing: the 1.7.5 frame of the same device is the template (navy gradient,
+outline, bezel, shadow and the hard-edged screen corners read from it). The
+capture is scaled into the screen area (iPhone 1000 x 2172 at 160,602; iPad
+1500 x 2000 at 282,608) with Lanczos; outside the screen the result is
+identical to the template. The iPhone frame keeps the template's caption
+pixel for pixel. The iPad caption is lettered in Chromium with Source Sans 3
+from `mobile/assets/fonts` (eyebrow Semibold 51 px, tracking 0.2 em, top
+179.6 px, colour `#5cd6ec`; lines Bold 123 px on a 133 px pitch, tracking
+0.5 px, first line box at 272.2 px), parameters fitted so that re-lettering
+the iPad `02-trim` caption lands within 1 to 2 px of the original. One manifest
+pass is enough (9 and 7 images fit the limit of 10):
+
+```sh
+node scripts/asc-upload-screenshots.mjs --version 1.7.6 --manifest asc-metadata/screenshots/manifest-1.7.6.json
+node scripts/asc-upload-screenshots.mjs --version 1.7.6 --manifest asc-metadata/screenshots/manifest-1.7.6.json --apply --replace
+```
+
+## Set for 1.7.5 (uploaded to version 1.7.5 on 2026-11-24, both passes applied and read back)
 
 Live check 2026-11-24: 1.7.4 is READY_FOR_SALE and still shows the old
 frames (Home of build 42 plus four older screens, including the white web

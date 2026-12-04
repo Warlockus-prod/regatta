@@ -1,4 +1,4 @@
-import { fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitFor } from '@testing-library/react-native';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
@@ -50,6 +50,7 @@ jest.mock('expo-application', () => ({
 import { Alert, type AlertButton } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Settings from '../../app/settings';
+import { setTechMode } from '../../src/ads/showcase/tech-mode';
 import { renderWithProviders } from '../../src/test-utils';
 import {
   ANALYTICS_CONSENT_KEY,
@@ -81,6 +82,15 @@ describe('Settings screen', () => {
     expect(tree.indexOf('"Ads"')).toBeGreaterThan(tree.indexOf('Polski'));
     expect(tree.indexOf('"Ads"')).toBeGreaterThan(tree.indexOf('Clear all data'));
     expect(tree.indexOf('"Ads"')).toBeLessThan(tree.lastIndexOf('Week to Regatta'));
+  });
+  it('describes the Ads entry by its view: showcase or technical formats', async () => {
+    mockAdsDemo = true;
+    const view = renderWithProviders(<Settings />);
+    await waitFor(() => view.getByText('Showcase: app and game screens with ads'));
+    act(() => setTechMode(true));
+    expect(view.getByText(/^VOX SDK 1 ad formats/)).toBeTruthy();
+    act(() => setTechMode(false));
+    expect(view.getByText('Showcase: app and game screens with ads')).toBeTruthy();
   });
   it('has no Ads entry in a store build (EXPO_PUBLIC_ADS_DEMO unset)', async () => {
     mockAdsDemo = false;

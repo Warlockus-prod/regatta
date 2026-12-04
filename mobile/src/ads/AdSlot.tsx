@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { VoxAdView, lastVoxAdInfo } from '../../modules/vox-ads';
 import { VoxPrebidBannerView } from '../../modules/vox-prebid';
@@ -6,9 +6,13 @@ import { Text } from '../design-system/components';
 import { adInfoLines } from './ad-info';
 import { colors, radii, spacing } from '../design-system/tokens';
 import { useI18n } from '../i18n/context';
-import { PREBID_SERVER_URL, VOX_PREBID_ENDPOINT, ensurePrebidStarted, prebidConfigId, useAdSdk, type AdSdk } from './sdk';
+import { PREBID_SERVER_URL, VOX_PREBID_ENDPOINT, ensurePrebidStarted, prebidConfigId, sdkAvailable, useAdSdk, type AdSdk } from './sdk';
 import type { AdsText } from './strings';
 import { VOX_APP_PAGE_URL, VOX_ENDPOINT, sizeLabel, type VoxPlacement } from './vox-placements';
+import { AdMark } from './showcase/AdMark';
+import { HouseAd, type HouseAdKind } from './showcase/HouseAd';
+import { TechSheet } from './showcase/TechSheet';
+import { useTechMode } from './showcase/tech-mode';
 
 export type AdRequestStatus = 'idle' | 'loading' | 'loaded' | 'noFill' | 'error';
 
@@ -24,28 +28,51 @@ export function statusFromFailure(message: string): AdRequestStatus {
   return message === 'no-fill' ? 'noFill' : 'error';
 }
 
-/** True when the selected SDK's native bridge is in this build. */
-export function sdkAvailable(sdk: AdSdk): boolean {
-  return sdk === 'vox1' ? VoxAdView !== null : VoxPrebidBannerView !== null;
-}
+export { sdkAvailable };
 
 /**
- * One inline placement on a simulated screen: a small "AD · size" label, the
- * native view of the selected SDK, a frame of the real size when there is no
- * ad, and optionally the request panel underneath.
+ * One inline placement. Technical variant (format catalogue): a small "AD · size" label,
+ * the native view of the selected SDK, a frame of the real size when there is no ad and
+ * optionally the request panel underneath. Showcase variant: only an «Ad» mark (a long
+ * press opens the technical sheet), our own ad when the place stays empty, and the
+ * request panel only in technical mode.
  */
 export function AdSlot({
   placement,
   width: available,
   text,
   showRequest = true,
+  variant = 'technical',
+  house = 'course',
+  markTone = 'paper',
+  onSheet,
+  onShown,
 }: {
   placement: VoxPlacement;
   /** Width available for the slot. Banners keep their real width when it fits and are scaled down otherwise. */
   width: number;
   text: AdsText;
   showRequest?: boolean;
+  variant?: 'technical' | 'showcase';
+  /** Showcase: which of our own ads fills the place when the server returns none. */
+  house?: HouseAdKind;
+  /** Showcase: mark on paper or over a photo. */
+  markTone?: 'paper' | 'photo';
+  /** Showcase: the technical sheet opened or closed, so a screen that closes by itself can wait. */
+  onSheet?: (open: boolean) => void;
+  /**
+   * The place shows something: the server's creative loaded, or (showcase) our own ad
+   * stands in. Once per request, so a screen that closes by itself counts from here.
+   */
+  onShown?: () => void;
 }) {
+  const showcase = variant === 'showcase';
+  const techMode = useTechMode();
+  const [sheet, setSheetOpen] = useState(false);
+  const setSheet = (open: boolean) => {
+    setSheetOpen(open);
+    onSheet?.(open);
+  };
   const sdk = useAdSdk();
   const { lang } = useI18n();
   const width = placement.kind === 'banner' ? Math.min(available, placement.width) : available;
@@ -91,10 +118,34 @@ export function AdSlot({
 
   const label = `${text.adLabel.toUpperCase()} · ${sizeLabel(placement)}`;
   const empty = state.status === 'noFill' || state.status === 'error' || !bridgeReady;
+  const shown = state.status === 'loaded' || (empty && showcase);
+  const onShownRef = useRef(onShown);
+  useLayoutEffect(() => {
+    onShownRef.current = onShown;
+  }, [onShown]);
+  useEffect(() => {
+    if (shown) onShownRef.current?.();
+  }, [shown]);
+
+  const request = (
+    <RequestPanel
+      sdk={sdk}
+      placement={placement}
+      state={bridgeReady ? state : { status: 'idle' }}
+      text={text}
+      onReload={bridgeReady ? reload : undefined}
+    />
+  );
 
   return (
     <View style={styles.slot}>
-      <Text variant="caption" style={styles.label}>{label}</Text>
+      {showcase ? (
+        <View style={{ width }}>
+          <AdMark onLongPress={() => setSheet(true)} tone={markTone} />
+        </View>
+      ) : (
+        <Text variant="caption" style={styles.label}>{label}</Text>
+      )}
       <View style={[styles.frame, { width, height }]}>
         {sdk === 'vox1' && VoxAdView ? (
           <VoxAdView
@@ -121,20 +172,22 @@ export function AdSlot({
             onAdFailed={(event) => onFailed(event.nativeEvent.message)}
           />
         ) : null}
-        {empty ? (
+        {empty && showcase ? (
+          <View style={StyleSheet.absoluteFill}>
+            <HouseAd kind={house} width={width} height={height} />
+          </View>
+        ) : null}
+        {empty && !showcase ? (
           <View style={[StyleSheet.absoluteFill, styles.emptyFrame]} pointerEvents="none">
             <Text variant="caption" style={styles.emptyText}>{sizeLabel(placement)}</Text>
           </View>
         ) : null}
       </View>
-      {showRequest ? (
-        <RequestPanel
-          sdk={sdk}
-          placement={placement}
-          state={bridgeReady ? state : { status: 'idle' }}
-          text={text}
-          onReload={bridgeReady ? reload : undefined}
-        />
+      {showRequest && (!showcase || techMode) ? request : null}
+      {showcase ? (
+        <TechSheet visible={sheet} onClose={() => setSheet(false)} format={sizeLabel(placement)} house={empty}>
+          {request}
+        </TechSheet>
       ) : null}
     </View>
   );

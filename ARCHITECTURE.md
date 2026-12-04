@@ -2264,11 +2264,22 @@ Physical emission remains OFF. Shared replay uses its own native route/host, pre
 - `src/features/ads-lab/camera.test.ts` - declared lens/viewport fitting, directional geometry and seven-language copy coverage.
 - `src/lib/ads-copy.ts` - seven-language lab instructions/statuses; owner-requested Ads name and fixed test-card IDs remain technical labels.
 - `src/features/ads-lab/TestPlacements.tsx` - three local front-facing test cards with explicit texture disposal; no ad network/SDK.
-- `src/features/ads-lab/FloatingBoard.tsx` - floating in-game board: the creative as a texture, five samples a second of projection, angle and raycast occlusion, one count per creative.
+- `src/features/ads-lab/FloatingBoard.tsx` - floating in-game board: the creative as a texture, five samples a second through the surface probe below, one count per creative.
+- `src/features/ads-lab/surface-probe.ts` - shared measurement of one ad surface (board or harbour sign): projected corners, screen share, angle, distance, a 5x3 ray grid against the scene's occluders.
+- `src/features/ads-lab/surface-probe.test.ts` - the probe measures a board behind the yacht's rigging without throwing (the raycaster gets the camera), ropes never count as occluders, an opaque wall hides the whole grid.
+- `src/features/ads-lab/harbour/harbour-plan.ts` - the harbour of Settings > Ads as data: 10 ad surfaces in 6 places, which surface the SSP may fill (the 16:9 billboard), four camera views, the sponsored pose, eased blends and place readings.
+- `src/features/ads-lab/harbour/harbour-plan.test.ts` - places and surfaces, the billboard's 16:9, sane poses, blends, place aggregation and seven-language copy.
+- `src/features/ads-lab/harbour/copy.ts` - seven-language words of the harbour scene, its meter, the sponsored race and the painted creatives.
+- `src/features/ads-lab/harbour/creatives.ts` - demo creatives and facades painted on a canvas (no image files, no network), words in the app language.
+- `src/features/ads-lab/harbour/HarbourFront.tsx` - the waterfront: bridge with buses, houses with a rooftop billboard, shop signs, café awning and flags, a quay bus, a kiosk, moored boats and palms; each ad surface registers with the meter; the sponsor's marks for the sponsored race.
+- `src/features/ads-lab/harbour/HarbourMeter.tsx` - measures every registered surface five times a second by the board's IAB/MRC rule, one count per surface and creative, readings to the overlay outside React state.
+- `src/features/ads-lab/harbour/HarbourCamera.tsx` - free camera of the harbour (orbit, zoom and pan through the shared sailing orbit controls, point of interest kept over the harbour) with an eased glide to each view's shot, moving the waterfront along the course instead of the yacht; instant with reduced motion.
+- `src/features/ads-lab/harbour/HarbourLab.tsx` - the page of `/ads?mode=harbour|sponsored` in the offline bundle: the scene, the six-place meter and view buttons, or the sponsor's HUD with a countdown; the billboard takes the app's board feed, the sponsored race asks nothing.
+- `src/features/ads-lab/harbour/HarbourLab.module.css` - overlay panels, meter grid, view dock and sponsor HUD at 44px targets, phone and wide layouts.
 - `src/features/ads-lab/BoardMeter.tsx` - live viewability figures over the scene, with its own state so samples never re-render the Canvas.
 - `src/features/ads-lab/board-viewability.ts` - pure IAB/MRC in-game viewability: clipped screen share, axis angles, reasons, five samples in a row, board size.
 - `src/features/ads-lab/board-viewability.test.ts` - frame clipping, the 1.5% and 55 degree limits, occlusion, runs and pauses.
-- `src/lib/ads-board.ts` - parses the Hybrid getad answer and its Ad/Load frame into a board creative, HTTPS hybrid.ai only; the page and app message protocol.
+- `src/lib/ads-board.ts` - parses the Hybrid getad answer and its Ad/Load frame into a board creative, HTTPS hybrid.ai only; the page and app message protocol and `postBoardMessage` for the page side.
 - `src/lib/ads-board.test.ts` - recorded answer shapes, foreign or HTML5 creatives refused, message validation.
 - `docs/design/mobile/ads-lab.md` - requested scope, actual evidence and SDK/release limits.
 

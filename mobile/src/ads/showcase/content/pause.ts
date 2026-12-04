@@ -1,0 +1,37 @@
+/** Copy of the race pause scene. */
+export const PAUSE_TEXT = {
+  meta: {
+    ru: 'Гонка в гавани · 8 лодок',
+    en: 'Harbour race · 8 boats',
+    pl: 'Wyścig w porcie · 8 łodzi',
+    es: 'Regata en el puerto · 8 barcos',
+    fr: 'Course au port · 8 bateaux',
+    de: 'Hafenregatta · 8 Boote',
+    it: 'Regata nel porto · 8 barche',
+  },
+  place: { ru: 'Место', en: 'Place', pl: 'Miejsce', es: 'Puesto', fr: 'Place', de: 'Platz', it: 'Posto' },
+  mark: { ru: 'Знак', en: 'Mark', pl: 'Znak', es: 'Baliza', fr: 'Bouée', de: 'Tonne', it: 'Boa' },
+  pause: { ru: 'Пауза', en: 'Pause', pl: 'Pauza', es: 'Pausa', fr: 'Pause', de: 'Pause', it: 'Pausa' },
+  paused: { ru: 'Гонка на паузе', en: 'Race paused', pl: 'Wyścig wstrzymany', es: 'Regata en pausa', fr: 'Course en pause', de: 'Wettfahrt pausiert', it: 'Regata in pausa' },
+  resume: { ru: 'Продолжить', en: 'Resume', pl: 'Wznów', es: 'Reanudar', fr: 'Reprendre', de: 'Fortsetzen', it: 'Riprendi' },
+  restart: { ru: 'Начать заново', en: 'Restart', pl: 'Zacznij od nowa', es: 'Empezar de nuevo', fr: 'Recommencer', de: 'Neu starten', it: 'Ricomincia' },
+  exit: { ru: 'Выйти из гонки', en: 'Leave the race', pl: 'Opuść wyścig', es: 'Salir de la regata', fr: 'Quitter la course', de: 'Wettfahrt verlassen', it: 'Esci dalla regata' },
+  hint: {
+    ru: 'Реклама живет только на паузе: продолжите гонку, и место исчезнет. Пока вы рулите, ничего не мешает.',
+    en: 'The ad lives only on the pause screen: resume the race and the place is gone. Nothing gets in the way while you steer.',
+    pl: 'Reklama jest tylko na ekranie pauzy: wznów wyścig, a miejsce zniknie. Gdy sterujesz, nic nie przeszkadza.',
+    es: 'El anuncio solo vive en la pantalla de pausa: reanuda la regata y el espacio desaparece. Mientras gobiernas, nada molesta.',
+    fr: "La publicité n'existe que sur l'écran de pause : reprenez la course et l'emplacement disparaît. Rien ne gêne pendant que vous barrez.",
+    de: 'Die Anzeige gibt es nur im Pausenbildschirm: Setzen Sie die Wettfahrt fort, und der Platz verschwindet. Beim Steuern stört nichts.',
+    it: 'La pubblicità vive solo nella schermata di pausa: riprendi la regata e lo spazio sparisce. Mentre timoni, niente disturba.',
+  },
+  racing: {
+    ru: 'Реклама появится только на паузе.',
+    en: 'An ad appears only on the pause screen.',
+    pl: 'Reklama pojawi się tylko w pauzie.',
+    es: 'El anuncio solo aparece en la pausa.',
+    fr: "La publicité n'apparaît qu'en pause.",
+    de: 'Werbung erscheint nur in der Pause.',
+    it: 'La pubblicità compare solo in pausa.',
+  },
+} as const;

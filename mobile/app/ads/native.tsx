@@ -1,14 +1,13 @@
 import { Stack } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { VoxNativeAd, VoxNativeAdContainer, type VoxNativeAdFields } from '../../modules/vox-ads';
-import { RequestPanel, statusFromFailure, type AdRequestState } from '../../src/ads/AdSlot';
+import { VoxNativeAd, VoxNativeAdContainer } from '../../modules/vox-ads';
+import { RequestPanel } from '../../src/ads/AdSlot';
 import { FakeCard, FakeHeading, FakeParagraph } from '../../src/ads/FakeContent';
 import { useAdsText } from '../../src/ads/strings';
-import { VOX_APP_PAGE_URL, placement } from '../../src/ads/vox-placements';
+import { useNativeAd } from '../../src/ads/useNativeAd';
+import { placement } from '../../src/ads/vox-placements';
 import { Screen, Text } from '../../src/design-system/components';
 import { colors, radii, spacing } from '../../src/design-system/tokens';
-import { useI18n } from '../../src/i18n/context';
 
 const NATIVE = placement('native');
 
@@ -19,44 +18,7 @@ const NATIVE = placement('native');
  */
 export default function AdsNativeScreen() {
   const text = useAdsText();
-  const { lang } = useI18n();
-  const [ad, setAd] = useState<VoxNativeAdFields | null>(null);
-  const [state, setState] = useState<AdRequestState>({ status: VoxNativeAd ? 'loading' : 'idle' });
-  const [reloadKey, setReloadKey] = useState(0);
-  const current = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (!VoxNativeAd) return;
-    let cancelled = false;
-    const startedAt = Date.now();
-    setAd(null);
-    setState({ status: 'loading' });
-    VoxNativeAd.load(NATIVE.placeId, VOX_APP_PAGE_URL, lang)
-      .then((fields) => {
-        if (cancelled) {
-          VoxNativeAd?.release(fields.handle);
-          return;
-        }
-        current.current = fields.handle;
-        setAd(fields);
-        setState({ status: 'loaded', ms: Date.now() - startedAt });
-      })
-      .catch((error: unknown) => {
-        if (cancelled) return;
-        const message = error instanceof Error ? error.message : String(error);
-        setState({ status: statusFromFailure(message), ms: Date.now() - startedAt, detail: message });
-      });
-    return () => {
-      cancelled = true;
-      if (current.current) VoxNativeAd?.release(current.current);
-      current.current = null;
-    };
-  }, [lang, reloadKey]);
-
-  const reload = useCallback(() => setReloadKey((key) => key + 1), []);
-  const open = useCallback(() => {
-    if (ad) VoxNativeAd?.click(ad.handle);
-  }, [ad]);
+  const { ad, state, reload, open } = useNativeAd(NATIVE);
 
   return (
     <Screen>

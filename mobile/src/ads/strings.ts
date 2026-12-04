@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useI18n } from '../i18n/context';
+import { useTechMode } from './showcase/tech-mode';
 
-/** Seven-language copy for the Ads formats demo (Settings -> Ads). */
+/** Seven-language copy for the Ads section (Settings -> Ads): the format catalogue and the shared ad words. */
 export function useAdsText() {
   const { tl } = useI18n();
   return useMemo(
@@ -26,6 +27,16 @@ export function useAdsText() {
         it: 'Il modulo nativo VOX non è in questa build (Android o Expo Go). Gli spazi mostrano solo il layout.',
       }),
       settingsHint: tl({
+        ru: 'Витрина: экраны приложения и игры с рекламой',
+        en: 'Showcase: app and game screens with ads',
+        pl: 'Witryna: ekrany aplikacji i gry z reklamami',
+        es: 'Escaparate: pantallas de la app y del juego con anuncios',
+        fr: "Vitrine : écrans de l'app et du jeu avec publicités",
+        de: 'Schaufenster: App- und Spielbildschirme mit Werbung',
+        it: "Vetrina: schermate dell'app e del gioco con pubblicità",
+      }),
+      /** Settings row caption while the technical view is on (the catalogue opens). */
+      settingsHintTechnical: tl({
         ru: 'Форматы рекламы VOX SDK 1: баннеры, полноэкранная, видео с наградой, видео, нативная, MRAID-игра, в игре',
         en: 'VOX SDK 1 ad formats: banners, interstitial, rewarded, video, native, MRAID game, in-game',
         pl: 'Formaty reklam VOX SDK 1: banery, pełnoekranowa, wideo z nagrodą, wideo, natywna, gra MRAID, w grze',
@@ -251,3 +262,9 @@ export function useAdsText() {
 }
 
 export type AdsText = ReturnType<typeof useAdsText>;
+
+/** Caption of the Ads row in Settings: what the tab opens in the current view. */
+export function useAdsSettingsHint(): string {
+  const text = useAdsText();
+  return useTechMode() ? text.settingsHintTechnical : text.settingsHint;
+}
