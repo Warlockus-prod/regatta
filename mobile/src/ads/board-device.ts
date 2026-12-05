@@ -1,24 +1,41 @@
 import { Dimensions, Platform } from "react-native";
 import type { BoardDevice } from "./board-feed";
 
+type AndroidConstants = { Manufacturer?: string; Model?: string; Release?: string };
+
+const androidConstants = () => (Platform as { constants?: AndroidConstants }).constants ?? {};
+
 /**
- * The same device block VOX SDK sends in `mobileSdk` (VOX SDK DeviceInfo.swift): platform
- * 2 iOS / 1 Android, deviceType 1 phone / 2 tablet, maker, model, OS and version, screen in
- * pixels. The in-game board asks the SSP itself, so it builds this block here.
+ * The same device block VOX SDK sends in `mobileSdk`, so the in-game board, which asks the
+ * SSP itself, looks like the SDK on each platform. iOS (VOX SDK DeviceInfo.swift): platform 2,
+ * maker "apple", model "iphone" or "ipad". Android (vox-sdk-android DeviceInfo.kt): platform 1,
+ * model "android", the real model in deviceSubModel, osVersion = the Android release ("14").
+ * deviceType 1 phone / 2 tablet, screen in pixels.
  */
 export function boardDevice(): BoardDevice {
   const { width, height, scale } = Dimensions.get("screen");
   const ios = Platform.OS === "ios";
   const tablet = ios ? Boolean((Platform as { isPad?: boolean }).isPad) : Math.min(width, height) >= 600;
-  const android = (Platform as { constants?: { Manufacturer?: string; Model?: string } }).constants;
+  const screen = { screenWidthPixels: Math.round(width * scale), screenHeightPixels: Math.round(height * scale) };
+  if (ios) {
+    return { platform: 2, deviceType: tablet ? 2 : 1, deviceManufacturer: "apple", deviceModel: tablet ? "ipad" : "iphone", os: "ios", osVersion: String(Platform.Version).toLowerCase(), ...screen };
+  }
+  const android = androidConstants();
   return {
-    platform: ios ? 2 : 1,
+    platform: 1,
     deviceType: tablet ? 2 : 1,
-    deviceManufacturer: ios ? "apple" : (android?.Manufacturer ?? "").toLowerCase(),
-    deviceModel: ios ? (tablet ? "ipad" : "iphone") : (android?.Model ?? "").toLowerCase(),
-    os: ios ? "ios" : "android",
-    osVersion: String(Platform.Version).toLowerCase(),
-    screenWidthPixels: Math.round(width * scale),
-    screenHeightPixels: Math.round(height * scale),
+    deviceManufacturer: (android.Manufacturer ?? "").toLowerCase(),
+    deviceModel: "android",
+    deviceSubModel: (android.Model ?? "").toLowerCase(),
+    os: "android",
+    osVersion: android.Release ?? String(Platform.Version),
+    ...screen,
   };
+}
+
+/** The SSP request's User-Agent as VOX SDK sends it: "iOS SDK", or "<maker> <model>; Android <release>" (NetworkModule.kt). */
+export function boardUserAgent(): string {
+  if (Platform.OS === "ios") return "iOS SDK";
+  const android = androidConstants();
+  return `${android.Manufacturer ?? ""} ${android.Model ?? ""}; Android ${android.Release ?? String(Platform.Version)}`.trim();
 }

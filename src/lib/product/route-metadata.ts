@@ -28,6 +28,8 @@ export const routeTitles = {
   menu: words("Меню", "Menu", "Menu", "Menú", "Menu", "Menü", "Menu"),
   offline: words("Нет соединения", "No connection", "Brak połączenia", "Sin conexión", "Pas de connexion", "Keine Verbindung", "Nessuna connessione"),
   diagnostics: words("Диагностика", "Diagnostics", "Diagnostyka", "Diagnóstico", "Diagnostic", "Diagnose", "Diagnostica"),
+  // The APK download page (owner 2026-12-05): a service page outside the catalog, like /offline.
+  android: words("Приложение для Android", "Android app", "Aplikacja na Androida", "App para Android", "Application Android", "Android-App", "App per Android"),
   // The page teaches both the racing rules and the collision rules at sea, so its
   // heading and tab say more than the catalog's "Racing rules" link.
   rules: words("Правила на воде", "Rules on the water", "Zasady na wodzie", "Reglas en el agua", "Règles sur l'eau", "Regeln auf dem Wasser", "Regole in acqua"),

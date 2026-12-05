@@ -7,7 +7,8 @@
  * Everything here stays anonymous: ids of lessons and tasks, scores and short
  * placement tokens, never free text from the user.
  *
- * Server-side events (`race.finish`, `coach.requested`) are written straight
+ * Server-side events (`race.finish`, `coach.requested`, `android.download`
+ * from src/app/android/[file]/route.ts) are written straight
  * through insertEvent() by their own routes and are deliberately NOT on this
  * list, so a client cannot forge them through /api/log.
  *

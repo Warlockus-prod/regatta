@@ -4,6 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { VoxAdView } from '../../modules/vox-ads';
 import { Text } from '../design-system/components';
 import { colors, radii, spacing } from '../design-system/tokens';
+import { AnalyticsEvent } from '../analytics/events';
+import { useAnalytics } from '../analytics/use-analytics';
 import { useI18n } from '../i18n/context';
 import { statusFromFailure, type AdRequestState } from './AdSlot';
 import type { AdsText } from './strings';
@@ -35,10 +37,17 @@ export function RewardedPlayer({
   const [failed, setFailed] = useState(false);
   const [completed, setCompleted] = useState(false);
   const startedAt = useRef(Date.now());
+  const { capture } = useAnalytics();
 
   useEffect(() => {
     onState({ status: VoxAdView ? 'loading' : 'idle' });
   }, [onState]);
+
+  // Measured once per video: the SDK's completion event gave the reward (the request itself is
+  // reported as ad_result by the screen that holds its state).
+  useEffect(() => {
+    if (completed) capture(AnalyticsEvent.AdRewardGranted, { ad_place: REWARDED.key, ad_sdk: 'vox1' });
+  }, [capture, completed]);
 
   useEffect(() => {
     if (left === null || left <= 0) return;

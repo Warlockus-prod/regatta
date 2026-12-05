@@ -30,8 +30,11 @@ import { parseRadioEntries, persistRadioEntries, radioBootstrap, radioStorageEve
 import { createRadioStartupDiagnostics, RADIO_STARTUP_TIMEOUT_MS, type RadioStartupDiagnostic } from "../radio/startup-diagnostics";
 import { handleNativeDiagnosticMessage, recordNativeDiagnostic } from "../diagnostics/journal";
 import type { DiagnosticInput } from "../../../src/lib/diagnostics";
+import { bundledHtmlSource } from "../webview/bundled-html";
 
 const OFFLINE_SOURCE = require("../../assets/radio-offline.html");
+// Android release: the page lives in res/raw and opens as file:///android_res/raw/...
+const OFFLINE_WEB_SOURCE = bundledHtmlSource(OFFLINE_SOURCE);
 const ORIGIN = "https://weektoregatta.com";
 
 interface ProgressMessage {
@@ -236,7 +239,7 @@ function RadioCourseContent({ initialHref }: { initialHref: string }) {
       {restore !== null && !failed && <WebView
         ref={webRef}
         key={`${reloadKey}-${analyticsOn ? "a" : "na"}`}
-        source={OFFLINE_SOURCE}
+        source={OFFLINE_WEB_SOURCE}
         style={styles.web}
         originWhitelist={["*"]}
         javaScriptEnabled

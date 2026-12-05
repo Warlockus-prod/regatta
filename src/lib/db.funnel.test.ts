@@ -42,6 +42,8 @@ describe('getMetricsRange().funnel', () => {
     ev('lesson.complete', { course: 'bootcamp', lessonId: 'day1' });
     ev('radio.task.complete', { taskId: 'mayday', score: 90 });
     ev('app_store.click', { ct: 'web_home' });
+    ev('android.download', { file: 'regatta-1.7.6-97.apk' });
+    ev('android.download', { file: 'regatta-1.7.6-97.apk' });
 
     const m = db.getMetricsRange(Date.now() - 60_000, Date.now() + 60_000);
     expect([...m.funnel.clientSplit].sort((a, b) => a.client.localeCompare(b.client))).toEqual([
@@ -56,6 +58,7 @@ describe('getMetricsRange().funnel', () => {
     expect(m.funnel.lessons).toEqual([{ course: 'sails', count: 2 }, { course: 'bootcamp', count: 1 }]);
     expect(m.funnel.radioTasks).toBe(1);
     expect(m.funnel.appStoreClicks).toEqual([{ ct: 'web_home', count: 1 }]);
+    expect(m.funnel.androidDownloads).toEqual([{ file: 'regatta-1.7.6-97.apk', count: 2 }]);
   });
 
   it('counts the race funnel for first races and all races, apart from the saved race.finish', () => {

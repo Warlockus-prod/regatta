@@ -4,7 +4,8 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { VoxAds } from '../../modules/vox-ads';
 import { VoxPrebid } from '../../modules/vox-prebid';
 import { RequestPanel, statusFromFailure, type AdRequestState } from '../../src/ads/AdSlot';
-import { ensurePrebidStarted, prebidConfigId, useAdSdk } from '../../src/ads/sdk';
+import { ensurePrebidStarted, prebidConfigId, sdkAvailable, useAdSdk } from '../../src/ads/sdk';
+import { useAdResultReport } from '../../src/ads/measure';
 import { FakeParagraph } from '../../src/ads/FakeContent';
 import { useAdsText } from '../../src/ads/strings';
 import { fullScreenSteps, showFirstFullScreen } from '../../src/ads/full-screen';
@@ -23,6 +24,7 @@ export default function AdsInterstitialScreen() {
   const [state, setState] = useState<AdRequestState>({ status: 'idle' });
   const [asked, setAsked] = useState<VoxPlacement>(INTERSTITIAL);
   const startedAt = useRef(0);
+  useAdResultReport(asked, sdk, state, { bridge: sdkAvailable(sdk) });
 
   const show = () => {
     const fail = (error: unknown) => {

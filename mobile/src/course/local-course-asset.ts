@@ -1,10 +1,28 @@
+import { Asset } from "expo-asset";
 import { File } from "expo-file-system";
 import { EncodingType, readAsStringAsync } from "expo-file-system/legacy";
-import { Image } from "react-native";
+import { Image, Platform } from "react-native";
+
+/**
+ * Where the packaged file can be read. An Android release build keeps it in res/raw and
+ * resolves the require() to a bare resource name ("assets_sternikoffline"), which no file
+ * reader opens: expo-asset copies that resource into the app cache (on the device, no
+ * network) and gives its file:// address.
+ */
+async function readableAssetUri(asset: number): Promise<string | undefined> {
+  const uri = Image.resolveAssetSource(asset)?.uri;
+  if (Platform.OS !== "android" || !uri || !/^[a-z0-9_]+$/.test(uri)) return uri;
+  try {
+    const [local] = await Asset.loadAsync(asset);
+    return local?.localUri ?? undefined;
+  } catch {
+    throw new Error("course-asset-read");
+  }
+}
 
 /** Read packaged content, never download a course before its first opening. */
 export async function loadLocalCourseHtml(asset: number): Promise<string> {
-  const uri = Image.resolveAssetSource(asset)?.uri;
+  const uri = await readableAssetUri(asset);
   if (!uri) throw new Error("course-asset-unresolved");
   if (!/^(?:file|assets?|content):/.test(uri)) throw new Error("course-asset-remote");
   let html: string;

@@ -1,11 +1,17 @@
 {
   "platforms": [
-    "apple"
+    "apple",
+    "android"
   ],
   "apple": {
     "modules": [
       "VoxAdsModule",
       "VoxNativeAdModule"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.voxads.VoxAdsModule"
     ]
   }
 }

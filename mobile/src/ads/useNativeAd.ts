@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { VoxNativeAd, type VoxNativeAdFields } from '../../modules/vox-ads';
 import { useI18n } from '../i18n/context';
 import { statusFromFailure, type AdRequestState } from './AdSlot';
+import { useAdResultReport } from './measure';
 import { VOX_APP_PAGE_URL, type VoxPlacement } from './vox-placements';
 
 /**
@@ -48,6 +49,9 @@ export function useNativeAd(place: VoxPlacement): {
       current.current = null;
     };
   }, [place.placeId, lang, reloadKey]);
+
+  // Native ads exist only in VOX SDK 1 for iOS; on Android the place reports no_bridge.
+  useAdResultReport(place, 'vox1', state, { bridge: VoxNativeAd !== null });
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
   const open = useCallback(() => {

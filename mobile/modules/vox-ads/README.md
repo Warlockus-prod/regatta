@@ -1,4 +1,4 @@
-# vox-ads: VOX SDK 1 bridge (iOS)
+# vox-ads: VOX SDK 1 bridge (iOS and Android)
 
 Local Expo module that wraps the classic Hybrid Adtech SDK ("VOX SDK 1",
 `VOXSDK` pod, https://github.com/Warlockus-prod/vox-sdk-ios) for the ads demo
@@ -96,8 +96,22 @@ cd mobile && EXPO_PUBLIC_ADS_DEMO=1 npx expo prebuild -p ios --no-install && (cd
 ```
 
 The VOX repository is private: `pod install` uses this Mac's git credentials.
-Android, Expo Go and jest have no native module; the screen then shows a
+Expo Go and jest have no native module; the screen then shows a
 "not available in this build" note.
+
+## Android (from 2026-12-04)
+
+`android/` bridges VOX SDK for Android (our fork `Warlockus-prod/vox-sdk-android`, tag
+`1.1.1`) with the same JS API: `VoxAdView` (web banner or VAST video) and
+`VoxAds.showFullScreen`. The SDK is vendored as a local Maven repository in `android/maven/`
+(not on Maven Central); `mobile/plugins/with-vox-sdk.js` adds it to the app's repositories
+when `EXPO_PUBLIC_ADS_DEMO=1`, and leaves `vox-ads` out of Android autolinking otherwise.
+Same rules as iOS: the request names the app (`VoxAppIdentity.Custom(pageUrl)`), `gdpr: 1`
+with no consent string, "no ad" reaches JS as `no-fill`. The Android SDK has no native ads,
+no `lastAdInfo` and no loaded or completed callbacks: `VoxNativeAd` is absent (our own ad
+fills the card), and the bridge watches the SDK's views for "loaded" and the player's end for
+the reward. It sends the device language, not the app's. Build, signing and checks:
+`docs/design/mobile/ANDROID.md`.
 
 ## Before any App Store release with this screen
 

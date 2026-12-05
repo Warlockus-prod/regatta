@@ -62,14 +62,14 @@ function PrivacyText({ tp }: { tp: Tp }) {
         </h1>
         <p className="text-sm text-[var(--text-muted)]">
           {tp(
-             "Обновлено: 2026-11-03",
-             "Updated: 2026-11-03",
-             "Aktualizacja: 2026-11-03",
+             "Обновлено: 2026-12-05",
+             "Updated: 2026-12-05",
+             "Aktualizacja: 2026-12-05",
              {
-               es: "Actualizado: 2026-11-03",
-               fr: "Mis à jour : 2026-11-03",
-               de: "Aktualisiert: 2026-11-03",
-               it: "Aggiornato: 2026-11-03",
+               es: "Actualizado: 2026-12-05",
+               fr: "Mis à jour : 2026-12-05",
+               de: "Aktualisiert: 2026-12-05",
+               it: "Aggiornato: 2026-12-05",
              },
            )}
         </p>
@@ -228,6 +228,22 @@ function PrivacyText({ tp }: { tp: Tp }) {
               )}
             </li>
           </ul>
+          {/* Android app (APK installed outside Google Play): same as the iPhone app plus
+              platform/install-source properties, ad_result measurement, no GAID and the
+              update check. Keep in step with mobile/asc-metadata/PRIVACY_POLICY.md. */}
+          <p className="text-sm mb-3">
+            {tp(
+              'Приложение для Android (файл APK, установка не из Google Play): все сказанное выше относится и к нему, с такими отличиями. События аналитики также несут платформу (iOS или Android) и источник установки (App Store или файл APK). В Android-приложении и в приложении для iPhone начиная с версии после 1.7.6 аналитика отмечает результат каждого запроса рекламы (место и формат, показана, пусто или ошибка, время ответа, стояла ли наша собственная реклама) и выданную награду за видео, без самой рекламы, рекламодателя и нажатий; переключатель аналитики выключает и это. Запросы рекламы через VOX SDK 1 для Android несут те же данные, что на iPhone, без рекламного идентификатора Android и других идентификаторов устройства. Раз за запуск APK спрашивает weektoregatta.com/android/latest.json, есть ли новая версия, без какого-либо идентификатора, и запоминает на телефоне выбор «Позже» (regatta.update.dismissed.v1).',
+              'Android app (an APK file installed outside Google Play): everything above applies to it too, with these differences. Analytics events also carry the platform (iOS or Android) and where the app was installed from (App Store or the APK file). The Android app, and the iPhone app from the version after 1.7.6, also record the result of each ad request (the place and format, filled, empty or failed, the answer time and whether our own ad stood in) and a granted reward of a rewarded video, never the ad itself, the advertiser or your taps; the analytics switch turns this off too. Ad requests through VOX SDK 1 for Android carry the same data as on iPhone, without the Android advertising ID or any other device identifier. Once per launch the APK asks weektoregatta.com/android/latest.json whether a newer version exists, without any identifier, and keeps your "Later" choice on the phone (regatta.update.dismissed.v1).',
+              'Aplikacja na Androida (plik APK instalowany poza Google Play): wszystko powyżej dotyczy także jej, z takimi różnicami. Zdarzenia analityki zawierają też platformę (iOS lub Android) i źródło instalacji (App Store lub plik APK). Aplikacja na Androida oraz aplikacja na iPhone od wersji po 1.7.6 zapisują też wynik każdego żądania reklamy (miejsce i format, wyświetlona, pusta lub błąd, czas odpowiedzi i czy w jej miejscu stała nasza własna reklama) oraz przyznaną nagrodę za wideo, nigdy samej reklamy, reklamodawcy ani Twoich dotknięć; przełącznik analityki wyłącza także to. Żądania reklam przez VOX SDK 1 dla Androida zawierają te same dane co na iPhone, bez identyfikatora reklamowego Androida i innych identyfikatorów urządzenia. Raz przy każdym uruchomieniu APK pyta weektoregatta.com/android/latest.json, czy jest nowsza wersja, bez żadnego identyfikatora, i zapamiętuje na telefonie wybór "Później" (regatta.update.dismissed.v1).',
+              {
+                es: 'App para Android (un archivo APK instalado fuera de Google Play): todo lo anterior también se aplica, con estas diferencias. Los eventos de analítica incluyen además la plataforma (iOS o Android) y el origen de la instalación (App Store o el archivo APK). La app para Android, y la de iPhone desde la versión posterior a 1.7.6, registran también el resultado de cada solicitud de anuncio (el espacio y el formato, mostrado, vacío o error, el tiempo de respuesta y si en su lugar apareció un anuncio propio) y la recompensa concedida por un vídeo, nunca el anuncio en sí, el anunciante ni tus toques; el interruptor de analítica también lo desactiva. Las solicitudes de anuncios a través de VOX SDK 1 para Android llevan los mismos datos que en iPhone, sin el identificador de publicidad de Android ni otros identificadores del dispositivo. Una vez por inicio, el APK consulta weektoregatta.com/android/latest.json para saber si hay una versión nueva, sin ningún identificador, y guarda en el teléfono tu elección "Más tarde" (regatta.update.dismissed.v1).',
+                fr: "App Android (un fichier APK installé hors de Google Play) : tout ce qui précède s'applique aussi, avec ces différences. Les événements de statistiques indiquent en plus la plateforme (iOS ou Android) et la source d'installation (App Store ou le fichier APK). L'app Android, et l'app iPhone à partir de la version qui suit la 1.7.6, enregistrent aussi le résultat de chaque requête publicitaire (l'emplacement et le format, affichée, vide ou en erreur, le temps de réponse et si notre propre publicité l'a remplacée) et la récompense accordée pour une vidéo, jamais la publicité elle-même, l'annonceur ni tes touches ; le bouton des statistiques désactive aussi cela. Les requêtes publicitaires via VOX SDK 1 pour Android contiennent les mêmes données que sur iPhone, sans l'identifiant publicitaire Android ni aucun autre identifiant de l'appareil. Une fois par lancement, l'APK interroge weektoregatta.com/android/latest.json pour savoir si une version plus récente existe, sans aucun identifiant, et garde sur le téléphone ton choix \"Plus tard\" (regatta.update.dismissed.v1).",
+                de: 'Android-App (eine APK-Datei, außerhalb von Google Play installiert): Alles oben gilt auch für sie, mit diesen Unterschieden. Analyse-Ereignisse enthalten zusätzlich die Plattform (iOS oder Android) und die Installationsquelle (App Store oder die APK-Datei). Die Android-App und die iPhone-App ab der Version nach 1.7.6 erfassen außerdem das Ergebnis jeder Werbeanfrage (Platz und Format, ausgeliefert, leer oder Fehler, Antwortzeit und ob unsere eigene Werbung eingesprungen ist) und eine gewährte Belohnung für ein Video, nie die Werbung selbst, den Werbetreibenden oder deine Tipps; der Analyse-Schalter schaltet auch das ab. Werbeanfragen über VOX SDK 1 für Android enthalten dieselben Daten wie auf dem iPhone, ohne die Android-Werbe-ID oder andere Gerätekennungen. Einmal pro Start fragt die APK weektoregatta.com/android/latest.json, ob es eine neuere Version gibt, ohne jede Kennung, und speichert deine Wahl "Später" auf dem Telefon (regatta.update.dismissed.v1).',
+                it: "App per Android (un file APK installato fuori da Google Play): vale tutto quanto sopra, con queste differenze. Gli eventi di statistica indicano anche la piattaforma (iOS o Android) e l'origine dell'installazione (App Store o il file APK). L'app per Android, e l'app per iPhone dalla versione successiva alla 1.7.6, registrano anche il risultato di ogni richiesta pubblicitaria (spazio e formato, mostrato, vuoto o errore, tempo di risposta e se al suo posto è apparsa la nostra pubblicità) e il premio concesso per un video, mai l'annuncio stesso, l'inserzionista o i tuoi tocchi; anche questo si spegne con l'interruttore delle statistiche. Le richieste pubblicitarie tramite VOX SDK 1 per Android contengono gli stessi dati che su iPhone, senza l'identificativo pubblicitario Android né altri identificativi del dispositivo. Una volta a ogni avvio l'APK chiede a weektoregatta.com/android/latest.json se esiste una versione più recente, senza alcun identificativo, e conserva sul telefono la tua scelta \"Più tardi\" (regatta.update.dismissed.v1).",
+              },
+            )}
+          </p>
           <p className="text-sm">
             {tp(
               'Разделы ниже описывают САЙТ weektoregatta.com.',

@@ -1,10 +1,12 @@
 import Constants from 'expo-constants';
 import PostHog, { PostHogProvider } from 'posthog-react-native';
 import { type ReactNode, useEffect, useMemo } from 'react';
+import { Platform } from 'react-native';
 import { useI18n } from '../i18n/context';
 import { useAnalyticsConsent } from '../persistence/analytics-consent';
 import { AnalyticsClientContext } from './context';
 import { analyticsEnabled, posthogApiKey, posthogHost } from './config';
+import { appDistribution } from './distribution';
 
 /**
  * Mounts PostHog for the whole app.
@@ -45,13 +47,16 @@ export function AnalyticsProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Super properties: attach language + app version to every captured event so
-  // the funnels are segmentable. Re-runs when the user switches language.
+  // Super properties: attach language, app version, platform and where the app was
+  // installed from (App Store or the Android APK file) to every captured event so the
+  // funnels are segmentable. Re-runs when the user switches language.
   useEffect(() => {
     if (!client) return;
     void client.register({
       app_language: lang,
       app_version: Constants.expoConfig?.version ?? 'unknown',
+      app_platform: Platform.OS,
+      app_distribution: appDistribution(),
     });
   }, [client, lang]);
 

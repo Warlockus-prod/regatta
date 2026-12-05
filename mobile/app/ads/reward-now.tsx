@@ -5,7 +5,8 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { VoxPrebid } from '../../modules/vox-prebid';
 import { RequestPanel, statusFromFailure, type AdRequestState } from '../../src/ads/AdSlot';
 import { REWARDED, RewardedPlayer } from '../../src/ads/RewardedPlayer';
-import { ensurePrebidStarted, prebidConfigId, useAdSdk } from '../../src/ads/sdk';
+import { ensurePrebidStarted, prebidConfigId, sdkAvailable, useAdSdk } from '../../src/ads/sdk';
+import { useAdResultReport } from '../../src/ads/measure';
 import { AdMark } from '../../src/ads/showcase/AdMark';
 import { REWARD_NOW_TEXT } from '../../src/ads/showcase/content/reward-now';
 import { SHOWCASE_SCENES } from '../../src/ads/showcase/scenes';
@@ -43,6 +44,7 @@ export default function AdsRewardNowScene() {
   const [tip, setTip] = useState(false);
   const [state, setState] = useState<AdRequestState>({ status: 'idle' });
   const startedAt = useRef(0);
+  useAdResultReport(REWARDED, sdk, state, { bridge: sdkAvailable(sdk) });
 
   const watch = useCallback(() => {
     if (sdk === 'vox1') return setStage('video');

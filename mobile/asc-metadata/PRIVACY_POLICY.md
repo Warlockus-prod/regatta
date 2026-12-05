@@ -1,6 +1,6 @@
 # Week to Regatta - Privacy Policy
 
-Last updated: 2026-11-03.
+Last updated: 2026-12-05.
 
 The published policy is the page https://weektoregatta.com/privacy (the
 Privacy Policy URL of the App Store listing). This file is its app-side source
@@ -41,9 +41,16 @@ This is on by default and you can turn it off at any time. It covers:
   coach requested, "ask" submitted, lesson completed (which course and which
   lesson), and mock exam finished (sternik or SRC radio: score, number of
   questions, passed or not).
-- Properties attached to every event: the app language and version, and the
+- From the version after 1.7.6 and in the Android app: the result of each ad
+  request (the place and format, filled, empty or failed, the answer time and
+  whether our own ad stood in) and a granted reward of a rewarded video. Never
+  the ad itself, the advertiser or what you tapped. In the Android app also
+  that a newer version was offered and that you chose to download it.
+- Properties attached to every event: the app language and version, the
+  platform (iOS or Android) and where the app was installed from (App Store or
+  the Android APK file), and the
   device properties the PostHog SDK adds by itself: device type, manufacturer
-  and model, iOS name and version, whether it runs in a simulator, app name,
+  and model, iOS or Android name and version, whether it runs in a simulator, app name,
   version and build, locale, time zone and screen size.
 - A random install id and a session id that PostHog creates on the device.
   Events are linked to that id, not to your name, email or any account, which
@@ -113,7 +120,8 @@ before and nowhere else; the rest of the app has no ads.
   manufacturer and model, operating system and version, screen size, app
   language and time-zone offset. Like any server, the SSP sees the IP address
   of the connection.
-- No advertising identifier (IDFA), no vendor identifier, no name or contact
+- No advertising identifier (IDFA on iOS, the Android advertising ID on
+  Android), no vendor identifier, no name or contact
   details, no tracking across other companies' apps or websites. The app does
   not ask for App Tracking Transparency because it does not track.
 - Every request is sent with `gdpr=1` and no consent string, so the SSP
@@ -128,8 +136,8 @@ have no Ads section in the App Store build.
 
 ## What stays on your device
 
-The following data is stored locally in iOS AsyncStorage on your iPhone
-or iPad. We never see it, never receive it, never sync it. Every key the app
+The following data is stored locally in the app's storage (AsyncStorage) on
+your iPhone, iPad or Android phone. We never see it, never receive it, never sync it. Every key the app
 stores starts with `regatta.`:
 
 - Your selected language (`regatta.lang.v1`)
@@ -160,6 +168,8 @@ stores starts with `regatta.`:
   (finished lessons, passed mock exams, top-3 race finishes) it counted since
   then (`regatta.review.v1`)
 - A cached copy of today's daily challenge (`regatta.daily.cache.v1`)
+- In the Android app, the version you put off with "Later" in the update
+  offer and when (`regatta.update.dismissed.v1`)
 
 You can wipe this anytime in Settings -> Data -> Clear all data. It removes
 everything listed above except your analytics choice, which stays so that an
@@ -227,6 +237,10 @@ all initiated by you:
 10. **Ads**, from app 1.7.1: only on the Settings -> Ads format screens, an
     ad request to Hybrid SSP (ssp.hybrid.ai) through VOX SDK 1, as described
     under "Ads" above.
+11. **Update check, Android app only**: once per launch a GET to
+    weektoregatta.com/android/latest.json, without any identifier, to see
+    whether a newer APK exists. The download opens in the browser only when
+    you tap Download.
 
 If you are offline, all of the above are silently skipped.
 
@@ -237,6 +251,15 @@ Apple receives standard iOS install events. Apple's privacy policy
 applies to that data: https://www.apple.com/legal/privacy/
 
 We do not receive any of this data from Apple.
+
+## Android app (APK file)
+
+The Android version is an APK file that you download and install yourself,
+outside Google Play. Everything in this policy applies
+to it, with the differences noted above. Google receives nothing about it from
+us; Android may check the file with Google Play Protect under Google's own
+terms. The app updates only when you install a newer APK over it, which keeps
+your progress.
 
 ## Children
 

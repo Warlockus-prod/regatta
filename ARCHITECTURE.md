@@ -172,6 +172,10 @@ I/O). Его используют Основы (`/simulator`), Тренажер 
 тот же HTML. Мост между WebView и RN описан в
 `src/features/sailing-lab/runtime/storage-protocol.ts` (произвольные ключи,
 URL и удаление со страницы не принимаются).
+В релизной Android-сборке эти HTML лежат в `res/raw`: WebView открывает их как
+`file:///android_res/raw/...` (`mobile/src/webview/bundled-html.ts`), а курсы,
+которые читают HTML как текст, берут копию из кэша через `expo-asset`
+(`mobile/src/course/local-course-asset.ts`). Сборка APK: `docs/design/mobile/ANDROID.md`.
 
 ### 3.7 Тема
 
@@ -2327,3 +2331,22 @@ Physical emission remains OFF. Shared replay uses its own native route/host, pre
 - `docs/audits/2026-10-27/checks/native69-delivery.json` - immutable runtime source, IPA/native/Hermes digests, generated18/archive36/IPA38, Apple import VALID and independent exact Self/eight-note reads. No current69Simulator UI/microphone acceptance is asserted.
 - `docs/audits/2026-10-27/checks/release69-browser.json` - exact2ea82first-attempt downloaded/digest-verified predeploy report; publication/deploy skipped, unwired physical API excluded.
 - `docs/audits/2026-10-27/acceptance69.md` - qualified69delta over the immutable65-ID acceptance68 matrix, preserving all unresolved work and owner-led radio checks.
+
+## Android APK (2026-12-04)
+
+- `docs/design/mobile/ANDROID.md` - Android APK для раздачи файлом: отличия от iOS, где и как собирать, подпись, проверка.
+- `mobile/src/webview/bundled-html.ts` - адрес упакованной HTML-страницы для WebView; на Android-релизе `file:///android_res/raw/<имя>.html`.
+- `mobile/modules/vox-ads/android/` - мост к VOX SDK для Android (`VoxAdsModule.kt`, `VoxAdView.kt`, `VoxBridge.kt`), SDK лежит локальным Maven-репозиторием в `android/maven/`.
+- `mobile/plugins/with-vox-sdk.js` - на Android добавляет этот репозиторий (с разделом Ads) или исключает `vox-ads` из автолинковки (без него).
+- `mobile/plugins/with-android-release-signing.js` - подпись релиза ключом, который назван в `~/.gradle/gradle.properties` машины сборки; ключа в репозитории нет.
+- `mobile/__tests__/android-build.test.ts` - сторожит эти файлы: адрес страниц, minSdk и архитектуры, разрешения, подпись, мост рекламы.
+- `mobile/src/analytics/distribution.ts` - источник установки для каждого события PostHog (`app_distribution`: `app-store`, `android-apk`, или имя из `EXPO_PUBLIC_APP_DISTRIBUTION`), рядом `app_platform`.
+- `mobile/src/ads/measure.ts` - замер рекламы в PostHog: событие `ad_result` на каждый запрос с ответом (место, формат, SDK, `filled` / `no_fill` / `error` / `no_bridge`, время, стояла ли наша реклама); подключено в `AdSlot`, `useNativeAd`, полноэкранных и наградных экранах и в щите игры (`useBoardFeed`, `onResult` в `mobile/src/ads/board-feed.ts`). Награда за видео: `ad_reward_granted` в `RewardedPlayer`.
+- `mobile/src/ads/board-device.ts` - блок устройства и User-Agent запроса щита как у VOX SDK на каждой платформе (на Android: модель `android`, настоящая модель в `deviceSubModel`, версия Android).
+- `mobile/src/updates/android-update.ts`, `mobile/src/updates/AndroidUpdateCheck.tsx` - проверка обновления APK: раз за запуск читает `https://weektoregatta.com/android/latest.json` (`versionCode`, `versionName`, `url`), предлагает скачать более новую сборку; «Позже» хранится в `regatta.update.dismissed.v1` три дня. Только Android-APK, на iOS и в будущей сборке Google Play молчит.
+- `mobile/__tests__/ads-measure.test.ts`, `mobile/__tests__/android-update.test.tsx` - замер рекламы, источник установки, щит на Android, проверка обновления.
+- `src/lib/android-apk.ts` - выпуск APK на сайте: latest.json и файлы лежат на томе данных (`${REGATTA_DB_DIR}/android/`), проверка полей и размера файла, публичная часть для проверки обновления, разбор Range.
+- `src/app/android/[file]/route.ts` - `/android/latest.json` и `/android/regatta-<версия>-<сборка>.apk` с тома (только имена этой формы, докачка 206/416, GET и HEAD); скачивание с начала файла пишет событие `android.download`.
+- `src/app/android/page.tsx`, `src/app/android/AndroidDownload.tsx`, `src/app/android/layout.tsx` - страница `/android`: кнопка скачивания, установка вне Google Play, требования, SHA-256 файла и сертификата, ссылка App Store для iPhone (`web_android`); без выпуска пишет «скоро».
+- `src/lib/android-apk.test.ts`, `src/app/android/[file]/route.test.ts` - манифест, размер файла, Range, отказ в чужих именах, счет скачиваний.
+- `scripts/android-release-manifest.mjs` - пишет latest.json для APK (версия из имени файла, размер, SHA-256, отпечаток сертификата через `apksigner`).

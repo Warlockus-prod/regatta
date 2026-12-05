@@ -1,0 +1,30 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.icoffio.regatta'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.voxads"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+  }
+}
+
+// VOX SDK for Android: our fork github.com/Warlockus-prod/vox-sdk-android, tag 1.1.1. It is not on
+// Maven Central, so the built AAR and its POM live in ./maven, a local Maven repository that
+// plugins/with-vox-sdk.js adds to the app's repositories. Keep VOX_SDK_ANDROID_VERSION in
+// VoxBridge.kt equal to this version (mobile/__tests__/vox-ads-android.test.ts).
+dependencies {
+  implementation('io.voxexchange:sdk:1.1.1') {
+    // simple-xml brings xpp3, whose org.xmlpull classes Android already has.
+    exclude group: 'xpp3', module: 'xpp3'
+  }
+  // The SDK keeps these as runtime dependencies; the bridge also compiles against them.
+  implementation 'androidx.lifecycle:lifecycle-common:2.8.7'
+  implementation 'androidx.lifecycle:lifecycle-viewmodel:2.8.7'
+  implementation 'androidx.media3:media3-ui:1.5.1'
+}

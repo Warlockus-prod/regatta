@@ -31,6 +31,7 @@ import { ReturnToLesson } from '../bootcamp/ReturnToLesson';
 import { sailingNativeDestination } from '../navigation/sailing-entry';
 import { handleNativeDiagnosticMessage, recordNativeDiagnostic } from '../diagnostics/journal';
 import { nativeRaceHaptics } from './race-haptics';
+import { bundledHtmlSource } from '../webview/bundled-html';
 
 // ============================================================================
 // SimWebView - embed a web simulator route inside the app via WebView.
@@ -241,7 +242,7 @@ export function SimWebView({
 
   const params = new URLSearchParams({ lang, embed: '1', ...(query ?? {}) });
   const uri = `${ORIGIN}${path}?${params.toString()}`;
-  const bundledSource = typeof offlineSource === "number" ? Image.resolveAssetSource(offlineSource) : offlineSource;
+  const bundledSource = typeof offlineSource === "number" ? bundledHtmlSource(Image.resolveAssetSource(offlineSource)) : offlineSource;
   const bundledUri = bundledSource && "uri" in bundledSource ? bundledSource.uri : undefined;
   // Metro serves assets over HTTP in development only. Release resolves the
   // same require() to a bundled file; navigation stays confined to that asset.

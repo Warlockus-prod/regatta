@@ -1,9 +1,14 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { Dimensions, Linking } from "react-native";
+import { AnalyticsEvent } from "../analytics/events";
+import { useAnalytics } from "../analytics/use-analytics";
 import { useI18n } from "../i18n/context";
-import { boardDevice } from "./board-device";
+import { boardDevice, boardUserAgent } from "./board-device";
 import { createBoardFeed, readImageAsDataUrl } from "./board-feed";
-import { VOX_APP_PAGE_URL } from "./vox-placements";
+import { adResultProps } from "./measure";
+import { VOX_APP_PAGE_URL, VOX_PLACEMENTS } from "./vox-placements";
+
+const BOARD_STATUS = { filled: "loaded", "no-fill": "noFill", failed: "error" } as const;
 
 /**
  * The board feed of a 3D ad scene (the floating board, the harbour billboard): asks
@@ -12,6 +17,11 @@ import { VOX_APP_PAGE_URL } from "./vox-placements";
  */
 export function useBoardFeed(placeIds: readonly string[]) {
   const { lang } = useI18n();
+  const { capture } = useAnalytics();
+  const captureRef = useRef(capture);
+  useLayoutEffect(() => {
+    captureRef.current = capture;
+  }, [capture]);
   const key = placeIds.join(",");
   const feed = useMemo(() => createBoardFeed(key.split(","), {
     fetch: (...args) => fetch(...args),
@@ -22,6 +32,12 @@ export function useBoardFeed(placeIds: readonly string[]) {
       return { url: VOX_APP_PAGE_URL, referrer: "", language: lang, timezoneOffset: new Date().getTimezoneOffset(), screenWidth: Math.round(width), screenHeight: Math.round(height) };
     },
     device: boardDevice,
+    userAgent: boardUserAgent,
+    onResult: (placeId, status, ms) => {
+      const place = VOX_PLACEMENTS.find(p => p.placeId === placeId && p.key.startsWith("inGame")) ?? VOX_PLACEMENTS.find(p => p.placeId === placeId);
+      const props = place ? adResultProps(place, "vox1", { status: BOARD_STATUS[status], ms }) : null;
+      if (props) captureRef.current(AnalyticsEvent.AdResult, { ...props, ad_board: true });
+    },
   }), [key, lang]);
   useEffect(() => () => feed.dispose(), [feed]);
   return feed;
