@@ -4,6 +4,7 @@ import { VoxAdView, lastVoxAdInfo } from '../../modules/vox-ads';
 import { VoxPrebidBannerView } from '../../modules/vox-prebid';
 import { Text } from '../design-system/components';
 import { adInfoLines } from './ad-info';
+import { useAdResultReport } from './measure';
 import { colors, radii, spacing } from '../design-system/tokens';
 import { useI18n } from '../i18n/context';
 import { PREBID_SERVER_URL, VOX_PREBID_ENDPOINT, ensurePrebidStarted, prebidConfigId, sdkAvailable, useAdSdk, type AdSdk } from './sdk';
@@ -118,6 +119,7 @@ export function AdSlot({
 
   const label = `${text.adLabel.toUpperCase()} · ${sizeLabel(placement)}`;
   const empty = state.status === 'noFill' || state.status === 'error' || !bridgeReady;
+  useAdResultReport(placement, sdk, state, { bridge: bridgeReady, house: showcase && empty });
   const shown = state.status === 'loaded' || (empty && showcase);
   const onShownRef = useRef(onShown);
   useLayoutEffect(() => {

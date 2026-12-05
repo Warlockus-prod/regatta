@@ -18,6 +18,14 @@ export const AnalyticsEvent = {
   LessonCompleted: 'lesson_completed',
   // Relayed from the embedded sternik / SRC mock-exam pages (see web-bridge.ts).
   ExamFinished: 'exam_finished',
+  // One per ad request that ended: filled, no fill, error, or no ad module in the build
+  // (measure.ts of the Ads section). Fill rate and answer time per place, format, SDK and platform.
+  AdResult: 'ad_result',
+  // The rewarded video was watched to the end and the reward was given.
+  AdRewardGranted: 'ad_reward_granted',
+  // Android APK outside Google Play: a newer APK was offered, and the user chose to download it.
+  AppUpdateOffered: 'app_update_offered',
+  AppUpdateOpened: 'app_update_opened',
 } as const;
 
 export type AnalyticsEventName = (typeof AnalyticsEvent)[keyof typeof AnalyticsEvent];

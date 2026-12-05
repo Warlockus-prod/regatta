@@ -7,7 +7,8 @@ import { VoxPrebid } from '../../modules/vox-prebid';
 import { RequestPanel, statusFromFailure, type AdRequestState } from '../../src/ads/AdSlot';
 import { REWARDED, RewardedPlayer } from '../../src/ads/RewardedPlayer';
 import { fullScreenSteps, showFirstFullScreen } from '../../src/ads/full-screen';
-import { ensurePrebidStarted, prebidConfigId, useAdSdk } from '../../src/ads/sdk';
+import { ensurePrebidStarted, prebidConfigId, sdkAvailable, useAdSdk } from '../../src/ads/sdk';
+import { useAdResultReport } from '../../src/ads/measure';
 import { AdMark } from '../../src/ads/showcase/AdMark';
 import { TechSheet } from '../../src/ads/showcase/TechSheet';
 import { FINISH_BOATS, FINISH_RACES, FINISH_TEXT } from '../../src/ads/showcase/content/finish';
@@ -50,6 +51,8 @@ export default function AdsFinishScene() {
   const [fullState, setFullState] = useState<AdRequestState>({ status: 'idle' });
   const [asked, setAsked] = useState<VoxPlacement>(placement('fullScreen1080x1920'));
   const startedAt = useRef(0);
+  useAdResultReport(REWARDED, sdk, rewardState, { bridge: sdkAvailable(sdk) });
+  useAdResultReport(asked, sdk, fullState, { bridge: sdkAvailable(sdk) });
   const result = FINISH_RACES[race];
   const medal = result.place <= 3 ? text.medals[MEDALS[result.place - 1]] : null;
 

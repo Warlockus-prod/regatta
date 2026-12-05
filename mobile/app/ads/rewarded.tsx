@@ -4,7 +4,8 @@ import { Modal, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { VoxPrebid } from '../../modules/vox-prebid';
 import { RequestPanel, statusFromFailure, type AdRequestState } from '../../src/ads/AdSlot';
-import { ensurePrebidStarted, prebidConfigId, useAdSdk } from '../../src/ads/sdk';
+import { ensurePrebidStarted, prebidConfigId, sdkAvailable, useAdSdk } from '../../src/ads/sdk';
+import { useAdResultReport } from '../../src/ads/measure';
 import { REWARDED, RewardedPlayer } from '../../src/ads/RewardedPlayer';
 import { useAdsText } from '../../src/ads/strings';
 import { Button, Card, Screen, Text } from '../../src/design-system/components';
@@ -23,6 +24,7 @@ export default function AdsRewardedScreen() {
   const [state, setState] = useState<AdRequestState>({ status: 'idle' });
   const [rewards, setRewards] = useState(0);
   const startedAt = useRef(0);
+  useAdResultReport(REWARDED, sdk, state, { bridge: sdkAvailable(sdk) });
 
   const watch = () => {
     if (sdk === 'vox1') return setOpen(true);

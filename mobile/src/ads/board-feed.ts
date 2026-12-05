@@ -26,9 +26,13 @@ export interface BoardFeedDeps {
    * 970x250 place, the full block about one in two (2026-11-17).
    */
   device: () => BoardDevice;
+  /** User-Agent of the SSP request, as VOX SDK sends it on this platform (default: the iOS SDK's). */
+  userAgent?: () => string;
+  /** Every place's answer and its time, for measurement (`ad_result`, src/ads/measure.ts). */
+  onResult?: (placeId: string, status: "filled" | "no-fill" | "failed", ms: number) => void;
 }
 export interface BoardBrowser { url: string; referrer: string; language: string; timezoneOffset: number; screenWidth: number; screenHeight: number }
-export interface BoardDevice { platform: number; deviceType: number; deviceManufacturer: string; deviceModel: string; os: string; osVersion: string; screenWidthPixels: number; screenHeightPixels: number }
+export interface BoardDevice { platform: number; deviceType: number; deviceManufacturer: string; deviceModel: string; deviceSubModel?: string; os: string; osVersion: string; screenWidthPixels: number; screenHeightPixels: number }
 
 const REQUEST_TIMEOUT_MS = 8000;
 const IMAGE_TYPE = /^image\/(png|jpeg|webp)\b/i;
@@ -61,7 +65,9 @@ export function createBoardFeed(placeIds: readonly string[], deps: BoardFeedDeps
   async function load(): Promise<AdsBoardFeed> {
     let feed: AdsBoardFeed = { status: "no-fill" };
     for (const placeId of placeIds) {
-      feed = await loadPlace(placeId);
+      const startedAt = Date.now();
+      try { feed = await loadPlace(placeId); } catch { feed = { status: "failed" }; }
+      if (feed.status !== "loading") deps.onResult?.(placeId, feed.status, Date.now() - startedAt);
       if (feed.status !== "no-fill") break;
     }
     return feed;
@@ -71,7 +77,7 @@ export function createBoardFeed(placeIds: readonly string[], deps: BoardFeedDeps
     // mobileSdk is the key the SSP reads (VOX SDK 1.3.1): with it the request is served as an app
     // (OpenRTB `app`, bundle = applicationId, device from this block), not a site.
     const query = encodeURIComponent(JSON.stringify({ placeId, gdpr: 1, browser: deps.browser(), mobileSdk: { ...deps.device(), applicationId: VOX_APP_BUNDLE_ID, ...VOX_APP_FIELDS } }));
-    const answer = await get(`${VOX_ENDPOINT}?request=${query}`, { "User-Agent": "iOS SDK" });
+    const answer = await get(`${VOX_ENDPOINT}?request=${query}`, { "User-Agent": deps.userAgent?.() ?? "iOS SDK" });
     if (answer.status === 204) return { status: "no-fill" };
     if (!answer.ok) return { status: "failed" };
     const text = await answer.text();
