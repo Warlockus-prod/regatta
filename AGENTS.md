@@ -435,7 +435,8 @@ install/clone/restore. Stale absolute URL клона на оригинал бл�
   время; без `ADMIN_PASSWORD` отдает 503. Проверку делает и прокси, и сам
   хендлер (`requireAdmin()` из `src/lib/admin-auth.ts`): новый админ-роут без
   этого вызова не мержим.
-- Серверные события: `race.finish`, `coach.requested`. Клиентские из
+- Серверные события: `race.finish`, `coach.requested`, `android.download`
+  (скачивание APK с `/android`, файл в `meta.file`). Клиентские из
   `src/components/ClientErrorReporter.tsx`: `page.view`, `page.engaged`,
   `js.uncaught`, `js.rejection`; воронка из `src/lib/funnel.ts`:
   `exam.start`, `exam.finish`, `lesson.complete`, `radio.task.complete`,

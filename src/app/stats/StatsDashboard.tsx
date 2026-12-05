@@ -31,6 +31,7 @@ interface RangeMetrics {
     lessons: Array<{ course: string; count: number }>;
     radioTasks: number;
     appStoreClicks: Array<{ ct: string; count: number }>;
+    androidDownloads?: Array<{ file: string; count: number }>;
     races?: { first: RaceFunnelSteps; all: RaceFunnelSteps; replaySources: Array<{ source: string; count: number }> };
   };
   hourly: Array<{ hour: string; events: number; pageViews: number }>;
@@ -345,6 +346,9 @@ export default function StatsDashboard() {
               </Panel>
               <Panel title="App Store clicks (ct)">
                 <Distribution items={metrics.funnel.appStoreClicks.map((a) => ({ label: a.ct, value: a.count }))} />
+              </Panel>
+              <Panel title="Android APK downloads">
+                <Distribution items={(metrics.funnel.androidDownloads ?? []).map((a) => ({ label: a.file, value: a.count }))} />
               </Panel>
               {metrics.funnel.races && (
                 <Panel title="Race funnel" className="lg:col-span-4">

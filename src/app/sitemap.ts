@@ -59,6 +59,7 @@ const PUBLIC_ROUTES: RouteSpec[] = [
   { path: '/radio/sciaga',    changeFrequency: 'monthly', priority: 0.70 },
   { path: '/privacy',    changeFrequency: 'yearly',  priority: 0.30 },
   { path: '/support',    changeFrequency: 'yearly',  priority: 0.40 },
+  { path: '/android',    changeFrequency: 'monthly', priority: 0.60 },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

@@ -103,3 +103,49 @@ adb logcat | grep -E "ReactNative|VOX|Regatta|chromium"
 Минимум перед раздачей: запуск с чистой установки, главная, тренажер «Настроить паруса»
 (3D), гонка, «Манёвры», курс SRC, курс sternik, Настройки > Ads (сцены, баннер, видео,
 полноэкранная, 3D-гавань). Журнал сборок: `docs/design/mobile/BUILDS.md`.
+
+## Публикация на сайте
+
+Решение владельца 2026-12-05: APK скачивают со страницы `https://weektoregatta.com/android`
+(кнопка, инструкция установки на 7 языках, SHA-256 файла и сертификата). Файл в образ сайта не
+входит: он лежит на томе данных рядом с базой, `${REGATTA_DB_DIR}/android/` (на vps2 том
+`regatta_regatta_data`, в контейнере `/data/android/`). Отдает его маршрут
+`src/app/android/[file]/route.ts` с докачкой (Range); каждое скачивание с начала файла пишется
+в `/stats` событием `android.download` (панель «Android APK downloads»). Пока на томе нет
+`latest.json` с настоящим файлом, страница пишет «скоро», а приложение молчит.
+
+`latest.json` на томе:
+
+```json
+{ "versionCode": 97, "versionName": "1.7.6", "file": "regatta-1.7.6-97.apk",
+  "size": 123456789, "sha256": "<64 hex>", "certSha256": "<64 hex>" }
+```
+
+Публично (`/android/latest.json`) уходят `versionCode`, `versionName`, `url`, `size`, `sha256`:
+это читает проверка обновления в приложении (`mobile/src/updates/android-update.ts`).
+
+Новая версия APK деплоя сайта не требует, только загрузку на том (делает администратор, с
+«да» владельца):
+
+```sh
+# на Mac: файл с именем regatta-<версия>-<сборка>.apk и его latest.json
+cp android/app/build/outputs/apk/release/app-release.apk dist/android/regatta-1.7.6-97.apk
+node ../scripts/android-release-manifest.mjs dist/android/regatta-1.7.6-97.apk
+scp dist/android/regatta-1.7.6-97.apk dist/android/latest.json vps2:/tmp/regatta-android/
+
+# на vps2: сначала файл, потом latest.json (атомарно), владелец 1001 как у базы
+docker run --rm -v regatta_regatta_data:/data -v /tmp/regatta-android:/in:ro alpine sh -c \
+  'mkdir -p /data/android && cp /in/*.apk /data/android/ && \
+   cp /in/latest.json /data/android/latest.json.tmp && \
+   mv /data/android/latest.json.tmp /data/android/latest.json && chown -R 1001:1001 /data/android'
+curl -sI https://weektoregatta.com/android/regatta-1.7.6-97.apk | head -5
+curl -s https://weektoregatta.com/android/latest.json
+```
+
+Старые APK на томе можно оставлять: прежние ссылки продолжают работать. Порядок важен: если
+`latest.json` укажет на файл, которого еще нет или у которого другой размер, страница и
+приложение считают, что выпуска нет. nginx ничего не меняет: `/android/...` идет в приложение,
+как и остальной сайт.
+
+Ключ подписи у всех версий один и тот же: APK с другим ключом Android поверх не поставит, и
+человеку придется удалить приложение вместе с прогрессом.

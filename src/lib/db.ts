@@ -494,6 +494,8 @@ export interface FunnelMetrics {
   lessons: Array<{ course: string; count: number }>;
   radioTasks: number;
   appStoreClicks: Array<{ ct: string; count: number }>;
+  /** Android APK downloads from /android (server-side `android.download`), per file. */
+  androidDownloads: Array<{ file: string; count: number }>;
   /**
    * Race funnel (M0-12): the device's first race (raceNo = 1) and all races.
    * Each step fires at most once per race (src/lib/funnel.ts trackRace*).
@@ -551,6 +553,12 @@ function getFunnelMetrics(d: Database.Database, fromMs: number, toMs: number): F
     GROUP BY ct ORDER BY count DESC
   `).all(...p) as Array<{ ct: string; count: number }>;
 
+  const androidDownloads = d.prepare(`
+    SELECT COALESCE(json_extract(meta_json, '$.file'), '(none)') file, COUNT(*) count
+    FROM events WHERE evt = 'android.download' AND ts >= ? AND ts < ?
+    GROUP BY file ORDER BY count DESC
+  `).all(...p) as Array<{ file: string; count: number }>;
+
   // Client race.* steps only; the server's race.finish (a saved leaderboard
   // time) is a different thing and stays out of this funnel.
   const raceSteps = (firstOnly: boolean): RaceFunnelSteps => {
@@ -579,6 +587,7 @@ function getFunnelMetrics(d: Database.Database, fromMs: number, toMs: number): F
     lessons,
     radioTasks,
     appStoreClicks,
+    androidDownloads,
     races: { first: raceSteps(true), all: raceSteps(false), replaySources },
   };
 }
